@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 #pragma once
 #if !defined(EFFECTS_H)
 #define EFFECTS_H
@@ -38,11 +38,11 @@ public:
 	void Precache( void );
 
 	int ObjectCaps( void )
-	{ 
+	{
 		int flags = 0;
 		if( pev->spawnflags & SF_SPRITE_TEMPORARY )
 			flags = FCAP_DONT_SAVE;
-		return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags; 
+		return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags;
 	}
 	void EXPORT AnimateThink( void );
 	void EXPORT ExpandThink( void );
@@ -100,12 +100,12 @@ public:
 		pev->renderamt = brightness;
 	}
 
-	inline void AnimateAndDie( float framerate ) 
-	{ 
+	inline void AnimateAndDie( float framerate )
+	{
 		SetThink( &CSprite::AnimateUntilDead );
 		pev->framerate = framerate;
-		pev->dmgtime = gpGlobals->time + ( m_maxFrame / framerate ); 
-		pev->nextthink = gpGlobals->time; 
+		pev->dmgtime = gpGlobals->time + ( m_maxFrame / framerate );
+		pev->nextthink = gpGlobals->time;
 	}
 
 	void EXPORT AnimateUntilDead( void );
@@ -126,11 +126,11 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	int ObjectCaps( void )
-	{ 
+	{
 		int flags = 0;
 		if( pev->spawnflags & SF_BEAM_TEMPORARY )
 			flags = FCAP_DONT_SAVE;
-		return ( CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags; 
+		return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags;
 	}
 
 	void EXPORT TriggerTouch( CBaseEntity *pOther );
@@ -291,12 +291,59 @@ public:
 		pev->nextthink = gpGlobals->time + time;
 	}
 
-	inline void BeamDamageInstant( TraceResult *ptr, float damage ) 
-	{ 
-		pev->dmg = damage; 
+	inline void BeamDamageInstant( TraceResult *ptr, float damage )
+	{
+		pev->dmg = damage;
 		pev->dmgtime = gpGlobals->time - 1;
-		BeamDamage( ptr ); 
+		BeamDamage( ptr );
 	}
+};
+
+class CLightning : public CBeam
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	void KeyValue( KeyValueData *pkvd );
+	void Activate( void );
+
+	void EXPORT StrikeThink( void );
+	void EXPORT DamageThink( void );
+	void RandomArea( void );
+	void RandomPoint( Vector &vecSrc );
+	void Zap( const Vector &vecSrc, const Vector &vecDest );
+	void EXPORT StrikeUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	void EXPORT ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+
+	inline BOOL ServerSide( void )
+	{
+		if( m_life == 0 && !( pev->spawnflags & SF_BEAM_RING ) )
+			return TRUE;
+		return FALSE;
+	}
+
+	virtual int Save( CSave &save );
+	virtual int Restore( CRestore &restore );
+	static TYPEDESCRIPTION m_SaveData[];
+
+	void BeamUpdateVars( void );
+
+	static CLightning *LightningCreate( const char *pSpriteName, int width );
+
+	int m_active;
+	string_t m_iszStartEntity;
+	string_t m_iszEndEntity;
+	float m_life;
+	int m_boltWidth;
+	int m_noiseAmplitude;
+	int m_brightness;
+	int m_speed;
+	float m_restrike;
+	int m_spriteTexture;
+	string_t m_iszSpriteName;
+	int m_frameStart;
+
+	float m_radius;
 };
 
 #define SF_MESSAGE_ONCE			0x0001		// Fade in, not out

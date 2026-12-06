@@ -1,5 +1,5 @@
 #include "extdll.h"
-#include "util.h" // TODO DECAY
+#include "util.h"
 #include "cbase.h"
 #include "monsters.h"
 #include "weapons.h"
@@ -9,8 +9,6 @@
 
 #define COLLAR_MAX_BEAMS 12
 #define ZAP4_WAV         "debris/zap4.wav"
-
-extern void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, int igmon, edict_t *pentIgnore, TraceResult *ptr );
 
 class CISlaveCollar : public CBaseToggle
 {
@@ -75,7 +73,32 @@ void CISlaveCollar::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 
 void CISlaveCollar::StartCharge( void )
 {
-	// TODO DECAY: NON_MATCHING - StartCharge__13CISlaveCollar
+	UTIL_MakeAimVectors( pev->angles );
+
+	if( m_iBeams == 0 )
+	{
+		Vector vecSrc = pev->origin + gpGlobals->v_forward * 2;
+		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
+		WRITE_BYTE( TE_DLIGHT );
+		WRITE_COORD( vecSrc.x );
+		WRITE_COORD( vecSrc.y );
+		WRITE_COORD( vecSrc.z );
+		WRITE_BYTE( 12 );
+		WRITE_BYTE( 255 );
+		WRITE_BYTE( 180 );
+		WRITE_BYTE( 96 );
+		int iLife = 20 / ( pev->framerate ? pev->framerate : 1.0f );
+		WRITE_BYTE( iLife );
+		WRITE_BYTE( 0 );
+		MESSAGE_END();
+	}
+
+	ArmBeam( 1 );
+	ArmBeam( 2 );
+	ArmBeam( 3 );
+	BeamGlow();
+
+	EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, ZAP4_WAV, 1, ATTN_NORM, 0, 100 + m_iBeams * 10 );
 }
 
 void CISlaveCollar::ZapThink( void )

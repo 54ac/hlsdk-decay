@@ -4,7 +4,7 @@
 #include "monsters.h"
 #include "weapons.h"
 #include "effects.h"
-#include "skill.h" // TODO DECAY
+#include "skill.h"
 
 #define TE_EXPLOSION     3
 #define TE_SMOKE         5
@@ -426,7 +426,15 @@ void CFocusEmitter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 
 void CFocusEmitter::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
-	// TODO DECAY: NON_MATCHING - TraceAttack__13CFocusEmitterP9entvars_sfG6VectorP11TraceResulti
+	UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT( 0.5f, 1.5f ) );
+	pev->dmgtime = gpGlobals->time;
+
+	if( pevAttacker && !FStrEq( STRING( pevAttacker->classname ), "monster_alienflyer" ) )
+		flDamage = 0;
+	else
+		flDamage = 1;
+
+	CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
 int CFocusEmitter::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )

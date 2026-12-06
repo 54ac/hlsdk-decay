@@ -47,11 +47,14 @@ endif()
 set (SVDLL_SOURCES
 	decay/alienflyer.cpp
 	decay/eyescanner.cpp
+	decay/focus_emitter.cpp
 	decay/item_generic.cpp
 	decay/modeltrain.cpp
 	decay/mtank.cpp
 	decay/rosenberg.cpp
+	decay/slave_collar.cpp
 	decay/tentacle_decay.cpp
+	decay/warpball.cpp
 	decay/wheelchair.cpp
 	agrunt.cpp
 	airtank.cpp

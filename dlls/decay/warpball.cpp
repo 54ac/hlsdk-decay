@@ -1,40 +1,15 @@
 #include "extdll.h"
-#include "util.h" // TODO DECAY
+#include "util.h"
 #include "cbase.h"
 #include "monsters.h"
-#include "effects.h" // TODO DECAY
+#include "effects.h"
 #include "saverestore.h"
 #include "gamerules.h"
 
 #define SF_WARPBALL_REMOVE_ON_FIRE 0x0001
 #define SF_WARPBALL_KILL_CENTER    0x0002
 
-void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, int igmon, edict_t *pentIgnore, TraceResult *ptr );
-void UTIL_ScreenShake( const Vector &center, float amplitude, float frequency, float duration, float radius );
 void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );
-void DispatchSpawn( edict_t *pent );
-
-class CLightning : public CBeam
-{
-public:
-	void EXPORT StrikeThink( void );
-	void BeamUpdateVars( void );
-	static CLightning *LightningCreate( const char *pSpriteName, int width );
-
-	int m_active;
-	string_t m_iszStartEntity;
-	string_t m_iszEndEntity;
-	float m_life;
-	int m_boltWidth;
-	int m_noiseAmplitude;
-	int m_brightness;
-	int m_speed;
-	float m_restrike;
-	int m_spriteTexture;
-	string_t m_iszSpriteName;
-	int m_frameStart;
-	float m_radius;
-};
 
 class CWarpBall : public CBaseEntity
 {
@@ -341,7 +316,61 @@ int CWarpBall::Classify( void )
 
 void CWarpBall::MakeMonster( void )
 {
-	// TODO DECAY: NON_MATCHING - MakeMonster__9CWarpBall
+	edict_t *pent;
+	entvars_t *pevCreate;
+
+	if( m_iMaxLiveChildren > 0 && m_cLiveChildren >= m_iMaxLiveChildren )
+		return;
+
+	if( m_flGround == 0 )
+	{
+		TraceResult tr;
+		UTIL_TraceLineNoEnts( pev->origin, pev->origin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
+		m_flGround = tr.vecEndPos.z;
+	}
+
+	Vector mins = pev->origin - Vector( 34, 34, 0 );
+	Vector maxs = pev->origin + Vector( 34, 34, 0 );
+	maxs.z = pev->origin.z;
+	mins.z = m_flGround;
+
+	CBaseEntity *pList[2];
+	int count = UTIL_EntitiesInBox( pList, 2, mins, maxs, FL_CLIENT | FL_MONSTER );
+	if( count )
+	{
+		if( pev->spawnflags & SF_WARPBALL_KILL_CENTER )
+		{
+			for( int i = 0; i < count; i++ )
+				pList[i]->TakeDamage( pev, pev, 300, DMG_SHOCK );
+		}
+		else
+		{
+			m_fWarpRefire = TRUE;
+			return;
+		}
+	}
+
+	pent = CREATE_NAMED_ENTITY( m_iszMonsterClassname );
+
+	if( FNullEnt( pent ) )
+	{
+		ALERT( at_console, "NULL Ent in MonsterMaker!\n" );
+		return;
+	}
+
+	pevCreate = VARS( pent );
+	pevCreate->origin = pev->origin;
+	pevCreate->angles = pev->angles;
+	pevCreate->spawnflags = m_iMonsterSpawnFlags;
+	SetBits( pevCreate->spawnflags, SF_MONSTER_FALL_TO_GROUND );
+
+	DispatchSpawn( ENT( pevCreate ) );
+	pevCreate->owner = edict();
+
+	if( !FStringNull( pev->netname ) )
+		pevCreate->targetname = pev->netname;
+
+	m_cLiveChildren++;
 }
 
 void CWarpBall::DeathNotice( entvars_t *pevChild )

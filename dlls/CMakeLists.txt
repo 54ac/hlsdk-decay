@@ -20,7 +20,7 @@
 # SOFTWARE.
 #
 
-cmake_minimum_required(VERSION 3.9)
+cmake_minimum_required(VERSION 3.10)
 project (SVDLL)
 
 set (SVDLL_LIBRARY server)
@@ -45,6 +45,13 @@ else()
 endif()
 
 set (SVDLL_SOURCES
+	decay/eyescanner.cpp
+	decay/item_generic.cpp
+	decay/modeltrain.cpp
+	decay/mtank.cpp
+	decay/rosenberg.cpp
+	decay/tentacle_decay.cpp
+	decay/wheelchair.cpp
 	agrunt.cpp
 	airtank.cpp
 	aflock.cpp

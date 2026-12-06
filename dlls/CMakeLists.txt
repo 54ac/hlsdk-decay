@@ -45,6 +45,7 @@ else()
 endif()
 
 set (SVDLL_SOURCES
+	decay/alienflyer.cpp
 	decay/eyescanner.cpp
 	decay/item_generic.cpp
 	decay/modeltrain.cpp

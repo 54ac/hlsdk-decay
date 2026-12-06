@@ -5,7 +5,7 @@
 #include "weapons.h"
 #include "soundent.h"
 #include "effects.h"
-#include "skill.h" // TODO DECAY
+#include "skill.h"
 
 #define TE_EXPLOSION     3
 #define TE_SMOKE         5

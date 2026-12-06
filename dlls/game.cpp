@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 #include "extdll.h"
 #include "eiface.h"
 #include "util.h"
@@ -153,8 +153,7 @@ cvar_t	sk_headcrab_dmg_bite1 = {"sk_headcrab_dmg_bite1","0"};
 cvar_t	sk_headcrab_dmg_bite2 = {"sk_headcrab_dmg_bite2","0"};
 cvar_t	sk_headcrab_dmg_bite3 = {"sk_headcrab_dmg_bite3","0"};
 
-
-// Hgrunt 
+// Hgrunt
 cvar_t	sk_hgrunt_health1 = {"sk_hgrunt_health1","0"};
 cvar_t	sk_hgrunt_health2 = {"sk_hgrunt_health2","0"};
 cvar_t	sk_hgrunt_health3 = {"sk_hgrunt_health3","0"};
@@ -193,7 +192,7 @@ cvar_t	sk_islave_dmg_claw3 = {"sk_islave_dmg_claw3","0"};
 cvar_t	sk_islave_dmg_clawrake1	= {"sk_islave_dmg_clawrake1","0"};
 cvar_t	sk_islave_dmg_clawrake2	= {"sk_islave_dmg_clawrake2","0"};
 cvar_t	sk_islave_dmg_clawrake3	= {"sk_islave_dmg_clawrake3","0"};
-	
+
 cvar_t	sk_islave_dmg_zap1 = {"sk_islave_dmg_zap1","0"};
 cvar_t	sk_islave_dmg_zap2 = {"sk_islave_dmg_zap2","0"};
 cvar_t	sk_islave_dmg_zap3 = {"sk_islave_dmg_zap3","0"};
@@ -396,25 +395,24 @@ cvar_t	sk_hornet_dmg3 = {"sk_hornet_dmg3","0"};
 
 // HEALTH/CHARGE
 cvar_t	sk_suitcharger1	= { "sk_suitcharger1","0" };
-cvar_t	sk_suitcharger2	= { "sk_suitcharger2","0" };		
-cvar_t	sk_suitcharger3	= { "sk_suitcharger3","0" };		
+cvar_t sk_suitcharger2 = { "sk_suitcharger2", "0" };
+cvar_t sk_suitcharger3 = { "sk_suitcharger3", "0" };
 
-cvar_t	sk_battery1	= { "sk_battery1","0" };			
-cvar_t	sk_battery2	= { "sk_battery2","0" };			
-cvar_t	sk_battery3	= { "sk_battery3","0" };			
+cvar_t sk_battery1 = { "sk_battery1", "0" };
+cvar_t sk_battery2 = { "sk_battery2", "0" };
+cvar_t sk_battery3 = { "sk_battery3", "0" };
 
-cvar_t	sk_healthcharger1	= { "sk_healthcharger1","0" };		
-cvar_t	sk_healthcharger2	= { "sk_healthcharger2","0" };		
-cvar_t	sk_healthcharger3	= { "sk_healthcharger3","0" };		
+cvar_t sk_healthcharger1 = { "sk_healthcharger1", "0" };
+cvar_t sk_healthcharger2 = { "sk_healthcharger2", "0" };
+cvar_t sk_healthcharger3 = { "sk_healthcharger3", "0" };
 
-cvar_t	sk_healthkit1	= { "sk_healthkit1","0" };		
-cvar_t	sk_healthkit2	= { "sk_healthkit2","0" };		
-cvar_t	sk_healthkit3	= { "sk_healthkit3","0" };		
+cvar_t sk_healthkit1 = { "sk_healthkit1", "0" };
+cvar_t sk_healthkit2 = { "sk_healthkit2", "0" };
+cvar_t sk_healthkit3 = { "sk_healthkit3", "0" };
 
-cvar_t	sk_scientist_heal1	= { "sk_scientist_heal1","0" };	
-cvar_t	sk_scientist_heal2	= { "sk_scientist_heal2","0" };	
-cvar_t	sk_scientist_heal3	= { "sk_scientist_heal3","0" };	
-
+cvar_t sk_scientist_heal1 = { "sk_scientist_heal1", "0" };
+cvar_t sk_scientist_heal2 = { "sk_scientist_heal2", "0" };
+cvar_t sk_scientist_heal3 = { "sk_scientist_heal3", "0" };
 
 // monster damage adjusters
 cvar_t	sk_monster_head1	= { "sk_monster_head1","2" };
@@ -457,6 +455,30 @@ cvar_t	sk_player_arm3	= { "sk_player_arm3","1" };
 cvar_t	sk_player_leg1	= { "sk_player_leg1","1" };
 cvar_t	sk_player_leg2	= { "sk_player_leg2","1" };
 cvar_t	sk_player_leg3	= { "sk_player_leg3","1" };
+
+/* Decay */
+
+// flyer
+cvar_t sk_flyer_health1 = { "sk_flyer_health1", "0" };
+cvar_t sk_flyer_health2 = { "sk_flyer_health2", "0" };
+cvar_t sk_flyer_health3 = { "sk_flyer_health3", "0" };
+
+cvar_t sk_flyer_damage1 = { "sk_flyer_damage1", "0" };
+cvar_t sk_flyer_damage2 = { "sk_flyer_damage2", "0" };
+cvar_t sk_flyer_damage3 = { "sk_flyer_damage3", "0" };
+
+// focus
+cvar_t sk_focus_health1 = { "sk_focus_health1", "0" };
+cvar_t sk_focus_health2 = { "sk_focus_health2", "0" };
+cvar_t sk_focus_health3 = { "sk_focus_health3", "0" };
+
+// player slave
+cvar_t sk_plr_islave1 = { "sk_plr_islave1", "0" };
+cvar_t sk_plr_islave2 = { "sk_plr_islave2", "0" };
+cvar_t sk_plr_islave3 = { "sk_plr_islave3", "0" };
+cvar_t sk_plr_islavezap1 = { "sk_plr_islavezap1", "0" };
+cvar_t sk_plr_islavezap2 = { "sk_plr_islavezap2", "0" };
+cvar_t sk_plr_islavezap3 = { "sk_plr_islavezap3", "0" };
 
 // END Cvars for Skill Level settings
 
@@ -887,7 +909,32 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &sk_player_leg1 );
 	CVAR_REGISTER( &sk_player_leg2 );
 	CVAR_REGISTER( &sk_player_leg3 );
-// END REGISTER CVARS FOR SKILL LEVEL STUFF
+
+	/* Decay */
+
+	// flyer
+	CVAR_REGISTER( &sk_flyer_health1 );
+	CVAR_REGISTER( &sk_flyer_health2 );
+	CVAR_REGISTER( &sk_flyer_health3 );
+
+	CVAR_REGISTER( &sk_flyer_damage1 );
+	CVAR_REGISTER( &sk_flyer_damage2 );
+	CVAR_REGISTER( &sk_flyer_damage3 );
+
+	// focus
+	CVAR_REGISTER( &sk_focus_health1 );
+	CVAR_REGISTER( &sk_focus_health2 );
+	CVAR_REGISTER( &sk_focus_health3 );
+
+	// player slave
+	CVAR_REGISTER( &sk_plr_islave1 );
+	CVAR_REGISTER( &sk_plr_islave2 );
+	CVAR_REGISTER( &sk_plr_islave3 );
+	CVAR_REGISTER( &sk_plr_islavezap1 );
+	CVAR_REGISTER( &sk_plr_islavezap2 );
+	CVAR_REGISTER( &sk_plr_islavezap3 );
+
+	// END REGISTER CVARS FOR SKILL LEVEL STUFF
 
 	CVAR_REGISTER( &sv_pushable_fixed_tick_fudge );
 

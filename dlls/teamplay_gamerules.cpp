@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 //
 // teamplay_gamerules.cpp
 //
@@ -86,7 +86,7 @@ void CHalfLifeTeamplay::Think( void )
 	}
 
 	float flTimeLimit = CVAR_GET_FLOAT( "mp_timelimit" ) * 60;
-	
+
 	time_remaining = (int)( flTimeLimit ? ( flTimeLimit - gpGlobals->time ) : 0 );
 
 	if( flTimeLimit != 0 && gpGlobals->time >= flTimeLimit )
@@ -209,12 +209,12 @@ void CHalfLifeTeamplay::InitHUD( CBasePlayer *pPlayer )
 	CHalfLifeMultiplay::InitHUD( pPlayer );
 
 	// Send down the team names
-	MESSAGE_BEGIN( MSG_ONE, gmsgTeamNames, NULL, pPlayer->edict() );  
-		WRITE_BYTE( num_teams );
-		for( i = 0; i < num_teams; i++ )
-		{
-			WRITE_STRING( team_names[i] );
-		}
+	MESSAGE_BEGIN( MSG_ONE, gmsgTeamNames, NULL, pPlayer->edict() );
+	WRITE_BYTE( num_teams );
+	for( i = 0; i < num_teams; i++ )
+	{
+		WRITE_STRING( team_names[i] );
+	}
 	MESSAGE_END();
 
 	RecountTeams();
@@ -293,9 +293,10 @@ void CHalfLifeTeamplay::ChangePlayerTeam( CBasePlayer *pPlayer, const char *pTea
 		WRITE_BYTE( clientIndex );
 		WRITE_SHORT( (int)pPlayer->pev->frags );
 		WRITE_SHORT( pPlayer->m_iDeaths );
-		WRITE_SHORT( 0 );
-		WRITE_SHORT( g_pGameRules->GetTeamIndex( pPlayer->m_szTeamName ) + 1 );
-	MESSAGE_END();
+	    WRITE_SHORT( pPlayer->m_iDamageTaken );
+	    WRITE_SHORT( pPlayer->m_iShotsFired );
+	    WRITE_SHORT( pPlayer->m_iShotsHit );
+	    MESSAGE_END();
 }
 
 //=========================================================
@@ -337,12 +338,12 @@ void CHalfLifeTeamplay::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infob
 	sprintf( text, "* %s has changed to team \'%s\'\n", STRING(pPlayer->pev->netname), mdls );
 	UTIL_SayTextAll( text, pPlayer );
 
-	UTIL_LogPrintf( "\"%s<%i><%s><%s>\" joined team \"%s\"\n", 
-		STRING( pPlayer->pev->netname ),
-		GETPLAYERUSERID( pPlayer->edict() ),
-		GETPLAYERAUTHID( pPlayer->edict() ),
-		pPlayer->m_szTeamName,
-		mdls );
+	UTIL_LogPrintf( "\"%s<%i><%s><%s>\" joined team \"%s\"\n",
+	                STRING( pPlayer->pev->netname ),
+	                GETPLAYERUSERID( pPlayer->edict() ),
+	                GETPLAYERAUTHID( pPlayer->edict() ),
+	                pPlayer->m_szTeamName,
+	                mdls );
 
 	ChangePlayerTeam( pPlayer, mdls, TRUE, TRUE );
 
@@ -355,7 +356,7 @@ void CHalfLifeTeamplay::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infob
 extern int gmsgDeathMsg;
 
 //=========================================================
-// Deathnotice. 
+// Deathnotice.
 //=========================================================
 void CHalfLifeTeamplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
 {
@@ -499,7 +500,7 @@ const char *CHalfLifeTeamplay::GetIndexedTeamName( int teamIndex )
 	return team_names[teamIndex];
 }
 
-BOOL CHalfLifeTeamplay::IsValidTeam( const char *pTeamName ) 
+BOOL CHalfLifeTeamplay::IsValidTeam( const char *pTeamName )
 {
 	if( !m_teamLimit )	// Any team is valid if the teamlist isn't set
 		return TRUE;
@@ -587,7 +588,7 @@ void CHalfLifeTeamplay::RecountTeams( bool bResendInfo )
 			int tm = GetTeamIndex( pTeamName );
 
 			if( tm < 0 ) // no team match found
-			{ 
+			{
 				if( !m_teamLimit )
 				{
 					// add to new team

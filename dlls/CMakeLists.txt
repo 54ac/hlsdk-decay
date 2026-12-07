@@ -46,6 +46,7 @@ endif()
 
 set (SVDLL_SOURCES
 	decay/alienflyer.cpp
+	decay/coopplay_gamerules.cpp
 	decay/eyescanner.cpp
 	decay/focus_emitter.cpp
 	decay/item_generic.cpp

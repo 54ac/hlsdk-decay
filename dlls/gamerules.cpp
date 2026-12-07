@@ -35,6 +35,14 @@ extern int gmsgMOTD;
 
 int g_teamplay = 0;
 
+/* Decay */
+CGameRules::CGameRules( void )
+{
+	m_flSlowmoEnd = 0;
+	m_flNextSlowmo = 0;
+	m_fInfiniteAmmo = FALSE;
+}
+
 //=========================================================
 //=========================================================
 BOOL CGameRules::CanHaveAmmo( CBasePlayer *pPlayer, const char *pszAmmoName, int iMaxCarry )

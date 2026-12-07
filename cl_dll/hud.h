@@ -1,18 +1,18 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
-//			
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
+//
 //  hud.h
 //
 // class CHud declaration
@@ -34,7 +34,7 @@
 #define DHN_DRAWZERO 1
 #define DHN_2DIGITS  2
 #define DHN_3DIGITS  4
-#define MIN_ALPHA	 100	
+#define MIN_ALPHA    100
 
 #define		HUDELEM_ACTIVE	1
 
@@ -43,8 +43,8 @@ typedef struct
 	int x, y;
 } POSITION;
 
-enum 
-{ 
+enum
+{
 	MAX_PLAYERS = 64,
 	MAX_TEAMS = 64,
 	MAX_TEAM_NAME = 16
@@ -75,7 +75,7 @@ class CHudBase
 public:
 	POSITION  m_pos;
 	int   m_type;
-	int	  m_iFlags; // active, moving, 
+	int m_iFlags; // active, moving,
 	virtual		~CHudBase() {}
 	virtual int Init( void ) { return 0; }
 	virtual int VidInit( void ) { return 0; }
@@ -181,7 +181,7 @@ public:
 	int Draw( float flTime );
 	void Think();
 	int MsgFunc_Geiger( const char *pszName, int iSize, void *pbuf );
-	
+
 private:
 	int m_iGeigerRange;
 };
@@ -269,7 +269,7 @@ public:
 
 protected:
 	enum
-	{ 
+	{
 		MAX_STATUSTEXT_LENGTH = 128,
 		MAX_STATUSBAR_VALUES = 8,
 		MAX_STATUSBAR_LINES = 2
@@ -289,8 +289,11 @@ struct extra_player_info_t
 {
 	short frags;
 	short deaths;
-	short playerclass;
-	short teamnumber;
+	short playerclass; // TODO DECAY: remove
+	short teamnumber;  // TODO DECAY: remove
+	short damage;
+	short shots;
+	short hits;
 	char teamname[MAX_TEAM_NAME];
 };
 
@@ -380,7 +383,7 @@ public:
 	int VidInit( void );
 	int Draw( float flTime );
 	int MsgFunc_Battery( const char *pszName,  int iSize, void *pbuf );
-	
+
 private:
 	HSPRITE m_hSprite1;
 	HSPRITE m_hSprite2;
@@ -411,8 +414,8 @@ private:
 	wrect_t *m_prc1;
 	wrect_t *m_prc2;
 	wrect_t *m_prcBeam;
-	float m_flBat;	
-	int m_iBat;	
+	float m_flBat;
+	int m_iBat;
 	int m_fOn;
 	float m_fFade;
 	int m_iWidth;		// width of the battery innards
@@ -507,7 +510,7 @@ public:
 		MAX_ICONSPRITENAME_LENGTH = MAX_SPRITE_NAME_LENGTH,
 		MAX_ICONSPRITES = 4
 	};
-	
+
 	//had to make these public so CHud could access them (to enable concussion icon)
 	//could use a friend declaration instead...
 	void EnableIcon( const char *pszIconName, unsigned char red, unsigned char green, unsigned char blue );
@@ -538,7 +541,7 @@ private:
 	int							m_iSpriteCount;
 	int							m_iSpriteCountAllRes;
 	float						m_flMouseSensitivity;
-	int							m_iConcussionEffect; 
+	int m_iConcussionEffect;
 
 public:
 	HSPRITE						m_hsprCursor;
@@ -579,7 +582,7 @@ private:
 
 	struct cvar_s *default_fov;
 public:
-	HSPRITE GetSprite( int index ) 
+	HSPRITE GetSprite( int index )
 	{
 		return ( index < 0 ) ? 0 : m_rghSprites[index];
 	}
@@ -595,7 +598,7 @@ public:
 		// and only accept HUD style changes if user has allowed HD sprites
 		return m_iMaxRes > 640 && m_pAllowHD->value;
 	}
-	
+
 	int GetSpriteIndex( const char *SpriteName );	// gets a sprite index, for use in the m_rghSprites[] array
 
 	CHudAmmo		m_Ammo;
@@ -622,7 +625,7 @@ public:
 	int Redraw( float flTime, int intermission );
 	int UpdateClientData( client_data_t *cdata, float time );
 
-	CHud() : m_iSpriteCount(0), m_pHudList(NULL) {}  
+	CHud() : m_iSpriteCount( 0 ), m_pHudList( NULL ) {}
 	~CHud();			// destructor, frees allocated memory
 
 	// user messages

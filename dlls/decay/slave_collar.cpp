@@ -77,19 +77,22 @@ void CISlaveCollar::StartCharge( void )
 
 	if( m_iBeams == 0 )
 	{
+		// guard needed so it doesn't divide by 0 on PC
+		float flRate = pev->framerate ? pev->framerate : 1.0f;
+
 		Vector vecSrc = pev->origin + gpGlobals->v_forward * 2;
 		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
 		WRITE_BYTE( TE_DLIGHT );
 		WRITE_COORD( vecSrc.x );
 		WRITE_COORD( vecSrc.y );
 		WRITE_COORD( vecSrc.z );
-		WRITE_BYTE( 12 );
-		WRITE_BYTE( 255 );
-		WRITE_BYTE( 180 );
-		WRITE_BYTE( 96 );
-		int iLife = 20 / ( pev->framerate ? pev->framerate : 1.0f );
+		WRITE_BYTE( 12 );  // radius / 10
+		WRITE_BYTE( 255 ); // r
+		WRITE_BYTE( 180 ); // g
+		WRITE_BYTE( 96 );  // b
+		int iLife = 20 / flRate;
 		WRITE_BYTE( iLife );
-		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 ); // decay rate
 		MESSAGE_END();
 	}
 

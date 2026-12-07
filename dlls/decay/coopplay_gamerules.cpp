@@ -3,7 +3,8 @@
 #include "cbase.h"
 #include "player.h"
 #include "weapons.h"
-#include "gamerules.h" // TODO DECAY
+#include "gamerules.h"
+#include "game.h"
 
 #define PLAYER_MAX_SAFE_FALL_SPEED 580
 #define DAMAGE_FOR_FALL_SPEED      (float)100 / ( 1024 - PLAYER_MAX_SAFE_FALL_SPEED )
@@ -17,13 +18,13 @@
 #define SF_NORESPAWN ( 1 << 30 )
 
 extern cvar_t weaponstay;
-extern cvar_t mp_coopweprespawn;
 
 class CItem : public CBaseEntity
 {
 };
 
 extern int gmsgGameMode;
+extern int gmsgScoreInfo;
 extern BOOL g_fGameOver;
 
 class CHalfLifeCoopplay : public CHalfLifeMultiplay
@@ -38,7 +39,7 @@ public:
 	virtual void UpdateGameMode( CBasePlayer *pPlayer );
 	virtual void DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
 	virtual void PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pInflictor );
-	virtual void Ps2Virt31( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
+	virtual void MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
 	virtual BOOL IsTeamplay( void );
 	virtual BOOL ShouldAutoAim( CBasePlayer *pPlayer, edict_t *target );
 	virtual int IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKilled );
@@ -117,9 +118,25 @@ void CHalfLifeCoopplay::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, 
 		CHalfLifeMultiplay::PlayerKilled( pVictim, pKiller, pInflictor );
 }
 
-void CHalfLifeCoopplay::Ps2Virt31( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
+void CHalfLifeCoopplay::MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
 {
-	// TODO DECAY: NON_MATCHING - Ps2Virt31__17CHalfLifeCoopplayP11CBaseEntityP9entvars_sT2
+	CBaseEntity *ktmp = CBaseEntity::Instance( pKiller );
+
+	if( ktmp && ktmp->IsPlayer() && !pVictim->IsPlayer() )
+	{
+		CBasePlayer *pPlayer = (CBasePlayer *)ktmp;
+
+		pKiller->frags += IPointsForMonsterKill( pPlayer, pVictim );
+
+		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );
+		WRITE_SHORT( (int)pPlayer->pev->frags );
+		WRITE_SHORT( pPlayer->m_iDeaths );
+		WRITE_SHORT( pPlayer->m_iDamageTaken );
+		WRITE_SHORT( pPlayer->m_iShotsFired );
+		WRITE_SHORT( pPlayer->m_iShotsHit );
+		MESSAGE_END();
+	}
 }
 
 BOOL CHalfLifeCoopplay::IsTeamplay( void )
@@ -176,7 +193,7 @@ float CHalfLifeCoopplay::FlPlayerSpawnTime( CBasePlayer *pPlayer )
 
 float CHalfLifeCoopplay::FlWeaponRespawnTime( CBasePlayerItem *pWeapon )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( weaponstay.value > 0 )
 		{
@@ -194,7 +211,7 @@ float CHalfLifeCoopplay::FlWeaponRespawnTime( CBasePlayerItem *pWeapon )
 
 float CHalfLifeCoopplay::FlWeaponTryRespawn( CBasePlayerItem *pWeapon )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pWeapon && pWeapon->m_iId && ( pWeapon->iFlags() & ITEM_FLAG_LIMITINWORLD ) )
 		{
@@ -210,7 +227,7 @@ float CHalfLifeCoopplay::FlWeaponTryRespawn( CBasePlayerItem *pWeapon )
 
 int CHalfLifeCoopplay::WeaponShouldRespawn( CBasePlayerItem *pWeapon )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pWeapon->pev->spawnflags & SF_NORESPAWN )
 			return GR_WEAPON_RESPAWN_NO;
@@ -223,7 +240,7 @@ int CHalfLifeCoopplay::WeaponShouldRespawn( CBasePlayerItem *pWeapon )
 
 int CHalfLifeCoopplay::ItemShouldRespawn( CItem *pItem )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pItem->pev->spawnflags & SF_NORESPAWN )
 			return GR_ITEM_RESPAWN_NO;
@@ -236,7 +253,7 @@ int CHalfLifeCoopplay::ItemShouldRespawn( CItem *pItem )
 
 float CHalfLifeCoopplay::FlItemRespawnTime( CItem *pItem )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return gpGlobals->time + ITEM_RESPAWN_TIME;
 
 	return -1;
@@ -244,7 +261,7 @@ float CHalfLifeCoopplay::FlItemRespawnTime( CItem *pItem )
 
 int CHalfLifeCoopplay::AmmoShouldRespawn( CBasePlayerAmmo *pAmmo )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pAmmo->pev->spawnflags & SF_NORESPAWN )
 			return GR_AMMO_RESPAWN_NO;
@@ -257,7 +274,7 @@ int CHalfLifeCoopplay::AmmoShouldRespawn( CBasePlayerAmmo *pAmmo )
 
 float CHalfLifeCoopplay::FlAmmoRespawnTime( CBasePlayerAmmo *pAmmo )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return gpGlobals->time + AMMO_RESPAWN_TIME;
 
 	return -1;
@@ -265,7 +282,7 @@ float CHalfLifeCoopplay::FlAmmoRespawnTime( CBasePlayerAmmo *pAmmo )
 
 float CHalfLifeCoopplay::FlHealthChargerRechargeTime( void )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return 60;
 
 	return 0;

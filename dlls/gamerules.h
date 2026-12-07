@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 //=========================================================
 // GameRules
 //=========================================================
@@ -27,7 +27,7 @@ class CBasePlayerAmmo;
 
 // weapon respawning return codes
 enum
-{	
+{
 	GR_NONE = 0,
 
 	GR_WEAPON_RESPAWN_YES,
@@ -61,6 +61,7 @@ enum
 class CGameRules
 {
 public:
+	CGameRules( void );
 	virtual ~CGameRules(){}
 
 	virtual void RefreshSkillData( void );// fill skill data struct with proper values
@@ -77,7 +78,7 @@ public:
 	virtual BOOL IsTeamplay( void ) { return FALSE; };// is this deathmatch game being played with team rules?
 	virtual BOOL IsCoOp( void ) = 0;// is this a coop game?
 	virtual const char *GetGameDescription( void ) { return "Half-Life"; }  // this is the game name that gets seen in the server browser
-	
+
 	// Client connection/disconnection
 	virtual BOOL ClientConnected( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[128] ) = 0;// a client just connected to the server (player hasn't spawned yet)
 	virtual void InitHUD( CBasePlayer *pl ) = 0;		// the client dll is ready for updating
@@ -141,7 +142,7 @@ public:
 	// What happens to a dead player's weapons
 	virtual int DeadPlayerWeapons( CBasePlayer *pPlayer ) = 0;// what do I do with a player's weapons when he's killed?
 
-	// What happens to a dead player's ammo	
+	// What happens to a dead player's ammo
 	virtual int DeadPlayerAmmo( CBasePlayer *pPlayer ) = 0;// Do I drop ammo when the player dies? How much?
 
 	// Teamplay stuff
@@ -163,13 +164,22 @@ public:
 	// Immediately end a multiplayer game
 	virtual void EndMultiplayerGame( void ) {}
 	virtual BOOL IsBustingGame( void ){ return FALSE; };
+
+	/* Decay */
+	virtual void MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor ) {}
+	virtual CBaseEntity *GetCoopPlayer( int iPlayerIndex ) { return NULL; }
+	virtual BOOL IsDeathmatchRules( void ) { return IsDeathmatch(); } // separate slot on PS2
+
+	float m_flSlowmoEnd;
+	float m_flNextSlowmo;
+	BOOL m_fInfiniteAmmo;
 };
 
 extern CGameRules *InstallGameRules( void );
 BOOL HLGetNextBestWeapon( CBasePlayer *pPlayer, CBasePlayerItem *pCurrentWeapon );
 
 //=========================================================
-// CHalfLifeRules - rules for the single player Half-Life 
+// CHalfLifeRules - rules for the single player Half-Life
 // game.
 //=========================================================
 class CHalfLifeRules : public CGameRules
@@ -243,13 +253,13 @@ public:
 	// What happens to a dead player's weapons
 	virtual int DeadPlayerWeapons( CBasePlayer *pPlayer );
 
-	// What happens to a dead player's ammo	
+	// What happens to a dead player's ammo
 	virtual int DeadPlayerAmmo( CBasePlayer *pPlayer );
 
 	// Monsters
 	virtual BOOL FAllowMonsters( void );
 
-	// Teamplay stuff	
+	// Teamplay stuff
 	virtual const char *GetTeamID( CBaseEntity *pEntity ) {return "";};
 	virtual int PlayerRelationship( CBaseEntity *pPlayer, CBaseEntity *pTarget );
 };
@@ -339,10 +349,10 @@ public:
 	// What happens to a dead player's weapons
 	virtual int DeadPlayerWeapons( CBasePlayer *pPlayer );
 
-	// What happens to a dead player's ammo	
+	// What happens to a dead player's ammo
 	virtual int DeadPlayerAmmo( CBasePlayer *pPlayer );
 
-	// Teamplay stuff	
+	// Teamplay stuff
 	virtual const char *GetTeamID( CBaseEntity *pEntity ) {return "";}
 	virtual int PlayerRelationship( CBaseEntity *pPlayer, CBaseEntity *pTarget );
 

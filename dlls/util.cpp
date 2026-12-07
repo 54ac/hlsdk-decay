@@ -924,7 +924,7 @@ void UTIL_TraceLine( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTE
 }
 
 /* Decay */
-// Functionally identical to UTIL_TraceLine, except it collides with studio bone hitboxes instead of bounding boxes
+// Functionally identical to UTIL_TraceLine, except on PS2 it traces against bounding boxes
 void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr )
 {
 	UTIL_TraceLine( vecStart, vecEnd, igmon, ignoreGlass, pentIgnore, ptr );

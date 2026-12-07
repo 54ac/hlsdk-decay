@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 #pragma once
 #if !defined(WEAPONS_H)
 #define WEAPONS_H
@@ -78,6 +78,8 @@ public:
 #define WEAPON_TRIPMINE			13
 #define	WEAPON_SATCHEL			14
 #define	WEAPON_SNARK			15
+/* Decay */
+#define WEAPON_ISLAVE 			16
 
 #define WEAPON_ALLWEAPONS		(~(1<<WEAPON_SUIT))
 
@@ -275,7 +277,7 @@ public:
 	// int		m_iIdSecondary;										// Unique Id for secondary ammo
 };
 
-// inventory items that 
+// inventory items that
 class CBasePlayerWeapon : public CBasePlayerItem
 {
 public:
@@ -324,8 +326,8 @@ public:
 	virtual void Holster( int skiplocal = 0 );
 	virtual BOOL UseDecrement( void ) { return FALSE; };
 
-	int	PrimaryAmmoIndex(); 
-	int	SecondaryAmmoIndex(); 
+	int PrimaryAmmoIndex();
+	int SecondaryAmmoIndex();
 
 	void PrintState( void );
 
@@ -382,7 +384,7 @@ extern void SpawnBlood(Vector vecSpot, int bloodColor, float flDamage);
 extern int DamageDecal( CBaseEntity *pEntity, int bitsDamageType );
 extern void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );
 
-typedef struct 
+typedef struct
 {
 	CBaseEntity		*pEntity;
 	float			amount;
@@ -420,7 +422,7 @@ extern MULTIDAMAGE gMultiDamage;
 
 //=========================================================
 // CWeaponBox - a single entity that can store weapons
-// and ammo. 
+// and ammo.
 //=========================================================
 class CWeaponBox : public CBaseEntity
 {
@@ -442,7 +444,7 @@ public:
 	BOOL PackWeapon( CBasePlayerItem *pWeapon );
 	BOOL PackAmmo( int iszName, int iCount );
 
-	CBasePlayerItem	*m_rgpPlayerItems[MAX_ITEM_TYPES];// one slot for each 
+	CBasePlayerItem *m_rgpPlayerItems[MAX_ITEM_TYPES]; // one slot for each
 
 	string_t m_rgiszAmmo[MAX_AMMO_SLOTS];// ammo names
 	int	m_rgAmmo[MAX_AMMO_SLOTS];// ammo quantities
@@ -472,7 +474,7 @@ public:
 	void WeaponIdle( void );
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -509,13 +511,14 @@ public:
 	TraceResult m_trHit;
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
 		return FALSE;
 #endif
 	}
+
 private:
 	unsigned short m_usCrowbar;
 };
@@ -536,7 +539,7 @@ public:
 	void WeaponIdle( void );
 	float m_flSoundDelay;
 
-	BOOL m_fInZoom;// don't save this. 
+	BOOL m_fInZoom; // don't save this.
 
 	virtual BOOL UseDecrement( void )
 	{
@@ -570,7 +573,7 @@ public:
 	int m_iShell;
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -604,7 +607,7 @@ public:
 	int m_fInZoom; // don't save this
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -700,7 +703,7 @@ public:
 	int m_cActiveRockets;// how many missiles in flight from this launcher right now?
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -729,7 +732,7 @@ public:
 
 	int m_iTrail;
 	float m_flIgniteTime;
-	EHANDLE m_hLauncher; // handle back to the launcher that fired me. 
+	EHANDLE m_hLauncher; // handle back to the launcher that fired me.
 };
 
 class CGauss : public CBasePlayerWeapon
@@ -762,11 +765,11 @@ public:
 	int m_iSoundState; // don't save this
 
 	// was this weapon just fired primary or secondary?
-	// we need to know so we can pick the right set of effects. 
+	// we need to know so we can pick the right set of effects.
 	BOOL m_fPrimaryFire;
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -873,13 +876,14 @@ public:
 	int m_iFirePhase;
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
 		return FALSE;
 #endif
 	}
+
 private:
 	unsigned short m_usHornetFire;
 };
@@ -899,7 +903,7 @@ public:
 	void WeaponIdle( void );
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -933,7 +937,7 @@ public:
 	void Throw( void );
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else
@@ -953,7 +957,7 @@ public:
 	{
 		//!!!BUGBUG - fix the model!
 		pev->absmin = pev->origin + Vector(-16, -16, -5);
-		pev->absmax = pev->origin + Vector(16, 16, 28); 
+		pev->absmax = pev->origin + Vector( 16, 16, 28 );
 	}
 
 	void PrimaryAttack( void );
@@ -962,7 +966,7 @@ public:
 	void WeaponIdle( void );
 
 	virtual BOOL UseDecrement( void )
-	{ 
+	{
 #if CLIENT_WEAPONS
 		return TRUE;
 #else

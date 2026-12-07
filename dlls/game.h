@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 #pragma once
 #if !defined(GAME_H)
 #define GAME_H
@@ -45,6 +45,21 @@ extern cvar_t allowmonsters;
 extern cvar_t bhopcap;
 extern cvar_t sv_pushable_fixed_tick_fudge;
 extern cvar_t sv_busters;
+
+/* Decay */
+extern cvar_t coopplay;
+extern cvar_t defaultcoop;
+extern cvar_t coopweprespawn;
+extern cvar_t coopslave;
+extern cvar_t coopskill;
+extern cvar_t aiskill;
+
+extern cvar_t cheat_slowmo;
+extern cvar_t cheat_infammo;
+extern cvar_t cheat_notarget;
+extern cvar_t cheat_godmode;
+extern cvar_t cheat_gravity;
+extern cvar_t cheat_slavemode;
 
 // Engine Cvars
 extern cvar_t *g_psv_gravity;

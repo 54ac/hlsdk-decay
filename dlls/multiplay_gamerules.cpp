@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 //
 // teamplay_gamerules.cpp
 //
@@ -22,7 +22,7 @@
 #include	"player.h"
 #include	"weapons.h"
 #include	"gamerules.h"
- 
+
 #include	"skill.h"
 #include	"game.h"
 #include	"items.h"
@@ -74,9 +74,9 @@ CHalfLifeMultiplay::CHalfLifeMultiplay()
 	RefreshSkillData();
 	m_flIntermissionEndTime = 0;
 	g_flIntermissionStartTime = 0;
-	
+
 	// 11/8/98
-	// Modified by YWB:  Server .cfg file is now a cvar, so that 
+	// Modified by YWB:  Server .cfg file is now a cvar, so that
 	//  server ops can run multiple game servers, with different server .cfg files,
 	//  from a single installed directory.
 	// Mapcyclefile is already a cvar.
@@ -91,11 +91,11 @@ CHalfLifeMultiplay::CHalfLifeMultiplay()
 
 		if( servercfgfile && servercfgfile[0] )
 		{
-			char szCommand[256];
-			
-			ALERT( at_console, "Executing dedicated server config file\n" );
-			sprintf( szCommand, "exec %s\n", servercfgfile );
-			SERVER_COMMAND( szCommand );
+		    char szCommand[256];
+
+		    ALERT( at_console, "Executing dedicated server config file\n" );
+		    sprintf( szCommand, "exec %s\n", servercfgfile );
+		    SERVER_COMMAND( szCommand );
 		}
 		*/
 		// this code has been moved into engine, to only run server.cfg once
@@ -108,7 +108,7 @@ CHalfLifeMultiplay::CHalfLifeMultiplay()
 		if( lservercfgfile && lservercfgfile[0] )
 		{
 			char szCommand[256];
-			
+
 			ALERT( at_console, "Executing listen server config file\n" );
 			sprintf( szCommand, "exec %s\n", lservercfgfile );
 			SERVER_COMMAND( szCommand );
@@ -210,8 +210,8 @@ void CHalfLifeMultiplay::Think( void )
 		// check to see if we should change levels now
 		if( m_flIntermissionEndTime < gpGlobals->time )
 		{
-			if( m_iEndIntermissionButtonHit  // check that someone has pressed a key, or the max intermission time is over
-				|| ( ( g_flIntermissionStartTime + MAX_INTERMISSION_TIME ) < gpGlobals->time ) ) 
+			if( m_iEndIntermissionButtonHit // check that someone has pressed a key, or the max intermission time is over
+			    || ( ( g_flIntermissionStartTime + MAX_INTERMISSION_TIME ) < gpGlobals->time ) )
 				ChangeLevel(); // intermission is over
 		}
 
@@ -363,25 +363,25 @@ void CHalfLifeMultiplay::UpdateGameMode( CBasePlayer *pPlayer )
 void CHalfLifeMultiplay::InitHUD( CBasePlayer *pl )
 {
 	// notify other clients of player joining the game
-	UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "%s has joined the game\n", 
-		( pl->pev->netname && ( STRING( pl->pev->netname ) )[0] != 0 ) ? STRING( pl->pev->netname ) : "unconnected" ) );
+	UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "%s has joined the game\n",
+	                                                    ( pl->pev->netname && ( STRING( pl->pev->netname ) )[0] != 0 ) ? STRING( pl->pev->netname ) : "unconnected" ) );
 
 	// team match?
 	if( g_teamplay )
 	{
-		UTIL_LogPrintf( "\"%s<%i><%s><%s>\" entered the game\n",  
-			STRING( pl->pev->netname ), 
-			GETPLAYERUSERID( pl->edict() ),
-			GETPLAYERAUTHID( pl->edict() ),
-			g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pl->edict() ), "model" ) );
+		UTIL_LogPrintf( "\"%s<%i><%s><%s>\" entered the game\n",
+		                STRING( pl->pev->netname ),
+		                GETPLAYERUSERID( pl->edict() ),
+		                GETPLAYERAUTHID( pl->edict() ),
+		                g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pl->edict() ), "model" ) );
 	}
 	else
 	{
-		UTIL_LogPrintf( "\"%s<%i><%s><%i>\" entered the game\n",  
-			STRING( pl->pev->netname ), 
-			GETPLAYERUSERID( pl->edict() ),
-			GETPLAYERAUTHID( pl->edict() ),
-			GETPLAYERUSERID( pl->edict() ) );
+		UTIL_LogPrintf( "\"%s<%i><%s><%i>\" entered the game\n",
+		                STRING( pl->pev->netname ),
+		                GETPLAYERUSERID( pl->edict() ),
+		                GETPLAYERAUTHID( pl->edict() ),
+		                GETPLAYERUSERID( pl->edict() ) );
 	}
 
 	UpdateGameMode( pl );
@@ -393,29 +393,31 @@ void CHalfLifeMultiplay::InitHUD( CBasePlayer *pl )
 		WRITE_BYTE( ENTINDEX(pl->edict()) );
 		WRITE_SHORT( (int)pl->pev->frags );
 		WRITE_SHORT( pl->m_iDeaths );
-		WRITE_SHORT( 0 );
-		WRITE_SHORT( GetTeamIndex( pl->m_szTeamName ) + 1 );
-	MESSAGE_END();
+	    WRITE_SHORT( pl->m_iDamageTaken );
+	    WRITE_SHORT( pl->m_iShotsFired );
+	    WRITE_SHORT( pl->m_iShotsHit );
+	    MESSAGE_END();
 
-	SendMOTDToClient( pl->edict() );
+	    SendMOTDToClient( pl->edict() );
 
-	// loop through all active players and send their score info to the new client
-	for( int i = 1; i <= gpGlobals->maxClients; i++ )
-	{
-		// FIXME:  Probably don't need to cast this just to read m_iDeaths
-		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
+	    // loop through all active players and send their score info to the new client
+	    for( int i = 1; i <= gpGlobals->maxClients; i++ )
+	    {
+		    // FIXME:  Probably don't need to cast this just to read m_iDeaths
+		    CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 
-		if( plr )
-		{
-			MESSAGE_BEGIN( MSG_ONE, gmsgScoreInfo, NULL, pl->edict() );
-				WRITE_BYTE( i );	// client number
-				WRITE_SHORT( (int)plr->pev->frags );
-				WRITE_SHORT( plr->m_iDeaths );
-				WRITE_SHORT( 0 );
-				WRITE_SHORT( GetTeamIndex( plr->m_szTeamName ) + 1 );
-			MESSAGE_END();
-		}
-	}
+		    if( plr )
+		    {
+			    MESSAGE_BEGIN( MSG_ONE, gmsgScoreInfo, NULL, pl->edict() );
+			    WRITE_BYTE( i ); // client number
+			    WRITE_SHORT( (int)plr->pev->frags );
+			    WRITE_SHORT( plr->m_iDeaths );
+			    WRITE_SHORT( plr->m_iDamageTaken );
+			    WRITE_SHORT( plr->m_iShotsFired );
+			    WRITE_SHORT( plr->m_iShotsHit );
+			    MESSAGE_END();
+		    }
+	    }
 
 	if( g_fGameOver )
 	{
@@ -439,19 +441,19 @@ void CHalfLifeMultiplay::ClientDisconnected( edict_t *pClient )
 			// team match?
 			if( g_teamplay )
 			{
-				UTIL_LogPrintf( "\"%s<%i><%s><%s>\" disconnected\n",  
-					STRING( pPlayer->pev->netname ), 
-					GETPLAYERUSERID( pPlayer->edict() ),
-					GETPLAYERAUTHID( pPlayer->edict() ),
-					g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model" ) );
+				UTIL_LogPrintf( "\"%s<%i><%s><%s>\" disconnected\n",
+				                STRING( pPlayer->pev->netname ),
+				                GETPLAYERUSERID( pPlayer->edict() ),
+				                GETPLAYERAUTHID( pPlayer->edict() ),
+				                g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model" ) );
 			}
 			else
 			{
-				UTIL_LogPrintf( "\"%s<%i><%s><%i>\" disconnected\n",  
-					STRING( pPlayer->pev->netname ), 
-					GETPLAYERUSERID( pPlayer->edict() ),
-					GETPLAYERAUTHID( pPlayer->edict() ),
-					GETPLAYERUSERID( pPlayer->edict() ) );
+				UTIL_LogPrintf( "\"%s<%i><%s><%i>\" disconnected\n",
+				                STRING( pPlayer->pev->netname ),
+				                GETPLAYERUSERID( pPlayer->edict() ),
+				                GETPLAYERAUTHID( pPlayer->edict() ),
+				                GETPLAYERUSERID( pPlayer->edict() ) );
 			}
 
 			pPlayer->RemoveAllItems( TRUE );// destroy all of the players weapons and items
@@ -478,7 +480,7 @@ float CHalfLifeMultiplay::FlPlayerFallDamage( CBasePlayer *pPlayer )
 		return 10;
 		break;
 	}
-} 
+}
 
 //=========================================================
 //=========================================================
@@ -613,31 +615,33 @@ void CHalfLifeMultiplay::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller,
 		WRITE_BYTE( ENTINDEX(pVictim->edict()) );
 		WRITE_SHORT( (int)pVictim->pev->frags );
 		WRITE_SHORT( pVictim->m_iDeaths );
-		WRITE_SHORT( 0 );
-		WRITE_SHORT( GetTeamIndex( pVictim->m_szTeamName ) + 1 );
-	MESSAGE_END();
+	    WRITE_SHORT( pVictim->m_iDamageTaken );
+	    WRITE_SHORT( pVictim->m_iShotsFired );
+	    WRITE_SHORT( pVictim->m_iShotsHit );
+	    MESSAGE_END();
 
-	// killers score, if it's a player
-	CBaseEntity *ep = CBaseEntity::Instance( pKiller );
-	if( ep && ep->Classify() == CLASS_PLAYER )
-	{
-		CBasePlayer *PK = (CBasePlayer*)ep;
+	    // killers score, if it's a player
+	    CBaseEntity *ep = CBaseEntity::Instance( pKiller );
+	    if( ep && ep->Classify() == CLASS_PLAYER )
+	    {
+		    CBasePlayer *PK = (CBasePlayer *)ep;
 
-		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
-			WRITE_BYTE( ENTINDEX( PK->edict() ) );
+		    MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		    WRITE_BYTE( ENTINDEX( PK->edict() ) );
 			WRITE_SHORT( (int)PK->pev->frags );
 			WRITE_SHORT( PK->m_iDeaths );
-			WRITE_SHORT( 0 );
-			WRITE_SHORT( GetTeamIndex( PK->m_szTeamName ) + 1 );
-		MESSAGE_END();
+		    WRITE_SHORT( PK->m_iDamageTaken );
+		    WRITE_SHORT( PK->m_iShotsFired );
+		    WRITE_SHORT( PK->m_iShotsHit );
+		    MESSAGE_END();
 
-		// let the killer paint another decal as soon as he'd like.
-		PK->m_flNextDecalTime = gpGlobals->time;
-	}
+		    // let the killer paint another decal as soon as he'd like.
+		    PK->m_flNextDecalTime = gpGlobals->time;
+	    }
 }
 
 //=========================================================
-// Deathnotice. 
+// Deathnotice.
 //=========================================================
 void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
 {
@@ -700,28 +704,28 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
 	else if( !strcmp( killer_weapon_name, "gauss" ) )
 		killer_weapon_name = tau;
 
-	if( pVictim->pev == pKiller )  
+	if( pVictim->pev == pKiller )
 	{
 		// killed self
 
 		// team match?
 		if( g_teamplay )
 		{
-			UTIL_LogPrintf( "\"%s<%i><%s><%s>\" committed suicide with \"%s\"\n",  
-				STRING( pVictim->pev->netname ), 
-				GETPLAYERUSERID( pVictim->edict() ),
-				GETPLAYERAUTHID( pVictim->edict() ),
-				g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pVictim->edict() ), "model" ),
-				killer_weapon_name );		
+			UTIL_LogPrintf( "\"%s<%i><%s><%s>\" committed suicide with \"%s\"\n",
+			                STRING( pVictim->pev->netname ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                GETPLAYERAUTHID( pVictim->edict() ),
+			                g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pVictim->edict() ), "model" ),
+			                killer_weapon_name );
 		}
 		else
 		{
-			UTIL_LogPrintf( "\"%s<%i><%s><%i>\" committed suicide with \"%s\"\n",  
-				STRING( pVictim->pev->netname ), 
-				GETPLAYERUSERID( pVictim->edict() ),
-				GETPLAYERAUTHID( pVictim->edict() ),
-				GETPLAYERUSERID( pVictim->edict() ),
-				killer_weapon_name );		
+			UTIL_LogPrintf( "\"%s<%i><%s><%i>\" committed suicide with \"%s\"\n",
+			                STRING( pVictim->pev->netname ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                GETPLAYERAUTHID( pVictim->edict() ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                killer_weapon_name );
 		}
 	}
 	else if( pKiller->flags & FL_CLIENT )
@@ -729,53 +733,53 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
 		// team match?
 		if( g_teamplay )
 		{
-			UTIL_LogPrintf( "\"%s<%i><%s><%s>\" killed \"%s<%i><%s><%s>\" with \"%s\"\n",  
-				STRING( pKiller->netname ),
-				GETPLAYERUSERID( ENT(pKiller) ),
-				GETPLAYERAUTHID( ENT(pKiller) ),
-				g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( ENT(pKiller) ), "model" ),
-				STRING( pVictim->pev->netname ),
-				GETPLAYERUSERID( pVictim->edict() ),
-				GETPLAYERAUTHID( pVictim->edict() ),
-				g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pVictim->edict() ), "model" ),
-				killer_weapon_name );
+			UTIL_LogPrintf( "\"%s<%i><%s><%s>\" killed \"%s<%i><%s><%s>\" with \"%s\"\n",
+			                STRING( pKiller->netname ),
+			                GETPLAYERUSERID( ENT( pKiller ) ),
+			                GETPLAYERAUTHID( ENT( pKiller ) ),
+			                g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( ENT( pKiller ) ), "model" ),
+			                STRING( pVictim->pev->netname ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                GETPLAYERAUTHID( pVictim->edict() ),
+			                g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pVictim->edict() ), "model" ),
+			                killer_weapon_name );
 		}
 		else
 		{
-			UTIL_LogPrintf( "\"%s<%i><%s><%i>\" killed \"%s<%i><%s><%i>\" with \"%s\"\n",  
-				STRING( pKiller->netname ),
-				GETPLAYERUSERID( ENT(pKiller) ),
-				GETPLAYERAUTHID( ENT(pKiller) ),
-				GETPLAYERUSERID( ENT(pKiller) ),
-				STRING( pVictim->pev->netname ),
-				GETPLAYERUSERID( pVictim->edict() ),
-				GETPLAYERAUTHID( pVictim->edict() ),
-				GETPLAYERUSERID( pVictim->edict() ),
-				killer_weapon_name );
+			UTIL_LogPrintf( "\"%s<%i><%s><%i>\" killed \"%s<%i><%s><%i>\" with \"%s\"\n",
+			                STRING( pKiller->netname ),
+			                GETPLAYERUSERID( ENT( pKiller ) ),
+			                GETPLAYERAUTHID( ENT( pKiller ) ),
+			                GETPLAYERUSERID( ENT( pKiller ) ),
+			                STRING( pVictim->pev->netname ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                GETPLAYERAUTHID( pVictim->edict() ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                killer_weapon_name );
 		}
 	}
 	else
-	{ 
+	{
 		// killed by the world
 
 		// team match?
 		if( g_teamplay )
 		{
 			UTIL_LogPrintf( "\"%s<%i><%s><%s>\" committed suicide with \"%s\" (world)\n",
-				STRING( pVictim->pev->netname ), 
-				GETPLAYERUSERID( pVictim->edict() ), 
-				GETPLAYERAUTHID( pVictim->edict() ),
-				g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pVictim->edict() ), "model" ),
-				killer_weapon_name );		
+			                STRING( pVictim->pev->netname ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                GETPLAYERAUTHID( pVictim->edict() ),
+			                g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pVictim->edict() ), "model" ),
+			                killer_weapon_name );
 		}
 		else
 		{
 			UTIL_LogPrintf( "\"%s<%i><%s><%i>\" committed suicide with \"%s\" (world)\n",
-				STRING( pVictim->pev->netname ), 
-				GETPLAYERUSERID( pVictim->edict() ), 
-				GETPLAYERAUTHID( pVictim->edict() ),
-				GETPLAYERUSERID( pVictim->edict() ),
-				killer_weapon_name );		
+			                STRING( pVictim->pev->netname ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                GETPLAYERAUTHID( pVictim->edict() ),
+			                GETPLAYERUSERID( pVictim->edict() ),
+			                killer_weapon_name );
 		}
 	}
 
@@ -866,12 +870,12 @@ float CHalfLifeMultiplay::FlWeaponRespawnTime( CBasePlayerItem *pWeapon )
 	return gpGlobals->time + WEAPON_RESPAWN_TIME;
 }
 
-// when we are within this close to running out of entities,  items 
+// when we are within this close to running out of entities,  items
 // marked with the ITEM_FLAG_LIMITINWORLD will delay their respawn
 #define ENTITY_INTOLERANCE	100
 
 //=========================================================
-// FlWeaponRespawnTime - Returns 0 if the weapon can respawn 
+// FlWeaponRespawnTime - Returns 0 if the weapon can respawn
 // now,  otherwise it returns the time at which it can try
 // to spawn again.
 //=========================================================
@@ -1055,7 +1059,7 @@ int CHalfLifeMultiplay::DeadPlayerAmmo( CBasePlayer *pPlayer )
 
 edict_t *CHalfLifeMultiplay::GetPlayerSpawnSpot( CBasePlayer *pPlayer )
 {
-	edict_t *pentSpawnSpot = CGameRules::GetPlayerSpawnSpot( pPlayer );	
+	edict_t *pentSpawnSpot = CGameRules::GetPlayerSpawnSpot( pPlayer );
 	if( IsMultiplayer() && pentSpawnSpot->v.target )
 	{
 		FireTargets( STRING( pentSpawnSpot->v.target ), pPlayer, pPlayer, USE_TOGGLE, 0 );
@@ -1085,7 +1089,7 @@ BOOL CHalfLifeMultiplay::PlayFootstepSounds( CBasePlayer *pl, float fvol )
 
 BOOL CHalfLifeMultiplay::FAllowFlashlight( void )
 {
-	return flashlight.value != 0; 
+	return flashlight.value != 0;
 }
 
 //=========================================================
@@ -1159,7 +1163,7 @@ void DestroyMapCycle( mapcycle_t *cycle )
 			delete p;
 			p = n;
 		}
-		
+
 		delete cycle->items;
 	}
 	cycle->items = NULL;
@@ -1432,7 +1436,7 @@ void ExtractCommandString( char *s, char *szCommand )
 	char value[512];	// use two buffers so compares
 				// work without stomping on each other
 	char *o;
-	
+
 	if( *s == '\\' )
 		s++;
 
@@ -1571,7 +1575,7 @@ void CHalfLifeMultiplay::ChangeLevel( void )
 		if( !found )
 		{
 			item = mapcycle.next_item;
-		}		
+		}
 
 		// Increment next item pointer
 		mapcycle.next_item = item->next;
@@ -1634,7 +1638,7 @@ void CHalfLifeMultiplay::SendMOTDToClient( edict_t *client )
 		size_t size = strlcpy( chunk, pFileList, MAX_MOTD_CHUNK + 1 );
 		char_count += Q_min( size, MAX_MOTD_CHUNK );
 		if( char_count < MAX_MOTD_LENGTH )
-			pFileList = aFileList + char_count; 
+			pFileList = aFileList + char_count;
 		else
 			*pFileList = 0;
 

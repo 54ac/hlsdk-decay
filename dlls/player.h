@@ -385,7 +385,7 @@ public:
 	float m_flAIChargeEnd;
 	float m_flAIEnemyLostTime;
 
-	// AI partner
+	// AI partner (Gearbox fork of HPB bot)
 	void AISpawnInit( void );
 	void AIThink( void );
 	void AIUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );

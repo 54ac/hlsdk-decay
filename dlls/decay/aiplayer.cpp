@@ -1,11 +1,11 @@
 #include "extdll.h"
-#include "util.h" // TODO DECAY
+#include "util.h"
 #include "cbase.h"
-#include "player.h" // TODO DECAY
+#include "player.h"
 #include "weapons.h"
 #include "soundent.h"
 #include "monsters.h"
-#include "gamerules.h" // TODO DECAY
+#include "gamerules.h"
 
 #define WEAPON_CROWBAR     1
 #define WEAPON_GLOCK       2
@@ -651,7 +651,244 @@ BOOL CBasePlayer::AICheckWallOnRight( void )
 
 void CBasePlayer::AIFindItem( void )
 {
-	// TODO DECAY: NON_MATCHING - AIFindItem__11CBasePlayer
+	CBaseEntity *pEnt = NULL;
+	CBaseEntity *pPickupEntity = NULL;
+	Vector pickup_origin;
+	Vector entity_origin;
+	float radius = 500;
+	BOOL can_pickup;
+	float min_distance;
+	char item_name[40];
+	TraceResult tr;
+	Vector vecStart;
+	Vector vecEnd;
+	int angle_to_entity;
+	float distance;
+
+	m_hAIPickupItem = NULL;
+
+	min_distance = radius + 1.0f;
+
+	while( ( pEnt = UTIL_FindEntityInSphere( pEnt, pev->origin, radius ) ) != NULL )
+	{
+		can_pickup = FALSE;
+
+		strcpy( item_name, STRING( pEnt->pev->classname ) );
+
+		if( strncmp( "func_", item_name, 5 ) == 0 )
+		{
+			entity_origin = VecBModelOrigin( pEnt->pev );
+
+			vecStart = pev->origin + pev->view_ofs;
+			vecEnd = entity_origin;
+
+			angle_to_entity = AIInFieldOfView( vecEnd - vecStart );
+
+			if( angle_to_entity > 45 )
+				continue;
+
+			if( strcmp( "func_ladder", item_name ) == 0 )
+			{
+				entity_origin.z = pev->origin.z;
+				vecEnd = entity_origin;
+
+				UTIL_TraceLineNoEnts( vecStart, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+				if( tr.flFraction >= 1.0f )
+				{
+					distance = ( vecEnd - vecStart ).Length();
+
+					if( RANDOM_LONG( 1, 100 ) <= 100 && m_flAIEndUseLadderTime + 5.0f < gpGlobals->time )
+					{
+						if( distance < 100 )
+							m_flAIDontAvoidWallTime = gpGlobals->time + 5.0f;
+
+						can_pickup = TRUE;
+					}
+				}
+			}
+			else
+			{
+				UTIL_TraceLineNoEnts( vecStart, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+				if( tr.pHit && strcmp( item_name, STRING( tr.pHit->v.classname ) ) == 0 )
+				{
+					distance = ( vecEnd - vecStart ).Length();
+
+					if( ( m_iAIFlags & 2 ) && strcmp( "func_healthcharger", item_name ) == 0 )
+					{
+						if( pev->health < 100 && pEnt->pev->frame == 0 )
+						{
+							if( !( m_iAIState & 2 ) )
+							{
+								if( distance < 40 && angle_to_entity <= 10 )
+								{
+									m_iAIState |= 2;
+									m_flAIUseHealthTime = gpGlobals->time;
+								}
+
+								if( distance < 100 )
+									m_flAIDontAvoidWallTime = gpGlobals->time + 5.0f;
+
+								can_pickup = TRUE;
+							}
+						}
+						else
+						{
+							m_iAIState &= ~2;
+						}
+					}
+					else if( ( m_iAIFlags & 4 ) && strcmp( "func_recharge", item_name ) == 0 )
+					{
+						if( pev->armorvalue < 100 && ( pev->weapons & ( 1 << WEAPON_SUIT ) ) && pEnt->pev->frame == 0 )
+						{
+							if( !( m_iAIState & 4 ) )
+							{
+								if( distance < 40 && angle_to_entity <= 10 )
+								{
+									m_iAIState |= 4;
+									m_flAIUseHEVTime = gpGlobals->time;
+								}
+
+								if( distance < 100 )
+									m_flAIDontAvoidWallTime = gpGlobals->time + 5.0f;
+
+								can_pickup = TRUE;
+							}
+						}
+						else
+						{
+							m_iAIState &= ~4;
+						}
+					}
+					else if( ( m_iAIFlags & 8 ) && strcmp( "func_button", item_name ) == 0 )
+					{
+						if( RANDOM_LONG( 1, 100 ) <= 100 && m_flAIUseTime + 5.0f < gpGlobals->time )
+						{
+							if( !( m_iAIState & 8 ) )
+							{
+								if( distance < 40 && angle_to_entity <= 10 )
+								{
+									m_iAIState |= 8;
+									m_flAIUseTime = gpGlobals->time;
+								}
+
+								if( distance < 100 )
+									m_flAIDontAvoidWallTime = gpGlobals->time + 5.0f;
+
+								can_pickup = TRUE;
+							}
+						}
+						else
+						{
+							m_iAIState &= ~8;
+						}
+					}
+				}
+			}
+		}
+		else
+		{
+			entity_origin = pEnt->pev->origin;
+
+			vecStart = pev->origin + pev->view_ofs;
+			vecEnd = entity_origin;
+
+			angle_to_entity = AIInFieldOfView( vecEnd - vecStart );
+
+			if( angle_to_entity > 45 )
+				continue;
+
+			if( AIEntityIsVisible( vecEnd ) )
+			{
+				if( strncmp( "weapon_", item_name, 7 ) == 0 )
+				{
+					if( ( (CBasePlayerItem *)pEnt )->m_pPlayer )
+						continue;
+
+					if( pEnt->pev->effects & EF_NODRAW )
+						continue;
+
+					can_pickup = g_pGameRules->CanHavePlayerItem( this, (CBasePlayerItem *)pEnt ) != 0;
+				}
+				else if( strncmp( "ammo_", item_name, 5 ) == 0 )
+				{
+					int i;
+
+					if( pEnt->pev->effects & EF_NODRAW )
+						continue;
+
+					for( i = 0; g_AIAmmo[i].pszClassname; i++ )
+					{
+						if( strcmp( g_AIAmmo[i].pszClassname, item_name ) == 0 && g_pGameRules->CanHaveAmmo( this, g_AIAmmo[i].pszAmmoName, g_AIAmmo[i].iMaxCarry ) )
+						{
+							can_pickup = TRUE;
+							break;
+						}
+					}
+				}
+				else if( strcmp( "item_battery", item_name ) == 0 )
+				{
+					if( pEnt->pev->effects & EF_NODRAW )
+						continue;
+
+					if( pev->armorvalue < 100 && ( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+						can_pickup = TRUE;
+				}
+				else if( strcmp( "item_healthkit", item_name ) == 0 )
+				{
+					if( pEnt->pev->effects & EF_NODRAW )
+						continue;
+
+					if( pev->health < 100 )
+						can_pickup = TRUE;
+				}
+				else if( strcmp( "weaponbox", item_name ) == 0 )
+				{
+					can_pickup = TRUE;
+				}
+				else if( strcmp( "laser_spot", item_name ) == 0 )
+				{
+				}
+				else if( strcmp( "monster_tripmine", item_name ) == 0 )
+				{
+				}
+				else if( strcmp( "monster_satchel", item_name ) == 0 )
+				{
+				}
+				else if( strcmp( "monster_snark", item_name ) == 0 )
+				{
+				}
+			}
+		}
+
+		if( can_pickup )
+		{
+			distance = ( entity_origin - pev->origin ).Length();
+
+			if( distance < min_distance )
+			{
+				min_distance = distance;
+				pPickupEntity = pEnt;
+				pickup_origin = entity_origin;
+			}
+		}
+	}
+
+	if( pPickupEntity != NULL )
+	{
+		Vector v_item = pickup_origin - pev->origin;
+		Vector bot_angles = UTIL_VecToAngles( v_item );
+
+		pev->ideal_yaw = bot_angles.y;
+
+		if( pev->ideal_yaw > 180 )
+			pev->ideal_yaw -= 360;
+		if( pev->ideal_yaw < -180 )
+			pev->ideal_yaw += 360;
+
+		m_hAIPickupItem = pPickupEntity;
+	}
 }
 
 void CBasePlayer::AIUseLift( void )
@@ -883,14 +1120,239 @@ void CBasePlayer::AITurnAtWall( TraceResult *tr )
 
 BOOL CBasePlayer::AIFireWeapon( Vector vecTarget, Vector vecDir, int iType, BOOL fUnk )
 {
-	// TODO DECAY: NON_MATCHING - AIFireWeapon__11CBasePlayerG6VectorT1ii
-	return FALSE;
+	TraceResult tr;
+	Vector v_enemy;
+	float distance;
+
+	if( m_pActiveItem == NULL )
+		return FALSE;
+
+	if( CBasePlayerItem::ItemInfoArray[m_pActiveItem->m_iId].iMaxClip != -1 && ( (CBasePlayerWeapon *)m_pActiveItem )->m_iClip <= 0 )
+	{
+		if( m_rgAmmo[m_pActiveItem->PrimaryAmmoIndex()] > 0 && !( m_iAIState & 0x10 ) )
+			AITakeCover();
+		return FALSE;
+	}
+
+	distance = ( vecTarget - GetGunPosition() ).Length();
+
+	m_flAIShootTime = gpGlobals->time + g_AIWeapons[m_bAIWeaponId].flPrimaryDelay;
+
+	switch( m_bAIWeaponId )
+	{
+	case WEAPON_GLOCK:
+	case WEAPON_SHOTGUN:
+	case WEAPON_HORNETGUN:
+		if( g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist <= distance && distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist )
+		{
+			pev->button |= IN_ATTACK2;
+			m_flAIShootTime = gpGlobals->time + g_AIWeapons[m_bAIWeaponId].flSecondaryDelay;
+			break;
+		}
+		pev->button |= IN_ATTACK;
+		break;
+
+	case WEAPON_PYTHON:
+	case WEAPON_CROSSBOW:
+		if( m_hEnemy->pev->max_health <= g_AIWeapons[m_bAIWeaponId].flMinEnemyHealth )
+		{
+			AIChangeWeapon();
+			return FALSE;
+		}
+		if( g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist <= distance && distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist )
+			pev->button |= IN_ATTACK;
+		else
+			pev->button |= IN_ATTACK;
+		break;
+
+	case WEAPON_MP5:
+		if( RANDOM_LONG( 0, 100 ) <= 10 && m_rgAmmo[m_pActiveItem->SecondaryAmmoIndex()] > 0 )
+		{
+			float flDist = ( vecTarget - GetGunPosition() ).Length();
+
+			if( g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist <= flDist && flDist <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist && m_hEnemy->pev->max_health >= g_AIWeapons[m_bAIWeaponId].flMinEnemyHealth && ( m_hEnemy->Classify() == CLASS_HUMAN_MILITARY || m_hEnemy->Classify() == CLASS_ALIEN_MILITARY ) )
+			{
+				v_enemy = VecCheckThrow( pev, GetGunPosition(), vecTarget, 800, 0.5f );
+
+				pev->v_angle = UTIL_VecToAngles( v_enemy );
+				pev->v_angle.x = 360 - pev->v_angle.x;
+				pev->punchangle = g_vecZero;
+
+				pev->button |= IN_ATTACK2;
+				m_flAIShootTime = gpGlobals->time + g_AIWeapons[m_bAIWeaponId].flSecondaryDelay;
+				break;
+			}
+		}
+		pev->button |= IN_ATTACK;
+		break;
+
+	case WEAPON_HANDGRENADE:
+	{
+		v_enemy = VecCheckToss( pev, GetGunPosition(), vecTarget, 0.5f );
+
+		pev->v_angle = UTIL_VecToAngles( v_enemy );
+		pev->v_angle.x = 360 - pev->v_angle.x;
+		pev->punchangle = g_vecZero;
+	}
+		pev->button |= IN_ATTACK;
+		break;
+
+	case WEAPON_GAUSS:
+		if( m_flAIChargeEnd != -1 || ( g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist <= distance && distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist ) )
+		{
+			if( m_flAIChargeEnd == -1 )
+				m_flAIChargeEnd = gpGlobals->time + RANDOM_FLOAT( 0.5f, 1.5f );
+			else if( gpGlobals->time < m_flAIChargeEnd )
+			{
+				pev->button |= IN_ATTACK2;
+				m_flAIShootTime = gpGlobals->time;
+			}
+			else
+				m_flAIChargeEnd = -1;
+			break;
+		}
+		pev->button |= IN_ATTACK;
+		break;
+
+	case WEAPON_RPG:
+		if( m_hEnemy->pev->max_health <= g_AIWeapons[m_bAIWeaponId].flMinEnemyHealth )
+		{
+			AIChangeWeapon();
+			return FALSE;
+		}
+		else
+		{
+			float flSide = 8;
+			float flClear = 1.0f;
+
+			UTIL_MakeVectors( pev->angles );
+
+			Vector v_src = GetGunPosition() + gpGlobals->v_right * flSide;
+			UTIL_TraceLineNoEnts( v_src, vecTarget + gpGlobals->v_right * flSide, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+			if( tr.flFraction != flClear && ( !tr.pHit || CBaseEntity::Instance( tr.pHit ) != m_hEnemy ) )
+				return FALSE;
+
+			v_src = GetGunPosition() - gpGlobals->v_right * flSide;
+			UTIL_TraceLineNoEnts( v_src, vecTarget - gpGlobals->v_right * flSide, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+			if( tr.flFraction == flClear || ( tr.pHit && CBaseEntity::Instance( tr.pHit ) == m_hEnemy ) )
+			{
+				pev->button |= IN_ATTACK;
+				break;
+			}
+			return FALSE;
+		}
+
+	case WEAPON_ISLAVE:
+		if( m_flAIChargeEnd != -1 || ( g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist <= distance && distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist ) )
+		{
+			if( m_flAIChargeEnd == -1 )
+				m_flAIChargeEnd = gpGlobals->time + RANDOM_FLOAT( 0.5f, 2.5f );
+			else if( gpGlobals->time < m_flAIChargeEnd )
+			{
+				pev->button |= IN_ATTACK2;
+				m_flAIShootTime = gpGlobals->time;
+			}
+			else
+				m_flAIChargeEnd = -1;
+			break;
+		}
+		pev->button |= IN_ATTACK;
+		break;
+
+	case WEAPON_CROWBAR:
+		if( g_AIWeapons[m_bAIWeaponId].iPrimaryMinDist <= distance && distance <= g_AIWeapons[m_bAIWeaponId].iPrimaryMaxDist )
+			pev->button |= IN_ATTACK;
+		break;
+
+	default:
+		if( m_pActiveItem )
+			pev->button |= IN_ATTACK;
+		break;
+	}
+
+	return ( pev->button & ( IN_ATTACK | IN_ATTACK2 ) ) != 0;
 }
 
 BOOL CBasePlayer::AIChangeWeapon( void )
 {
-	// TODO DECAY: NON_MATCHING - AIChangeWeapon__11CBasePlayer
-	return FALSE;
+	CBasePlayerItem *pBest = NULL;
+	int iBestPriority = -1;
+	int iFallbackPriority = -1;
+	CBasePlayerItem *pFallback = NULL;
+	float distance = 0;
+	int i;
+
+	if( !IsAlive() )
+		return FALSE;
+
+	if( m_hEnemy )
+		distance = ( m_hEnemy->pev->origin - GetGunPosition() ).Length();
+
+	for( i = 0; i < MAX_ITEM_TYPES; i++ )
+	{
+		CBasePlayerItem *pItem = m_rgpPlayerItems[i];
+
+		while( pItem )
+		{
+			int iAmmoIndex = pItem->PrimaryAmmoIndex();
+
+			if( ( (CBasePlayerWeapon *)pItem )->m_iClip > 0 || iAmmoIndex < 0 || m_rgAmmo[iAmmoIndex] > 0 )
+			{
+				int iPriority = g_AIWeapons[pItem->m_iId].iPriority;
+
+				if( iPriority > 0 && iBestPriority < iPriority )
+				{
+					if( m_hEnemy != NULL && ( distance < g_AIWeapons[pItem->m_iId].iPrimaryMinDist || g_AIWeapons[pItem->m_iId].iPrimaryMaxDist < distance || m_hEnemy->pev->max_health < g_AIWeapons[pItem->m_iId].flMinEnemyHealth ) )
+					{
+						if( iFallbackPriority < g_AIWeapons[pItem->m_iId].iPriority )
+						{
+							iFallbackPriority = g_AIWeapons[pItem->m_iId].iPriority;
+							pFallback = pItem;
+						}
+					}
+					else
+					{
+						pBest = pItem;
+						iBestPriority = g_AIWeapons[pItem->m_iId].iPriority;
+					}
+				}
+			}
+
+			pItem = pItem->m_pNext;
+		}
+	}
+
+	if( !pBest )
+		pBest = pFallback;
+
+	if( !pBest )
+		return FALSE;
+
+	ItemInfo II;
+	pBest->GetItemInfo( &II );
+
+	if( m_pActiveItem )
+	{
+		ItemInfo IICur;
+		m_pActiveItem->GetItemInfo( &IICur );
+
+		if( IICur.iId != II.iId )
+		{
+			SwitchWeapon( pBest );
+			return TRUE;
+		}
+
+		if( !m_bAIWeaponId )
+			m_bAIWeaponId = II.iId;
+	}
+	else
+	{
+		SwitchWeapon( pBest );
+	}
+
+	return TRUE;
 }
 
 int CBasePlayer::AIInFieldOfView( Vector dest )
@@ -1247,13 +1709,105 @@ BOOL CBasePlayer::AIGetTrailPoint( Vector &vecPos )
 
 BOOL CBasePlayer::AIDodge( Vector vecFrom, float flMoved, float flDist )
 {
-	// TODO DECAY: NON_MATCHING - AIDodge__11CBasePlayerG6Vectorff
+	Vector vecDir, vecSrc, vecEnd, vecAngles;
+	TraceResult tr;
+
+	if( m_flAINavigateTime < 2.0f )
+		m_flAINavigateTime = 0;
+	else
+		m_flAINavigateTime = gpGlobals->time - 2.0f;
+
+	m_iAIState &= ~0x100;
+	m_iAIState &= ~0x10;
+
+	vecDir = ( pev->origin - vecFrom ).Normalize();
+	vecSrc = pev->origin + Vector( 0, 0, 18 );
+	vecEnd = vecSrc + vecDir * flDist;
+
+	UTIL_TraceLineNoEnts( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+	if( tr.flFraction == 1.0f )
+	{
+		AINavigate( flMoved, vecEnd );
+		if( m_iAIState & 0x10 )
+			return TRUE;
+	}
+
+	vecAngles = UTIL_VecToAngles( vecDir );
+	UTIL_MakeVectors( vecAngles );
+
+	vecEnd = vecSrc + gpGlobals->v_right * flDist;
+
+	UTIL_TraceLineNoEnts( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+	if( tr.flFraction == 1.0f )
+	{
+		AINavigate( flMoved, pev->origin + gpGlobals->v_right * flDist );
+		if( m_iAIState & 0x10 )
+			return TRUE;
+	}
+
+	flDist = -flDist;
+	vecEnd = vecSrc + gpGlobals->v_right * flDist;
+
+	UTIL_TraceLineNoEnts( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+
+	if( tr.flFraction == 1.0f )
+	{
+		AINavigate( flMoved, pev->origin + gpGlobals->v_right * flDist );
+		if( m_iAIState & 0x10 )
+			return TRUE;
+	}
+
 	return FALSE;
 }
 
 int CBasePlayer::AITakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// TODO DECAY: NON_MATCHING - AITakeDamage__11CBasePlayerP9entvars_sT1fi
+	if( !( m_iAIState & 0x400 ) && !FNullEnt( pevAttacker ) && CBaseEntity::Instance( pevAttacker ) )
+	{
+		if( !CBaseEntity::Instance( pevAttacker )->MyMonsterPointer() )
+		{
+			AIDodge( pev->origin, 0, 96 );
+
+			if( m_iAIState & 0x10 )
+				m_iAIState |= 0x400;
+
+			if( m_hAIUser != NULL && m_flAINextAttackSentence < gpGlobals->time )
+			{
+				if( coopslave.value == 0 )
+				{
+					if( m_iTeamNum == 1 )
+						PlaySentence( "GINA_STOP", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
+					else
+						PlaySentence( "COL_STOP", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
+				}
+
+				m_flAINextAttackSentence = gpGlobals->time + 10;
+				m_hAIUser = NULL;
+			}
+
+			return TRUE;
+		}
+		else if( m_hEnemy == NULL && !CBaseEntity::Instance( pevAttacker )->IsPlayer() )
+		{
+			m_hEnemy = CBaseEntity::Instance( pevAttacker );
+		}
+	}
+
+	if( flDamage > 0 && m_flAINextAttackSentence < gpGlobals->time )
+	{
+		if( coopslave.value == 0 )
+		{
+			if( m_iTeamNum == 1 )
+				PlaySentence( "GINA_PAIN", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
+			else
+				PlaySentence( "COL_PAIN", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
+		}
+
+		m_flAINextAttackSentence = gpGlobals->time + 10;
+	}
+
 	return FALSE;
 }
 

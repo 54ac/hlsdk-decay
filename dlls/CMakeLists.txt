@@ -45,8 +45,10 @@ else()
 endif()
 
 set (SVDLL_SOURCES
+	decay/aiplayer.cpp
 	decay/alienflyer.cpp
 	decay/coopplay_gamerules.cpp
+	decay/decay_gamerules.cpp
 	decay/eyescanner.cpp
 	decay/focus_emitter.cpp
 	decay/item_generic.cpp

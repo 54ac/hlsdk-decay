@@ -7,7 +7,6 @@
 #include "game.h"
 
 #define PLAYER_MAX_SAFE_FALL_SPEED 580
-#define DAMAGE_FOR_FALL_SPEED      (float)100 / ( 1024 - PLAYER_MAX_SAFE_FALL_SPEED )
 
 #define ITEM_RESPAWN_TIME   30
 #define WEAPON_RESPAWN_TIME 20

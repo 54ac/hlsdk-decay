@@ -1,12 +1,11 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
-#include "player.h" // TODO DECAY
+#include "player.h"
 #include "weapons.h"
-#include "gamerules.h" // TODO DECAY
+#include "gamerules.h"
 
 #define PLAYER_MAX_SAFE_FALL_SPEED 580
-#define DAMAGE_FOR_FALL_SPEED      (float)100 / ( 1024 - PLAYER_MAX_SAFE_FALL_SPEED )
 
 #define ITEM_RESPAWN_TIME   30
 #define WEAPON_RESPAWN_TIME 20
@@ -19,13 +18,14 @@
 #define WEAPON_SUIT 31
 
 extern cvar_t weaponstay;
-extern cvar_t mp_coopweprespawn;
-extern cvar_t mp_coopslave;
+extern cvar_t coopweprespawn;
+extern cvar_t coopslave;
 extern cvar_t cheat_slowmo;
 extern cvar_t cheat_infammo;
 
 extern int gmsgHudColor;
 extern int gmsgGameMode;
+extern int gmsgScoreInfo;
 extern BOOL g_fGameOver;
 
 BOOL ClientConnect( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[128] );
@@ -42,15 +42,15 @@ public:
 
 	int AddPlayer( CBasePlayer *pPlayer );
 	int FindPlayer( CBasePlayer *pPlayer );
-	virtual CBaseEntity *Ps2Virt64( int iPlayerIndex );
+	virtual CBaseEntity *GetCoopPlayer( int iPlayerIndex );
 	void RemovePlayer( CBasePlayer *pPlayer );
 	void CreateAIPlayer( void );
 	void SwapPlayers( CBasePlayer *pA, CBasePlayer *pB );
 	void CoopSwitch( void );
 	BOOL ReplaceAIPlayer( Vector &vecOrigin, Vector &vecAngles, CBasePlayer *pPlayer );
 
-	virtual BOOL Ps2Virt07( void );
-	virtual BOOL Ps2Virt08( void );
+	virtual BOOL IsDeathmatchRules( void );
+	virtual BOOL IsDeathmatch( void );
 	virtual BOOL IsMultiplayer( void );
 	virtual void RefreshSkillData( void );
 	virtual void Think( void );
@@ -62,7 +62,7 @@ public:
 	virtual void UpdateGameMode( CBasePlayer *pPlayer );
 	virtual void DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
 	virtual void PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pInflictor );
-	virtual void Ps2Virt31( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
+	virtual void MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
 	virtual BOOL IsTeamplay( void );
 	virtual BOOL FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pAttacker );
 	virtual void PlayerThink( CBasePlayer *pPlayer );
@@ -129,7 +129,7 @@ int CHalfLifeDecay::FindPlayer( CBasePlayer *pPlayer )
 	return 0;
 }
 
-CBaseEntity *CHalfLifeDecay::Ps2Virt64( int iPlayerIndex )
+CBaseEntity *CHalfLifeDecay::GetCoopPlayer( int iPlayerIndex )
 {
 	CBasePlayer *pPlayer = NULL;
 	int i;
@@ -172,7 +172,7 @@ void CHalfLifeDecay::CreateAIPlayer( void )
 {
 	edict_t *pent;
 
-	if( mp_coopslave.value > 0 )
+	if( coopslave.value > 0 )
 		pent = ( *g_engfuncs.pfnCreateFakeClient )( "R-4913" );
 	else
 		pent = ( *g_engfuncs.pfnCreateFakeClient )( "Colette" );
@@ -189,18 +189,18 @@ void CHalfLifeDecay::CreateAIPlayer( void )
 	int index = ENTINDEX( pPlayer->edict() );
 	char szRejectReason[128];
 
-	if( mp_coopslave.value > 0 )
+	if( coopslave.value > 0 )
 		( *g_engfuncs.pfnSetClientKeyValue )( index, infobuffer, "model", "dm_slave" );
 	else
 		( *g_engfuncs.pfnSetClientKeyValue )( index, infobuffer, "model", "ginacol" );
 
-	if( mp_coopslave.value > 0 )
+	if( coopslave.value > 0 )
 		ClientConnect( pPlayer->edict(), "R-4913", "127.0.0.1", szRejectReason );
 	else
 		ClientConnect( pPlayer->edict(), "Colette", "127.0.0.1", szRejectReason );
 
 	DispatchSpawn( pPlayer->edict() );
-	pPlayer->Ps2AISpawnInit();
+	pPlayer->AISpawnInit();
 	m_iNumAIPlayers++;
 }
 
@@ -394,19 +394,19 @@ void CHalfLifeDecay::SwapPlayers( CBasePlayer *pA, CBasePlayer *pB )
 	pB->m_iDeaths = pA->m_iDeaths;
 	pA->m_iDeaths = iTemp;
 
-	iTemp = pB->m_ps2ShotsFired;
-	pB->m_ps2ShotsFired = pA->m_ps2ShotsFired;
-	pA->m_ps2ShotsFired = iTemp;
+	iTemp = pB->m_iShotsFired;
+	pB->m_iShotsFired = pA->m_iShotsFired;
+	pA->m_iShotsFired = iTemp;
 
-	iTemp = pB->m_ps2ShotsHit;
-	pB->m_ps2ShotsHit = pA->m_ps2ShotsHit;
-	pA->m_ps2ShotsHit = iTemp;
+	iTemp = pB->m_iShotsHit;
+	pB->m_iShotsHit = pA->m_iShotsHit;
+	pA->m_iShotsHit = iTemp;
 
-	iTemp = pB->m_ps2Stat5F8;
-	pB->m_ps2Stat5F8 = pA->m_ps2Stat5F8;
-	pA->m_ps2Stat5F8 = iTemp;
+	iTemp = pB->m_iDamageTaken;
+	pB->m_iDamageTaken = pA->m_iDamageTaken;
+	pA->m_iDamageTaken = iTemp;
 
-	if( mp_coopslave.value <= 0 )
+	if( coopslave.value <= 0 )
 	{
 		if( pB->pev->modelindex > 0 )
 		{
@@ -456,11 +456,11 @@ void CHalfLifeDecay::CoopSwitch( void )
 	{
 		( (CBaseEntity *)pPlayer->m_hTargetedEnemy )->pev->effects &= ~256;
 		pPlayer->m_hTargetedEnemy = NULL;
-		UTIL_Remove( pPlayer->m_ps2hUnk79C );
-		pPlayer->m_ps2hUnk79C = NULL;
+		UTIL_Remove( pPlayer->m_hTargetSpot );
+		pPlayer->m_hTargetSpot = NULL;
 	}
 
-	if( mp_coopslave.value <= 0 )
+	if( coopslave.value <= 0 )
 	{
 		if( pPlayer->m_iTeamNum == 1 )
 		{
@@ -489,8 +489,8 @@ void CHalfLifeDecay::CoopSwitch( void )
 		{
 			( (CBaseEntity *)pOther->m_hTargetedEnemy )->pev->effects &= ~256;
 			pOther->m_hTargetedEnemy = NULL;
-			UTIL_Remove( pOther->m_ps2hUnk79C );
-			pOther->m_ps2hUnk79C = NULL;
+			UTIL_Remove( pOther->m_hTargetSpot );
+			pOther->m_hTargetSpot = NULL;
 		}
 	}
 
@@ -544,12 +544,12 @@ CHalfLifeDecay::CHalfLifeDecay()
 	m_flNextSlowmo = 0;
 }
 
-BOOL CHalfLifeDecay::Ps2Virt07( void )
+BOOL CHalfLifeDecay::IsDeathmatchRules( void )
 {
 	return FALSE;
 }
 
-BOOL CHalfLifeDecay::Ps2Virt08( void )
+BOOL CHalfLifeDecay::IsDeathmatch( void )
 {
 	return FALSE;
 }
@@ -662,7 +662,7 @@ void CHalfLifeDecay::PlayerSpawn( CBasePlayer *pPlayer )
 
 	pPlayer->pev->weapons |= ( 1 << WEAPON_SUIT );
 
-	while( pWeaponEntity = UTIL_FindEntityByClassname( pWeaponEntity, "game_player_equip" ) )
+	while( ( pWeaponEntity = UTIL_FindEntityByClassname( pWeaponEntity, "game_player_equip" ) ) != NULL )
 	{
 		pWeaponEntity->Touch( pPlayer );
 	}
@@ -695,7 +695,7 @@ void CHalfLifeDecay::InitHUD( CBasePlayer *pl )
 {
 	CHalfLifeMultiplay::InitHUD( pl );
 
-	if( mp_coopslave.value > 0 )
+	if( coopslave.value > 0 )
 	{
 		( *g_engfuncs.pfnSetClientKeyValue )( ENTINDEX( pl->edict() ), ( *g_engfuncs.pfnGetInfoKeyBuffer )( pl->edict() ), "model", "dm_slave" );
 		if( pl->m_iTeamNum == 1 )
@@ -775,7 +775,7 @@ void CHalfLifeDecay::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, ent
 		pEnd->Use( pVictim, pVictim, USE_TOGGLE, 0 );
 }
 
-void CHalfLifeDecay::Ps2Virt31( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
+void CHalfLifeDecay::MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
 {
 	CBaseEntity *ktmp = CBaseEntity::Instance( pKiller );
 
@@ -789,9 +789,9 @@ void CHalfLifeDecay::Ps2Virt31( CBaseEntity *pVictim, entvars_t *pKiller, entvar
 		WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );
 		WRITE_SHORT( (short)pPlayer->pev->frags );
 		WRITE_SHORT( pPlayer->m_iDeaths );
-		WRITE_SHORT( pPlayer->m_ps2Stat5F8 );
-		WRITE_SHORT( pPlayer->m_ps2ShotsFired );
-		WRITE_SHORT( pPlayer->m_ps2ShotsHit );
+		WRITE_SHORT( pPlayer->m_iDamageTaken );
+		WRITE_SHORT( pPlayer->m_iShotsFired );
+		WRITE_SHORT( pPlayer->m_iShotsHit );
 		MESSAGE_END();
 	}
 }
@@ -867,7 +867,7 @@ float CHalfLifeDecay::FlPlayerSpawnTime( CBasePlayer *pPlayer )
 
 float CHalfLifeDecay::FlWeaponRespawnTime( CBasePlayerItem *pWeapon )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( weaponstay.value > 0 )
 		{
@@ -885,7 +885,7 @@ float CHalfLifeDecay::FlWeaponRespawnTime( CBasePlayerItem *pWeapon )
 
 float CHalfLifeDecay::FlWeaponTryRespawn( CBasePlayerItem *pWeapon )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pWeapon && pWeapon->m_iId && ( pWeapon->iFlags() & ITEM_FLAG_LIMITINWORLD ) )
 		{
@@ -901,7 +901,7 @@ float CHalfLifeDecay::FlWeaponTryRespawn( CBasePlayerItem *pWeapon )
 
 int CHalfLifeDecay::WeaponShouldRespawn( CBasePlayerItem *pWeapon )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pWeapon->pev->spawnflags & SF_NORESPAWN )
 			return GR_WEAPON_RESPAWN_NO;
@@ -914,7 +914,7 @@ int CHalfLifeDecay::WeaponShouldRespawn( CBasePlayerItem *pWeapon )
 
 int CHalfLifeDecay::ItemShouldRespawn( CItem *pItem )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pItem->pev->spawnflags & SF_NORESPAWN )
 			return GR_ITEM_RESPAWN_NO;
@@ -927,7 +927,7 @@ int CHalfLifeDecay::ItemShouldRespawn( CItem *pItem )
 
 float CHalfLifeDecay::FlItemRespawnTime( CItem *pItem )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return gpGlobals->time + ITEM_RESPAWN_TIME;
 
 	return -1;
@@ -935,7 +935,7 @@ float CHalfLifeDecay::FlItemRespawnTime( CItem *pItem )
 
 int CHalfLifeDecay::AmmoShouldRespawn( CBasePlayerAmmo *pAmmo )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 	{
 		if( pAmmo->pev->spawnflags & SF_NORESPAWN )
 			return GR_AMMO_RESPAWN_NO;
@@ -948,7 +948,7 @@ int CHalfLifeDecay::AmmoShouldRespawn( CBasePlayerAmmo *pAmmo )
 
 float CHalfLifeDecay::FlAmmoRespawnTime( CBasePlayerAmmo *pAmmo )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return gpGlobals->time + AMMO_RESPAWN_TIME;
 
 	return -1;
@@ -956,7 +956,7 @@ float CHalfLifeDecay::FlAmmoRespawnTime( CBasePlayerAmmo *pAmmo )
 
 float CHalfLifeDecay::FlHealthChargerRechargeTime( void )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return 60;
 
 	return 0;
@@ -964,7 +964,7 @@ float CHalfLifeDecay::FlHealthChargerRechargeTime( void )
 
 float CHalfLifeDecay::FlHEVChargerRechargeTime( void )
 {
-	if( mp_coopweprespawn.value > 0 )
+	if( coopweprespawn.value > 0 )
 		return 60;
 
 	return 0;

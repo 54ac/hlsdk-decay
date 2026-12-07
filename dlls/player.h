@@ -339,6 +339,93 @@ public:
 	int m_iDamageTaken;
 	int m_iShotsFired;
 	int m_iShotsHit;
+	BOOL m_fInfiniteAmmo;
+	EHANDLE m_hTargetedEnemy;
+	EHANDLE m_hTargetSpot;
+	int ISoundMask( void );
+	void PlaySentence( const char *pszSentence, float duration, float volume, float attenuation );
+
+	// AI trail
+	Vector m_vecAITrail[6];
+	int m_iAITrailTail;
+	int m_iAITrailHead;
+	int m_iAITrailIndex;
+	Vector m_vecAITrailPos;
+
+	// AI state
+	unsigned int m_iAIState;
+	unsigned int m_iAIFlags;
+	EHANDLE m_hAIUser;
+	byte m_bAISkill;
+	byte m_bAIWeaponId;
+	Vector m_vecAITarget;
+	EHANDLE m_hAIPickupItem;
+	int m_fAIDontShoot;
+
+	// AI movement
+	Vector m_vecAIPrevOrigin;
+	float m_flAIMoveSpeed;
+	float m_flAIMaxSpeed;
+	float m_flAILadderDir;
+	float m_flAIWanderDir;
+	float m_flAILadderYaw;
+
+	// AI timers
+	float m_flAIEndUseLadderTime;
+	float m_flAINavigateTime;
+	float m_flAIUseHealthTime;
+	float m_flAIUseHEVTime;
+	float m_flAIWallOnRight;
+	float m_flAIWallOnLeft;
+	float m_flAIDontAvoidWallTime;
+	float m_flAIUseTime;
+	float m_flAIStuckTime;
+	float m_flAINextAttackSentence;
+	float m_flAIShootTime;
+	float m_flAIChargeEnd;
+	float m_flAIEnemyLostTime;
+
+	// AI partner
+	void AISpawnInit( void );
+	void AIThink( void );
+	void AIUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	float AIChangeYaw( float speed );
+	void AIOnLadder( void );
+	BOOL AIShootAtEnemy( float flMoved );
+	Vector AIBodyTarget( CBaseEntity *pEnemy );
+	BOOL AIFVisible( const Vector &vecOrigin );
+	BOOL AIFollowUser( float flMoved, float flTurn );
+	BOOL AICheckWallOnLeft( void );
+	BOOL AICheckWallOnRight( void );
+	void AIFindItem( void );
+	void AIUseLift( void );
+	void AIJumpOutOfWater( void );
+	BOOL AICantMoveForward( TraceResult *tr );
+	BOOL AICanJumpUp( void );
+	BOOL AICanDuckUnder( void );
+	void AITurnAtWall( TraceResult *tr );
+	BOOL AIFireWeapon( Vector vecTarget, Vector vecDir, int iType, BOOL fUnk ); // TODO DECAY: verify
+	BOOL AIChangeWeapon( void );
+	int AIInFieldOfView( Vector dest );
+	BOOL AIEntityIsVisible( Vector dest );
+	CBasePlayerItem *AIFindWeapon( int iId );
+	void AINavigate( float flMoved, Vector vecDest );
+	void AIFollowRoute( float flExpected, float flMoved, float flTurn );
+	void AIFollowTrail( float flMoved, float flTurn );
+	void AIBackOff( float flMoved );
+	void AITakeCover( void );
+	void AITouch( CBaseEntity *pOther );
+	void AIRecordTrail( void );
+	BOOL AIFindTrailPoint( Vector &vecPos );
+	BOOL AIGetTrailPoint( Vector &vecPos );
+	BOOL AIDodge( Vector vecFrom, float flMoved, float flDist );
+	int AITakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
+	void AIKilled( void );
+	void AISwitchWeapon( CBasePlayerItem *pWeapon );
+
+	// TODO DECAY: verify
+	int m_iAIUnk728;
+	int m_iAIUnk72C;
 };
 
 #define AUTOAIM_2DEGREES  0.0348994967025

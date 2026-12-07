@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 #pragma once
 #if !defined(CBASE_H)
 #define CBASE_H
@@ -20,13 +20,13 @@
 Class Hierachy
 
 CBaseEntity
-	CBaseDelay
-		CBaseToggle
-			CBaseItem
-			CBaseMonster
-				CBaseCycler
-				CBasePlayer
-				CBaseGroup
+    CBaseDelay
+        CBaseToggle
+            CBaseItem
+            CBaseMonster
+                CBaseCycler
+                CBasePlayer
+                CBaseGroup
 */
 
 #define		MAX_PATH_SIZE	10 // max number of nodes available for a path.
@@ -142,7 +142,7 @@ public:
 //
 // Base Entity.  All entity types derive from this
 //
-class CBaseEntity 
+class CBaseEntity
 {
 public:
 	// Constructor.  Set engine to use C/C++ callback functions
@@ -151,7 +151,7 @@ public:
 
 	// path corners
 	CBaseEntity *m_pGoalEnt;// path corner we are heading towards
-	CBaseEntity *m_pLink;// used for temporary link-list operations. 
+	CBaseEntity *m_pLink;   // used for temporary link-list operations.
 
 	// initialization functions
 	virtual void Spawn( void ) { return; }
@@ -188,7 +188,7 @@ public:
 	virtual void AddPoints( int score, BOOL bAllowNegativeScore ) {}
 	virtual void AddPointsToTeam( int score, BOOL bAllowNegativeScore ) {}
 	virtual BOOL AddPlayerItem( CBasePlayerItem *pItem ) { return 0; }
-	virtual BOOL RemovePlayerItem( CBasePlayerItem *pItem ) { return 0; }
+	virtual BOOL RemovePlayerItem( CBasePlayerItem *pItem, bool bCallHolster ) { return 0; }
 	virtual int GiveAmmo( int iAmount, const char *szName, int iMax ) { return -1; };
 	virtual float GetDelay( void ) { return 0; }
 	virtual int IsMoving( void ) { return pev->velocity != g_vecZero; }
@@ -211,7 +211,7 @@ public:
 
 	//virtual void SetActivator( CBaseEntity *pActivator ) {}
 	virtual CBaseEntity *GetNextTarget( void );
-	
+
 	// fundamental callbacks
 	void ( CBaseEntity ::*m_pfnThink )( void);
 	void ( CBaseEntity ::*m_pfnTouch )( CBaseEntity *pOther );
@@ -221,7 +221,7 @@ public:
 	virtual void Think( void ) { if( m_pfnThink ) ( this->*m_pfnThink )(); }
 	virtual void Touch( CBaseEntity *pOther ) { if( m_pfnTouch ) (this->*m_pfnTouch)( pOther ); }
 	virtual void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
-	{ 
+	{
 		if( m_pfnUse )
 			( this->*m_pfnUse )( pActivator, pCaller, useType, value );
 	}
@@ -266,22 +266,22 @@ public:
 	{
 		if( !pent )
 			pent = ENT( 0 );
-		CBaseEntity *pEnt = (CBaseEntity *)GET_PRIVATE( pent ); 
-		return pEnt; 
+		CBaseEntity *pEnt = (CBaseEntity *)GET_PRIVATE( pent );
+		return pEnt;
 	}
 
 	static CBaseEntity *Instance( entvars_t *pev ) { return Instance( ENT( pev ) ); }
 	static CBaseEntity *Instance( int eoffset) { return Instance( ENT( eoffset) ); }
 
-	CBaseMonster *GetMonsterPointer( entvars_t *pevMonster ) 
-	{ 
+	CBaseMonster *GetMonsterPointer( entvars_t *pevMonster )
+	{
 		CBaseEntity *pEntity = Instance( pevMonster );
 		if( pEntity )
 			return pEntity->MyMonsterPointer();
 		return NULL;
 	}
-	CBaseMonster *GetMonsterPointer( edict_t *pentMonster ) 
-	{ 
+	CBaseMonster *GetMonsterPointer( edict_t *pentMonster )
+	{
 		CBaseEntity *pEntity = Instance( pentMonster );
 		if( pEntity )
 			return pEntity->MyMonsterPointer();
@@ -290,39 +290,39 @@ public:
 
 	// Ugly code to lookup all functions to make sure they are exported when set.
 #if _DEBUG
-	void FunctionCheck( void *pFunction, char *name ) 
-	{ 
+	void FunctionCheck( void *pFunction, char *name )
+	{
 		if( pFunction && !NAME_FOR_FUNCTION( pFunction ) )
 			ALERT( at_error, "No EXPORT: %s:%s (%08lx)\n", STRING( pev->classname ), name, (size_t)pFunction );
 	}
 
-	BASEPTR	ThinkSet( BASEPTR func, char *name ) 
-	{ 
-		m_pfnThink = func; 
-		FunctionCheck( (void *)*( (int *)( (char *)this + ( offsetof( CBaseEntity, m_pfnThink ) ) ) ), name ); 
+	BASEPTR ThinkSet( BASEPTR func, char *name )
+	{
+		m_pfnThink = func;
+		FunctionCheck( (void *)*( (int *)( (char *)this + ( offsetof( CBaseEntity, m_pfnThink ) ) ) ), name );
 		return func;
 	}
-	ENTITYFUNCPTR TouchSet( ENTITYFUNCPTR func, char *name ) 
+	ENTITYFUNCPTR TouchSet( ENTITYFUNCPTR func, char *name )
 	{
-		m_pfnTouch = func; 
+		m_pfnTouch = func;
 		FunctionCheck( (void *)*( (int *)( (char *)this + ( offsetof( CBaseEntity, m_pfnTouch ) ) ) ), name );
 		return func;
 	}
-	USEPTR UseSet( USEPTR func, char *name ) 
-	{ 
-		m_pfnUse = func; 
+	USEPTR UseSet( USEPTR func, char *name )
+	{
+		m_pfnUse = func;
 		FunctionCheck( (void *)*( (int *)( (char *)this + ( offsetof( CBaseEntity, m_pfnUse ) ) ) ), name );
 		return func;
 	}
-	ENTITYFUNCPTR BlockedSet( ENTITYFUNCPTR func, char *name ) 
-	{ 
-		m_pfnBlocked = func; 
-		FunctionCheck( (void *)*( (int *)( (char *)this + ( offsetof( CBaseEntity, m_pfnBlocked ) ) ) ), name ); 
+	ENTITYFUNCPTR BlockedSet( ENTITYFUNCPTR func, char *name )
+	{
+		m_pfnBlocked = func;
+		FunctionCheck( (void *)*( (int *)( (char *)this + ( offsetof( CBaseEntity, m_pfnBlocked ) ) ) ), name );
 		return func;
 	}
 #endif
 	// virtual functions used by a few classes
-	
+
 	// used by monsters that are created by the MonsterMaker
 	virtual	void UpdateOwner( void ) { return; };
 
@@ -363,7 +363,7 @@ public:
 };
 
 // Ugly technique to override base member functions
-// Normally it's illegal to cast a pointer to a member function of a derived class to a pointer to a 
+// Normally it's illegal to cast a pointer to a member function of a derived class to a pointer to a
 // member function of a base class.  static_cast is a sleezy way around that problem.
 
 #if _DEBUG
@@ -499,7 +499,7 @@ public:
 //
 // generic Toggle entity.
 //
-#define	SF_ITEM_USE_ONLY	256 //  ITEM_USE_ONLY = BUTTON_USE_ONLY = DOOR_USE_ONLY!!! 
+#define SF_ITEM_USE_ONLY 256 //  ITEM_USE_ONLY = BUTTON_USE_ONLY = DOOR_USE_ONLY!!!
 
 class CBaseToggle : public CBaseAnimating
 {
@@ -553,11 +553,11 @@ public:
 	static void			AxisDir( entvars_t *pev );
 	static float		AxisDelta( int flags, const Vector &angle1, const Vector &angle2 );
 
-	string_t m_sMaster;		// If this button has a master switch, this is the targetname.
-							// A master switch must be of the multisource type. If all 
-							// of the switches in the multisource have been triggered, then
-							// the button will be allowed to operate. Otherwise, it will be
-							// deactivated.
+	string_t m_sMaster; // If this button has a master switch, this is the targetname.
+	                    // A master switch must be of the multisource type. If all
+	                    // of the switches in the multisource have been triggered, then
+	                    // the button will be allowed to operate. Otherwise, it will be
+	                    // deactivated.
 };
 #define SetMoveDone( a ) m_pfnCallWhenMoveDone = static_cast <void (CBaseToggle::*)(void)> (a)
 
@@ -605,7 +605,7 @@ public:
 #define DMG_CLUB			(1 << 7)	// crowbar, punch, headbutt
 #define DMG_SHOCK			(1 << 8)	// electric shock
 #define DMG_SONIC			(1 << 9)	// sound pulse shockwave
-#define DMG_ENERGYBEAM		(1 << 10)	// laser or other high energy beam 
+#define DMG_ENERGYBEAM      ( 1 << 10 ) // laser or other high energy beam
 #define DMG_NEVERGIB		(1 << 12)	// with this bit OR'd in, no damage type will be able to gib victims upon death
 #define DMG_ALWAYSGIB		(1 << 13)	// with this bit OR'd in, any damage type can be made to gib victims upon death.
 #define DMG_DROWN			(1 << 14)	// Drowning
@@ -651,8 +651,7 @@ public:
 #define SLOWFREEZE_DURATION	2
 #define SLOWFREEZE_DAMAGE	1.0
 
-
-#define	itbd_Paralyze		0		
+#define itbd_Paralyze       0
 #define	itbd_NerveGas		1
 #define	itbd_Poison			2
 #define	itbd_Radiation		3
@@ -662,7 +661,7 @@ public:
 #define	itbd_SlowFreeze		7
 #define CDMG_TIMEBASED		8
 
-// when calling KILLED(), a value that governs gib behavior is expected to be 
+// when calling KILLED(), a value that governs gib behavior is expected to be
 // one of these three values
 #define GIB_NORMAL			0// gib if entity was overkilled
 #define GIB_NEVER			1// never gib, no matter how much death damage is done ( freezing, etc )
@@ -700,10 +699,10 @@ public:
 	virtual int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
 	virtual int Save( CSave &save );
 	virtual int Restore( CRestore &restore );
-	
+
 	enum BUTTON_CODE { BUTTON_NOTHING, BUTTON_ACTIVATE, BUTTON_RETURN };
 	BUTTON_CODE ButtonResponseToTouch( void );
-	
+
 	static	TYPEDESCRIPTION m_SaveData[];
 	// Buttons that don't take damage can be IMPULSE used
 	virtual int ObjectCaps( void ) { return (CBaseToggle:: ObjectCaps() & ~FCAP_ACROSS_TRANSITION) | (pev->takedamage?0:FCAP_IMPULSE_USE); }
@@ -718,16 +717,16 @@ public:
 							// to the button's ChangeTarget. This allows you to make a func_train switch paths, etc.
 
 	locksound_t m_ls;			// door lock sounds
-	
+
 	BYTE m_bLockedSound;		// ordinals from entity selection
-	BYTE m_bLockedSentence;	
-	BYTE m_bUnlockedSound;	
+	BYTE m_bLockedSentence;
+	BYTE m_bUnlockedSound;
 	BYTE m_bUnlockedSentence;
 	int m_sounds;
 };
 
 //
-// Weapons 
+// Weapons
 //
 #define	BAD_WEAPON 0x00007FFF
 
@@ -746,9 +745,9 @@ template <class T> T * GetClassPtr( T *a )
 	// get the private data
 	a = (T *)GET_PRIVATE( ENT( pev ) );
 
-	if( a == NULL ) 
+	if( a == NULL )
 	{
-		// allocate private data 
+		// allocate private data
 		a = new( pev ) T;
 		a->pev = pev;
 	}

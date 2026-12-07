@@ -65,8 +65,8 @@ int UTIL_PointContents( const Vector &vec );
 Vector VecCheckToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float flGravityAdj );
 Vector VecCheckThrow( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float flSpeed, float flGravityAdj );
 
-extern cvar_t mp_coopslave;
-extern cvar_t mp_aiskill;
+extern cvar_t coopslave;
+extern cvar_t aiskill;
 int SENTENCEG_PlayRndSz( edict_t *entity, const char *szrootname, float volume, float attenuation, int flags, int pitch );
 
 ai_ammo_t g_AIAmmo[] = {
@@ -107,7 +107,7 @@ ai_weapon_t g_AIWeapons[] = {
 	{ 0, 64, { 10.0f, 15.0f, 25.0f }, 0.1f, 0.0f, 1, 192, 4096, { 10.0f, 15.0f, 25.0f }, 0, 0.1f, 0.0f, 0 },
 };
 
-void CBasePlayer::Ps2AISpawnInit( void )
+void CBasePlayer::AISpawnInit( void )
 {
 	pev->flags = FL_CLIENT | FL_FAKECLIENT;
 	pev->ideal_yaw = pev->v_angle.y = pev->angles.y;
@@ -115,7 +115,7 @@ void CBasePlayer::Ps2AISpawnInit( void )
 
 	m_iAIUnk728 = 0;
 	m_vecAIPrevOrigin = pev->origin;
-	m_flAIUnk700 = 0;
+	m_flAIShootTime = 0;
 	m_flAIMaxSpeed = CVAR_GET_FLOAT( "sv_maxspeed" );
 	m_flAILadderDir = 0;
 
@@ -131,14 +131,14 @@ void CBasePlayer::Ps2AISpawnInit( void )
 	m_flAIWallOnRight = 0;
 	m_flAIWallOnLeft = 0;
 	m_flAIDontAvoidWallTime = 0;
-	m_flAIUnk740 = -1;
+	m_flAIChargeEnd = -1;
 	m_hEnemy = NULL;
 	m_hAIUser = NULL;
 	m_hAIPickupItem = NULL;
 	m_flAINavigateTime = gpGlobals->time;
-	m_bAISkill = (int)mp_aiskill.value;
+	m_bAISkill = (int)aiskill.value;
 
-	SetUse( &CBasePlayer::Ps2AIUse );
+	SetUse( &CBasePlayer::AIUse );
 }
 
 int CBasePlayer::ISoundMask( void )
@@ -146,13 +146,13 @@ int CBasePlayer::ISoundMask( void )
 	return bits_SOUND_WORLD | bits_SOUND_COMBAT | bits_SOUND_DANGER;
 }
 
-void CBasePlayer::Ps2AIThink( void )
+void CBasePlayer::AIThink( void )
 {
 	Vector vecMoved;
 
 	pev->button = 0;
 
-	if( ( g_pGameRules->Ps2Virt07() && !g_pGameRules->IsMultiplayer() && pev->health < 1.0f ) || pev->deadflag != DEAD_NO )
+	if( ( g_pGameRules->IsDeathmatchRules() && !g_pGameRules->IsMultiplayer() && pev->health < 1.0f ) || pev->deadflag != DEAD_NO )
 	{
 		if( RANDOM_LONG( 1, 100 ) > 50 )
 			pev->button = IN_ATTACK;
@@ -165,7 +165,7 @@ void CBasePlayer::Ps2AIThink( void )
 	m_vecAIPrevOrigin = pev->origin;
 	m_flAIMoveSpeed = 0;
 
-	float flYaw = Ps2AIChangeYaw( pev->yaw_speed );
+	float flYaw = AIChangeYaw( pev->yaw_speed );
 
 	if( (CBaseEntity *)m_hEnemy == NULL )
 	{
@@ -175,9 +175,9 @@ void CBasePlayer::Ps2AIThink( void )
 	else if( !( m_iAIFlags & 0x200 ) )
 	{
 		m_iAIFlags |= 0x1200;
-		m_flAIUnk754 = 0;
+		m_flAIEnemyLostTime = 0;
 
-		if( m_flAIUnk754 == mp_coopslave.value && m_flAINextAttackSentence < gpGlobals->time )
+		if( m_flAIEnemyLostTime == coopslave.value && m_flAINextAttackSentence < gpGlobals->time )
 		{
 			if( m_iTeamNum == 1 )
 				PlaySentence( "GINA_ATTACK", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
@@ -188,8 +188,8 @@ void CBasePlayer::Ps2AIThink( void )
 		}
 	}
 
-	if( !m_iAIUnk6FC && (CBaseEntity *)m_hEnemy != NULL && ( (CBaseEntity *)m_hEnemy )->IsAlive() )
-		Ps2AIShootAtEnemy( flYaw );
+	if( !m_fAIDontShoot && (CBaseEntity *)m_hEnemy != NULL && ( (CBaseEntity *)m_hEnemy )->IsAlive() )
+		AIShootAtEnemy( flYaw );
 
 	if( !pev->deadflag )
 	{
@@ -202,11 +202,11 @@ void CBasePlayer::Ps2AIThink( void )
 	( *g_engfuncs.pfnRunPlayerMove )( edict(), pev->v_angle, m_flAIMoveSpeed, 0, 0, pev->button, 0, (byte)( gpGlobals->frametime * 1000 ) );
 }
 
-void CBasePlayer::Ps2AIUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+void CBasePlayer::AIUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 }
 
-float CBasePlayer::Ps2AIChangeYaw( float speed )
+float CBasePlayer::AIChangeYaw( float speed )
 {
 	float ideal, current, diff;
 
@@ -271,7 +271,7 @@ float CBasePlayer::Ps2AIChangeYaw( float speed )
 	return speed;
 }
 
-void CBasePlayer::Ps2AIOnLadder( void )
+void CBasePlayer::AIOnLadder( void )
 {
 	if( m_flAILadderDir == 0 )
 	{
@@ -312,7 +312,7 @@ void CBasePlayer::Ps2AIOnLadder( void )
 	m_iAIState &= ~0x10;
 }
 
-BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
+BOOL CBasePlayer::AIShootAtEnemy( float flMoved )
 {
 	Vector vecDir;
 	Vector vecAngles;
@@ -326,9 +326,9 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 		{
 			if( m_rgAmmo[m_pActiveItem->PrimaryAmmoIndex()] > 0 )
 			{
-				if( m_ps2AIType == 8 )
+				if( m_bAIWeaponId == 8 )
 				{
-					m_vecAITarget = Ps2AIBodyTarget( m_hEnemy );
+					m_vecAITarget = AIBodyTarget( m_hEnemy );
 					vecDir = m_vecAITarget - GetGunPosition();
 					vecAngles = UTIL_VecToAngles( vecDir );
 
@@ -350,7 +350,7 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 				return FALSE;
 			}
 
-			Ps2AIChangeWeapon();
+			AIChangeWeapon();
 		}
 		else
 		{
@@ -361,7 +361,7 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 	}
 	else if( m_rgAmmo[m_pActiveItem->PrimaryAmmoIndex()] <= 0 )
 	{
-		Ps2AIChangeWeapon();
+		AIChangeWeapon();
 	}
 
 	if( m_iAIState & 0x400 )
@@ -370,13 +370,13 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 	vecDir = ( (CBaseEntity *)m_hEnemy )->pev->origin + ( (CBaseEntity *)m_hEnemy )->pev->view_ofs;
 	if( !FVisible( vecDir ) )
 	{
-		if( m_flAIUnk754 == 0 )
-			m_flAIUnk754 = gpGlobals->time;
+		if( m_flAIEnemyLostTime == 0 )
+			m_flAIEnemyLostTime = gpGlobals->time;
 
-		if( m_flAIUnk754 + 2.0f < gpGlobals->time )
+		if( m_flAIEnemyLostTime + 2.0f < gpGlobals->time )
 		{
 			m_hEnemy = NULL;
-			m_flAIUnk754 = 0;
+			m_flAIEnemyLostTime = 0;
 		}
 		else
 		{
@@ -386,10 +386,10 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 		return FALSE;
 	}
 
-	m_flAIUnk754 = 0;
+	m_flAIEnemyLostTime = 0;
 
-	if( m_ps2AIType != 12 || m_flAIUnk700 <= gpGlobals->time )
-		m_vecAITarget = Ps2AIBodyTarget( m_hEnemy );
+	if( m_bAIWeaponId != 12 || m_flAIShootTime <= gpGlobals->time )
+		m_vecAITarget = AIBodyTarget( m_hEnemy );
 
 	vecDir = m_vecAITarget - GetGunPosition();
 	vecAngles = UTIL_VecToAngles( vecDir );
@@ -405,15 +405,15 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 	if( pev->ideal_yaw < -180 )
 		pev->ideal_yaw += 360;
 
-	if( m_flAIUnk700 <= gpGlobals->time )
+	if( m_flAIShootTime <= gpGlobals->time )
 	{
 		float flDiff = fabsf( pev->v_angle.y - pev->ideal_yaw );
 		if( flDiff > 180 )
 			flDiff = 360 - flDiff;
 
-		if( !( m_iAIState & 0x1000 ) && ( flDiff < 1.0f || gpGlobals->time < m_flAIUnk740 ) )
+		if( !( m_iAIState & 0x1000 ) && ( flDiff < 1.0f || gpGlobals->time < m_flAIChargeEnd ) )
 		{
-			Ps2AIFireWeapon( m_vecAITarget, vecDir, m_ps2AIType, TRUE );
+			AIFireWeapon( m_vecAITarget, vecDir, m_bAIWeaponId, TRUE );
 			m_iAIState &= ~0x2000;
 			return TRUE;
 		}
@@ -423,7 +423,7 @@ BOOL CBasePlayer::Ps2AIShootAtEnemy( float flMoved )
 	return TRUE;
 }
 
-Vector CBasePlayer::Ps2AIBodyTarget( CBaseEntity *pEnemy )
+Vector CBasePlayer::AIBodyTarget( CBaseEntity *pEnemy )
 {
 	Vector target;
 	ItemInfo II;
@@ -443,41 +443,41 @@ Vector CBasePlayer::Ps2AIBodyTarget( CBaseEntity *pEnemy )
 
 	if( CBasePlayerItem::ItemInfoArray[m_pActiveItem->m_iId].iMaxClip != WEAPON_NOCLIP )
 	{
-		if( ( ( (CBasePlayerWeapon *)m_pActiveItem )->m_iClip <= 0 && m_rgAmmo[m_pActiveItem->PrimaryAmmoIndex()] <= 0 ) || f_distance < g_AIWeapons[m_ps2AIType].iSecondaryMinDist || g_AIWeapons[m_ps2AIType].iSecondaryMaxDist < f_distance || pEnemy->pev->max_health < g_AIWeapons[m_ps2AIType].flMinEnemyHealth )
+		if( ( ( (CBasePlayerWeapon *)m_pActiveItem )->m_iClip <= 0 && m_rgAmmo[m_pActiveItem->PrimaryAmmoIndex()] <= 0 ) || f_distance < g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist || g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist < f_distance || pEnemy->pev->max_health < g_AIWeapons[m_bAIWeaponId].flMinEnemyHealth )
 		{
-			Ps2AIChangeWeapon();
+			AIChangeWeapon();
 		}
 	}
 
-	if( m_ps2AIType == 0 && m_pActiveItem )
+	if( m_bAIWeaponId == 0 && m_pActiveItem )
 	{
 		m_pActiveItem->GetItemInfo( &II );
-		m_ps2AIType = II.iId;
+		m_bAIWeaponId = II.iId;
 	}
 
-	flAim = g_AIWeapons[m_ps2AIType].flPrimaryAim[m_bAISkill];
+	flAim = g_AIWeapons[m_bAIWeaponId].flPrimaryAim[m_bAISkill];
 
-	switch( m_ps2AIType )
+	switch( m_bAIWeaponId )
 	{
 	case WEAPON_GLOCK:
 	case WEAPON_SHOTGUN:
 	case WEAPON_HORNETGUN:
-		if( f_distance >= g_AIWeapons[m_ps2AIType].iSecondaryMinDist && f_distance <= g_AIWeapons[m_ps2AIType].iSecondaryMaxDist )
-			flAim = g_AIWeapons[m_ps2AIType].flSecondaryAim[m_bAISkill];
+		if( f_distance >= g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist && f_distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist )
+			flAim = g_AIWeapons[m_bAIWeaponId].flSecondaryAim[m_bAISkill];
 		break;
 
 	case WEAPON_MP5:
-		if( RANDOM_LONG( 0, 100 ) <= 10 && m_rgAmmo[m_pActiveItem->SecondaryAmmoIndex()] > 0 && f_distance >= g_AIWeapons[m_ps2AIType].iSecondaryMinDist && f_distance <= g_AIWeapons[m_ps2AIType].iSecondaryMaxDist )
-			flAim = g_AIWeapons[m_ps2AIType].flSecondaryAim[m_bAISkill];
+		if( RANDOM_LONG( 0, 100 ) <= 10 && m_rgAmmo[m_pActiveItem->SecondaryAmmoIndex()] > 0 && f_distance >= g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist && f_distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist )
+			flAim = g_AIWeapons[m_bAIWeaponId].flSecondaryAim[m_bAISkill];
 		break;
 
 	case WEAPON_GAUSS:
-		if( m_flAIUnk740 != -1 || ( f_distance >= g_AIWeapons[m_ps2AIType].iSecondaryMinDist && f_distance <= g_AIWeapons[m_ps2AIType].iSecondaryMaxDist ) )
+		if( m_flAIChargeEnd != -1 || ( f_distance >= g_AIWeapons[m_bAIWeaponId].iSecondaryMinDist && f_distance <= g_AIWeapons[m_bAIWeaponId].iSecondaryMaxDist ) )
 		{
-			if( m_flAIUnk740 == -1 )
-				m_flAIUnk740 = gpGlobals->time + RANDOM_FLOAT( 0.5f, 1.5f );
-			else if( m_flAIUnk740 < gpGlobals->time )
-				flAim = g_AIWeapons[m_ps2AIType].flSecondaryAim[m_bAISkill];
+			if( m_flAIChargeEnd == -1 )
+				m_flAIChargeEnd = gpGlobals->time + RANDOM_FLOAT( 0.5f, 1.5f );
+			else if( m_flAIChargeEnd < gpGlobals->time )
+				flAim = g_AIWeapons[m_bAIWeaponId].flSecondaryAim[m_bAISkill];
 		}
 		break;
 	}
@@ -496,7 +496,7 @@ Vector CBasePlayer::Ps2AIBodyTarget( CBaseEntity *pEnemy )
 	return target;
 }
 
-BOOL CBasePlayer::Ps2AIFVisible( const Vector &vecOrigin )
+BOOL CBasePlayer::AIFVisible( const Vector &vecOrigin )
 {
 	TraceResult tr;
 	Vector vecLookerOrigin;
@@ -511,7 +511,7 @@ BOOL CBasePlayer::Ps2AIFVisible( const Vector &vecOrigin )
 		return TRUE;
 }
 
-BOOL CBasePlayer::Ps2AIFollowUser( float flMoved, float flUnk )
+BOOL CBasePlayer::AIFollowUser( float flMoved, float flTurn )
 {
 	Vector vecUser;
 	BOOL fVisible;
@@ -531,14 +531,14 @@ BOOL CBasePlayer::Ps2AIFollowUser( float flMoved, float flUnk )
 		return FALSE;
 	}
 
-	fVisible = Ps2AIFVisible( vecEnd );
+	fVisible = AIFVisible( vecEnd );
 	vecUser = ( (CBaseEntity *)m_hAIUser )->pev->origin;
 
 	if( fVisible )
 	{
 		m_flAIUseTime = gpGlobals->time;
 
-		if( flUnk == 0 && flMoved < 1.0f )
+		if( flTurn == 0 && flMoved < 1.0f )
 		{
 			if( !( m_iAIState & 0x100 ) )
 			{
@@ -549,19 +549,19 @@ BOOL CBasePlayer::Ps2AIFollowUser( float flMoved, float flUnk )
 			{
 				vecUser = ( (CBaseEntity *)m_hAIUser )->pev->origin;
 
-				if( Ps2AICanJumpUp() )
+				if( AICanJumpUp() )
 				{
 					pev->button |= IN_JUMP;
 					m_iAIState |= 0x40;
 					m_flAIMoveSpeed = m_flAIMaxSpeed;
 				}
-				else if( Ps2AICanDuckUnder() )
+				else if( AICanDuckUnder() )
 				{
 					pev->button |= IN_DUCK;
 				}
 				else
 				{
-					Ps2AINavigate( flMoved, ( (CBaseEntity *)m_hAIUser )->pev->origin );
+					AINavigate( flMoved, ( (CBaseEntity *)m_hAIUser )->pev->origin );
 					if( !( m_iAIState & 0x10 ) )
 						return FALSE;
 				}
@@ -597,13 +597,13 @@ BOOL CBasePlayer::Ps2AIFollowUser( float flMoved, float flUnk )
 		return TRUE;
 	}
 
-	Ps2AINavigate( flMoved, ( (CBaseEntity *)m_hAIUser )->pev->origin );
+	AINavigate( flMoved, ( (CBaseEntity *)m_hAIUser )->pev->origin );
 	if( m_iAIState & 0x10 )
 		return TRUE;
 	return FALSE;
 }
 
-BOOL CBasePlayer::Ps2AICheckWallOnLeft( void )
+BOOL CBasePlayer::AICheckWallOnLeft( void )
 {
 	Vector v_src, v_left;
 	TraceResult tr;
@@ -626,7 +626,7 @@ BOOL CBasePlayer::Ps2AICheckWallOnLeft( void )
 	return TRUE;
 }
 
-BOOL CBasePlayer::Ps2AICheckWallOnRight( void )
+BOOL CBasePlayer::AICheckWallOnRight( void )
 {
 	Vector v_src, v_right;
 	TraceResult tr;
@@ -649,12 +649,12 @@ BOOL CBasePlayer::Ps2AICheckWallOnRight( void )
 	return TRUE;
 }
 
-void CBasePlayer::Ps2AIFindItem( void )
+void CBasePlayer::AIFindItem( void )
 {
-	// TODO DECAY: NON_MATCHING - Ps2AIFindItem__11CBasePlayer
+	// TODO DECAY: NON_MATCHING - AIFindItem__11CBasePlayer
 }
 
-void CBasePlayer::Ps2AIUseLift( void )
+void CBasePlayer::AIUseLift( void )
 {
 	if( m_flAIUseTime == gpGlobals->time )
 	{
@@ -669,7 +669,7 @@ void CBasePlayer::Ps2AIUseLift( void )
 	}
 }
 
-void CBasePlayer::Ps2AIJumpOutOfWater( void )
+void CBasePlayer::AIJumpOutOfWater( void )
 {
 	Vector v_src, v_forward;
 	TraceResult tr;
@@ -703,7 +703,7 @@ void CBasePlayer::Ps2AIJumpOutOfWater( void )
 	}
 }
 
-BOOL CBasePlayer::Ps2AICantMoveForward( TraceResult *tr )
+BOOL CBasePlayer::AICantMoveForward( TraceResult *tr )
 {
 	Vector v_src, v_forward;
 
@@ -728,7 +728,7 @@ BOOL CBasePlayer::Ps2AICantMoveForward( TraceResult *tr )
 	return FALSE;
 }
 
-BOOL CBasePlayer::Ps2AICanJumpUp( void )
+BOOL CBasePlayer::AICanJumpUp( void )
 {
 	TraceResult tr;
 	Vector v_jump, v_source, v_dest, v_floor;
@@ -805,7 +805,7 @@ BOOL CBasePlayer::Ps2AICanJumpUp( void )
 	return FALSE;
 }
 
-BOOL CBasePlayer::Ps2AICanDuckUnder( void )
+BOOL CBasePlayer::AICanDuckUnder( void )
 {
 	TraceResult tr;
 	Vector v_duck, v_source, v_dest;
@@ -827,7 +827,7 @@ BOOL CBasePlayer::Ps2AICanDuckUnder( void )
 	return FALSE;
 }
 
-void CBasePlayer::Ps2AITurnAtWall( TraceResult *tr )
+void CBasePlayer::AITurnAtWall( TraceResult *tr )
 {
 	Vector Normal;
 	float Y, Y1, Y2, D1, D2, Z;
@@ -881,19 +881,19 @@ void CBasePlayer::Ps2AITurnAtWall( TraceResult *tr )
 	m_iAIState &= ~0x10;
 }
 
-BOOL CBasePlayer::Ps2AIFireWeapon( Vector vecTarget, Vector vecDir, int iType, BOOL fUnk )
+BOOL CBasePlayer::AIFireWeapon( Vector vecTarget, Vector vecDir, int iType, BOOL fUnk )
 {
-	// TODO DECAY: NON_MATCHING - Ps2AIFireWeapon__11CBasePlayerG6VectorT1ii
+	// TODO DECAY: NON_MATCHING - AIFireWeapon__11CBasePlayerG6VectorT1ii
 	return FALSE;
 }
 
-BOOL CBasePlayer::Ps2AIChangeWeapon( void )
+BOOL CBasePlayer::AIChangeWeapon( void )
 {
-	// TODO DECAY: NON_MATCHING - Ps2AIChangeWeapon__11CBasePlayer
+	// TODO DECAY: NON_MATCHING - AIChangeWeapon__11CBasePlayer
 	return FALSE;
 }
 
-int CBasePlayer::Ps2AIInFieldOfView( Vector dest )
+int CBasePlayer::AIInFieldOfView( Vector dest )
 {
 	Vector entity_angles = UTIL_VecToAngles( dest );
 
@@ -908,7 +908,7 @@ int CBasePlayer::Ps2AIInFieldOfView( Vector dest )
 	return abs( (int)view_angle - (int)entity_angles.y );
 }
 
-BOOL CBasePlayer::Ps2AIEntityIsVisible( Vector dest )
+BOOL CBasePlayer::AIEntityIsVisible( Vector dest )
 {
 	TraceResult tr;
 
@@ -920,7 +920,7 @@ BOOL CBasePlayer::Ps2AIEntityIsVisible( Vector dest )
 		return FALSE;
 }
 
-CBasePlayerItem *CBasePlayer::Ps2AIFindWeapon( int iId )
+CBasePlayerItem *CBasePlayer::AIFindWeapon( int iId )
 {
 	int i;
 
@@ -940,7 +940,7 @@ CBasePlayerItem *CBasePlayer::Ps2AIFindWeapon( int iId )
 	return NULL;
 }
 
-void CBasePlayer::Ps2AINavigate( float flMoved, Vector vecDest )
+void CBasePlayer::AINavigate( float flMoved, Vector vecDest )
 {
 	if( gpGlobals->time < m_flAINavigateTime + 2.0f )
 		return;
@@ -964,7 +964,7 @@ void CBasePlayer::Ps2AINavigate( float flMoved, Vector vecDest )
 	m_flAINavigateTime = gpGlobals->time;
 }
 
-void CBasePlayer::Ps2AIFollowRoute( float flExpected, float flMoved, float flTurn )
+void CBasePlayer::AIFollowRoute( float flExpected, float flMoved, float flTurn )
 {
 	Vector v_dest = m_Route[m_iRouteIndex].vecLocation - pev->origin;
 
@@ -1018,13 +1018,13 @@ void CBasePlayer::Ps2AIFollowRoute( float flExpected, float flMoved, float flTur
 				return;
 			}
 
-			if( Ps2AICanJumpUp() )
+			if( AICanJumpUp() )
 			{
 				pev->button |= IN_JUMP;
 				m_flAIMoveSpeed = m_flAIMaxSpeed;
 				m_iAIState |= 0x840;
 			}
-			else if( Ps2AICanDuckUnder() )
+			else if( AICanDuckUnder() )
 			{
 				pev->button |= IN_DUCK;
 				m_iAIState |= 0x800;
@@ -1036,7 +1036,7 @@ void CBasePlayer::Ps2AIFollowRoute( float flExpected, float flMoved, float flTur
 
 				if( m_flAINextAttackSentence < gpGlobals->time )
 				{
-					if( mp_coopslave.value == 0 )
+					if( coopslave.value == 0 )
 					{
 						if( m_iTeamNum == 1 )
 							PlaySentence( "GINA_STOP", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
@@ -1061,13 +1061,13 @@ void CBasePlayer::Ps2AIFollowRoute( float flExpected, float flMoved, float flTur
 	}
 }
 
-void CBasePlayer::Ps2AIFollowTrail( float flMoved, float flTurn )
+void CBasePlayer::AIFollowTrail( float flMoved, float flTurn )
 {
 	Vector v_dest = m_vecAITrailPos - pev->origin;
 
 	if( v_dest.Length2D() < 8 )
 	{
-		if( !Ps2AIGetTrailPoint( m_vecAITrailPos ) )
+		if( !AIGetTrailPoint( m_vecAITrailPos ) )
 		{
 			m_iAIState &= ~0x80;
 			return;
@@ -1099,13 +1099,13 @@ void CBasePlayer::Ps2AIFollowTrail( float flMoved, float flTurn )
 			return;
 		}
 
-		if( Ps2AICanJumpUp() )
+		if( AICanJumpUp() )
 		{
 			pev->button |= IN_JUMP;
 			m_iAIState |= 0x40;
 			m_flAIMoveSpeed = m_flAIMaxSpeed;
 		}
-		else if( Ps2AICanDuckUnder() )
+		else if( AICanDuckUnder() )
 		{
 			pev->button |= IN_DUCK;
 		}
@@ -1119,7 +1119,7 @@ void CBasePlayer::Ps2AIFollowTrail( float flMoved, float flTurn )
 	m_iAIState &= ~0x100;
 }
 
-void CBasePlayer::Ps2AIBackOff( float flMoved )
+void CBasePlayer::AIBackOff( float flMoved )
 {
 	Vector vecDest = pev->angles;
 	Vector vecForward;
@@ -1130,10 +1130,10 @@ void CBasePlayer::Ps2AIBackOff( float flMoved )
 
 	vecDest = pev->origin + vecForward * 100;
 
-	Ps2AINavigate( flMoved, vecDest );
+	AINavigate( flMoved, vecDest );
 }
 
-void CBasePlayer::Ps2AITakeCover( void )
+void CBasePlayer::AITakeCover( void )
 {
 	entvars_t *pevEnemy;
 
@@ -1153,7 +1153,7 @@ void CBasePlayer::Ps2AITakeCover( void )
 	m_flAINavigateTime = gpGlobals->time;
 }
 
-void CBasePlayer::Ps2AITouch( CBaseEntity *pOther )
+void CBasePlayer::AITouch( CBaseEntity *pOther )
 {
 	if( pOther->IsPlayer() )
 	{
@@ -1167,7 +1167,7 @@ void CBasePlayer::Ps2AITouch( CBaseEntity *pOther )
 	}
 }
 
-void CBasePlayer::Ps2AIRecordTrail( void )
+void CBasePlayer::AIRecordTrail( void )
 {
 	TraceResult tr;
 
@@ -1188,7 +1188,7 @@ void CBasePlayer::Ps2AIRecordTrail( void )
 	}
 }
 
-BOOL CBasePlayer::Ps2AIFindTrailPoint( Vector &vecPos )
+BOOL CBasePlayer::AIFindTrailPoint( Vector &vecPos )
 {
 	int iFound = -1;
 	int i;
@@ -1206,7 +1206,7 @@ BOOL CBasePlayer::Ps2AIFindTrailPoint( Vector &vecPos )
 
 	while( i != pUser->m_iAITrailHead )
 	{
-		if( Ps2AIFVisible( pUser->m_vecAITrail[i] ) )
+		if( AIFVisible( pUser->m_vecAITrail[i] ) )
 		{
 			iFound = i;
 			break;
@@ -1226,7 +1226,7 @@ BOOL CBasePlayer::Ps2AIFindTrailPoint( Vector &vecPos )
 	return TRUE;
 }
 
-BOOL CBasePlayer::Ps2AIGetTrailPoint( Vector &vecPos )
+BOOL CBasePlayer::AIGetTrailPoint( Vector &vecPos )
 {
 	CBasePlayer *pUser = (CBasePlayer *)(CBaseEntity *)m_hAIUser;
 
@@ -1245,21 +1245,21 @@ BOOL CBasePlayer::Ps2AIGetTrailPoint( Vector &vecPos )
 	return TRUE;
 }
 
-BOOL CBasePlayer::Ps2AIDodge( Vector vecFrom, float flMoved, float flDist )
+BOOL CBasePlayer::AIDodge( Vector vecFrom, float flMoved, float flDist )
 {
-	// TODO DECAY: NON_MATCHING - Ps2AIDodge__11CBasePlayerG6Vectorff
+	// TODO DECAY: NON_MATCHING - AIDodge__11CBasePlayerG6Vectorff
 	return FALSE;
 }
 
-int CBasePlayer::Ps2AITakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+int CBasePlayer::AITakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// TODO DECAY: NON_MATCHING - Ps2AITakeDamage__11CBasePlayerP9entvars_sT1fi
+	// TODO DECAY: NON_MATCHING - AITakeDamage__11CBasePlayerP9entvars_sT1fi
 	return FALSE;
 }
 
-void CBasePlayer::Ps2AIKilled( void )
+void CBasePlayer::AIKilled( void )
 {
-	if( mp_coopslave.value == 0 )
+	if( coopslave.value == 0 )
 	{
 		if( m_iTeamNum == 1 )
 			PlaySentence( "GINA_DIE", RANDOM_FLOAT( 2.8f, 3.2f ), 1.0f, 2.0f );
@@ -1268,17 +1268,17 @@ void CBasePlayer::Ps2AIKilled( void )
 	}
 }
 
-void CBasePlayer::Ps2AISwitchWeapon( CBasePlayerItem *pWeapon )
+void CBasePlayer::AISwitchWeapon( CBasePlayerItem *pWeapon )
 {
 	if( pWeapon )
 	{
 		ItemInfo II;
 		pWeapon->GetItemInfo( &II );
-		m_ps2AIType = II.iId;
+		m_bAIWeaponId = II.iId;
 	}
 	else
 	{
-		m_ps2AIType = 0;
+		m_bAIWeaponId = 0;
 	}
 }
 

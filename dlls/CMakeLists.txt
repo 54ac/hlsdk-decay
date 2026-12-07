@@ -56,6 +56,7 @@ set (SVDLL_SOURCES
 	decay/slave_collar.cpp
 	decay/tentacle_decay.cpp
 	decay/warpball.cpp
+	decay/weapon_islave.cpp
 	decay/wheelchair.cpp
 	agrunt.cpp
 	airtank.cpp

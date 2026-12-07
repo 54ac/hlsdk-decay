@@ -2,19 +2,21 @@
 #include "util.h"
 #include "cbase.h"
 #include "monsters.h"
-#include "weapons.h" // TODO DECAY
-#include "player.h"  // TODO DECAY
-#include "skill.h"   // TODO DECAY
+#include "weapons.h"
+#include "player.h"
+#include "skill.h"
 #include "saverestore.h"
-#include "gamerules.h" // TODO DECAY
+#include "gamerules.h"
 #include "effects.h"
 
-#define WEAPON_ISLAVE    16
 #define ISLAVE_MAX_BEAMS 8
 
 void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, float *maxs, edict_t *pEntity );
 
 extern int gmsgSlaveHud;
+extern int gmsgScoreInfo;
+
+extern int gEvilImpulse101;
 
 enum islave_e
 {
@@ -44,7 +46,7 @@ public:
 	void PrimaryAttack( void );
 	void SecondaryAttack( void );
 	BOOL Deploy( void );
-	void Holster( void );
+	void Holster( int skiplocal = 0 );
 	void WeaponIdle( void );
 
 	void StartZap( void );
@@ -153,7 +155,7 @@ BOOL ISlave_EmitSound( edict_t *entity, int channel, const char *sample, float v
 	if( !pPlayer->IsPlayer() )
 		return FALSE;
 
-	if( !( ( (CBasePlayer *)pPlayer )->m_iHideHUD & HIDEHUD_PS2_NOPICKUP ) )
+	if( !( ( (CBasePlayer *)pPlayer )->m_iHideHUD & HIDEHUD_ALIEN ) )
 		return FALSE;
 
 	if( !strstr( sample, "scientist" ) && !strstr( sample, "!SC" ) && !strstr( sample, "barney" ) && !strstr( sample, "!BA" ) )
@@ -165,7 +167,7 @@ BOOL ISlave_EmitSound( edict_t *entity, int channel, const char *sample, float v
 	if( strstr( sample, "scream" ) )
 		return FALSE;
 
-	EMIT_SOUND_DYN1( entity, channel, pGibberishSounds[RANDOM_LONG( 0, 2 )], volume, attenuation, flags, pitch );
+	EMIT_SOUND_DYN2( entity, channel, pGibberishSounds[RANDOM_LONG( 0, 2 )], volume, attenuation, flags, pitch );
 	return TRUE;
 }
 
@@ -187,7 +189,7 @@ int CWeaponISlave::GetItemInfo( ItemInfo *p )
 BOOL CWeaponISlave::Deploy( void )
 {
 	m_pPlayer->m_iFOV = 120;
-	m_pPlayer->m_iHideHUD |= HIDEHUD_PS2_NOPICKUP;
+	m_pPlayer->m_iHideHUD |= HIDEHUD_ALIEN;
 	m_pPlayer->m_iHideHUD |= HIDEHUD_HEALTH;
 	m_iHudState = 0;
 
@@ -198,11 +200,11 @@ BOOL CWeaponISlave::Deploy( void )
 	return DefaultDeploy( "models/v_slave.mdl", NULL, ISLAVE_IDLE1, "crowbar" );
 }
 
-void CWeaponISlave::Holster( void )
+void CWeaponISlave::Holster( int skiplocal )
 {
 	if( gEvilImpulse101 )
 	{
-		m_pPlayer->m_iHideHUD &= ~HIDEHUD_PS2_NOPICKUP;
+		m_pPlayer->m_iHideHUD &= ~HIDEHUD_ALIEN;
 		m_pPlayer->m_iHideHUD &= ~HIDEHUD_HEALTH;
 		m_pPlayer->m_iFOV = 90;
 	}
@@ -222,7 +224,33 @@ void CWeaponISlave::Holster( void )
 
 void CWeaponISlave::StartZap( void )
 {
-	// TODO DECAY: NON_MATCHING - StartZap__13CWeaponISlave
+	const float flTime = 1.3f;
+
+	m_flZapTime = gpGlobals->time + flTime;
+	SendWeaponAnim( ISLAVE_CHARGE );
+
+	Vector vecSrc = m_pPlayer->GetGunPosition();
+
+	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, vecSrc );
+	WRITE_BYTE( TE_DLIGHT );
+	WRITE_COORD( vecSrc.x );
+	WRITE_COORD( vecSrc.y );
+	WRITE_COORD( vecSrc.z );
+	WRITE_BYTE( 12 );
+	WRITE_BYTE( 255 );
+	WRITE_BYTE( 180 );
+	WRITE_BYTE( 96 );
+	WRITE_BYTE( (int)( flTime * 10 ) );
+	WRITE_BYTE( 0 );
+	MESSAGE_END();
+
+	m_iHudState = 2;
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgSlaveHud, NULL, ENT( m_pPlayer->pev ) );
+	WRITE_BYTE( m_iHudState );
+	MESSAGE_END();
+
+	m_flUpdateBeamTime = gpGlobals->time;
 }
 
 void CWeaponISlave::ArmBeam( int side )
@@ -387,7 +415,7 @@ void CWeaponISlave::ZapBeam( int side )
 	m_pZapBeam[iBeam]->SetBrightness( flBrightness );
 	m_pZapBeam[iBeam]->SetNoise( 20 );
 	m_pZapBeam[iBeam]->pev->spawnflags |= SF_BEAM_TEMPORARY;
-	m_pPlayer->m_ps2ShotsFired++;
+	m_pPlayer->m_iShotsFired++;
 
 	CBaseEntity *pEntity;
 
@@ -398,7 +426,7 @@ void CWeaponISlave::ZapBeam( int side )
 		UTIL_TraceLine( vecSrc, vecSrc + vecAim2 * 8192, dont_ignore_monsters, ENT( m_pPlayer->pev ), &tr2 );
 
 		pEntity = CBaseEntity::Instance( tr2.pHit );
-		m_pPlayer->m_ps2ShotsFired++;
+		m_pPlayer->m_iShotsFired++;
 		if( pEntity != NULL && pEntity->pev->takedamage && !m_pPlayer->pev->deadflag )
 		{
 			ClearMultiDamage();
@@ -409,7 +437,7 @@ void CWeaponISlave::ZapBeam( int side )
 				m_pPlayer->TakeHealth( ( 100 - m_pPlayer->pev->health ) * 0.1f, DMG_GENERIC );
 
 			if( g_pGameRules->FPlayerCanTakeDamage( m_pPlayer, pEntity ) )
-				m_pPlayer->m_ps2ShotsHit++;
+				m_pPlayer->m_iShotsHit++;
 		}
 
 		m_pZapBeam[iBeam + 2] = CBeam::BeamCreate( "sprites/lgtning.spr", 65 );
@@ -437,18 +465,18 @@ void CWeaponISlave::ZapBeam( int side )
 			m_pPlayer->TakeHealth( ( 100 - m_pPlayer->pev->health ) * 0.1f, DMG_GENERIC );
 
 		if( g_pGameRules->FPlayerCanTakeDamage( m_pPlayer, pEntity ) )
-			m_pPlayer->m_ps2ShotsHit++;
+			m_pPlayer->m_iShotsHit++;
 	}
 
-	if( g_pGameRules->IsMultiplayer() || g_pGameRules->Ps2Virt07() )
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
 	{
 		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 		WRITE_BYTE( ENTINDEX( m_pPlayer->edict() ) );
-		WRITE_SHORT( m_pPlayer->pev->frags );
+		WRITE_SHORT( (int)m_pPlayer->pev->frags );
 		WRITE_SHORT( m_pPlayer->m_iDeaths );
-		WRITE_SHORT( m_pPlayer->m_ps2Stat5F8 );
-		WRITE_SHORT( m_pPlayer->m_ps2ShotsFired );
-		WRITE_SHORT( m_pPlayer->m_ps2ShotsHit );
+		WRITE_SHORT( m_pPlayer->m_iDamageTaken );
+		WRITE_SHORT( m_pPlayer->m_iShotsFired );
+		WRITE_SHORT( m_pPlayer->m_iShotsHit );
 		MESSAGE_END();
 	}
 
@@ -471,7 +499,156 @@ void CWeaponISlave::CancelZap( void )
 
 void CWeaponISlave::PrimaryAttack( void )
 {
-	// TODO DECAY: NON_MATCHING - PrimaryAttack__13CWeaponISlave
+	TraceResult tr;
+
+	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
+	Vector vecSrc = m_pPlayer->GetGunPosition();
+	Vector vecEnd = vecSrc + gpGlobals->v_forward * 32;
+
+	ClearBeams();
+	if( m_iHudState )
+	{
+		m_iHudState = 0;
+		MESSAGE_BEGIN( MSG_ONE, gmsgSlaveHud, NULL, ENT( m_pPlayer->pev ) );
+		WRITE_BYTE( m_iHudState );
+		MESSAGE_END();
+	}
+	m_flZapTime = 0;
+
+	UTIL_TraceLine( vecSrc, vecEnd, dont_ignore_monsters, ENT( m_pPlayer->pev ), &tr );
+
+	if( tr.flFraction >= 1.0f )
+	{
+		UTIL_TraceHull( vecSrc, vecEnd, dont_ignore_monsters, head_hull, ENT( m_pPlayer->pev ), &tr );
+		if( tr.flFraction < 1.0f )
+		{
+			CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
+			if( !pHit || pHit->IsBSPModel() )
+				FindHullIntersection( vecSrc, tr, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, ENT( m_pPlayer->pev ) );
+			vecEnd = tr.vecEndPos;
+		}
+	}
+
+	if( tr.flFraction >= 1.0f )
+	{
+		/* errou */
+		m_flNextPrimaryAttack = gpGlobals->time + 0.6f;
+
+		switch( m_iSwing )
+		{
+		case 0:
+			SendWeaponAnim( ISLAVE_ATTACK1MISS );
+			break;
+		case 1:
+			SendWeaponAnim( ISLAVE_ATTACK2MISS );
+			break;
+		case 2:
+			SendWeaponAnim( ISLAVE_ATTACK3MISS );
+			m_flNextPrimaryAttack = gpGlobals->time + 0.75f;
+			break;
+		default:
+			SendWeaponAnim( ISLAVE_ATTACK1MISS );
+			m_iSwing = 0;
+			break;
+		}
+
+		switch( RANDOM_LONG( 0, 1 ) )
+		{
+		case 0:
+			EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_WEAPON, "zombie/claw_miss1.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG( 0, 15 ) );
+			break;
+		case 1:
+			EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_WEAPON, "zombie/claw_miss2.wav", 1, ATTN_NORM, 0, 94 + RANDOM_LONG( 0, 15 ) );
+			break;
+		}
+	}
+	else
+	{
+		m_flNextPrimaryAttack = gpGlobals->time + 0.4f;
+
+		CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
+		if( !pEntity )
+			return;
+
+		switch( m_iSwing )
+		{
+		case 0:
+			SendWeaponAnim( ISLAVE_ATTACK1HIT );
+			break;
+		case 1:
+			SendWeaponAnim( ISLAVE_ATTACK2HIT );
+			break;
+		case 2:
+			SendWeaponAnim( ISLAVE_ATTACK3HIT );
+			m_flNextPrimaryAttack = gpGlobals->time + 0.45f;
+			break;
+		default:
+			SendWeaponAnim( ISLAVE_ATTACK1HIT );
+			m_iSwing = 0;
+			break;
+		}
+
+		ClearMultiDamage();
+		pEntity->TraceAttack( m_pPlayer->pev, gSkillData.plrDmgISlave, gpGlobals->v_forward, &tr, DMG_CLUB );
+		ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
+
+		if( !pEntity->IsPlayer() && pEntity->pev->takedamage && !m_pPlayer->pev->deadflag )
+			m_pPlayer->TakeHealth( ( 100 - m_pPlayer->pev->health ) * 0.1f, DMG_GENERIC );
+
+		float flVol = 1.0f;
+		int fHitWorld = TRUE;
+
+		if( pEntity )
+		{
+			if( pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE )
+			{
+				switch( RANDOM_LONG( 0, 2 ) )
+				{
+				case 0:
+					EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "zombie/claw_strike1.wav", flVol, ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 3 ) );
+					break;
+				case 1:
+					EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "zombie/claw_strike2.wav", flVol, ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 3 ) );
+					break;
+				case 2:
+					EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "zombie/claw_strike3.wav", flVol, ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 3 ) );
+					break;
+				}
+				fHitWorld = FALSE;
+			}
+		}
+
+		if( fHitWorld )
+		{
+			switch( RANDOM_LONG( 0, 2 ) )
+			{
+			case 0:
+				EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "zombie/claw_strike1.wav", 1, ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 3 ) );
+				break;
+			case 1:
+				EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "zombie/claw_strike2.wav", 1, ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 3 ) );
+				break;
+			case 2:
+				EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "zombie/claw_strike3.wav", 1, ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 3 ) );
+				break;
+			}
+		}
+
+		m_trHit = tr;
+		SetThink( &CWeaponISlave::Smack );
+		pev->nextthink = gpGlobals->time + 0.2f;
+
+		int iVolume = flVol * 512;
+		m_pPlayer->m_iWeaponVolume = iVolume;
+	}
+
+	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
+
+	m_iSwing++;
+	if( m_iSwing >= 3 )
+		m_iSwing = 0;
+
+	m_flNextPrimaryAttack = gpGlobals->time + 0.3f;
 }
 
 void CWeaponISlave::SecondaryAttack( void )
@@ -520,7 +697,7 @@ void CWeaponISlave::SecondaryAttack( void )
 		m_flUpdateBeamTime = gpGlobals->time + 0.15f;
 	}
 
-	m_pPlayer->SetAnimation( PLAYER_PS2_ATTACK2 );
+	m_pPlayer->SetAnimation( PLAYER_ATTACK2 );
 }
 
 void CWeaponISlave::WeaponIdle( void )
@@ -570,7 +747,6 @@ void CWeaponISlave::WeaponIdle( void )
 
 void CWeaponISlave::Smack( void )
 {
-	CBaseEntity *pEntity = CBaseEntity::Instance( m_trHit.pHit );
 	DecalGunshot( &m_trHit, BULLET_PLAYER_CROWBAR );
 }
 
@@ -603,7 +779,7 @@ void CTriggerPlayerISlave::PlayerISlaveThink( void )
 
 	if( pPlayer && pPlayer->IsPlayer() )
 	{
-		if( ( (CBasePlayer *)pPlayer )->m_iHideHUD & HIDEHUD_PS2_NOPICKUP )
+		if( ( (CBasePlayer *)pPlayer )->m_iHideHUD & HIDEHUD_ALIEN )
 			SUB_UseTargets( this, USE_ON, 0 );
 		return;
 	}

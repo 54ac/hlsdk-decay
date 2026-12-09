@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   This source code contains proprietary and confidential information of
-*   Valve LLC and its suppliers.  Access to this code is restricted to
-*   persons who have executed a written SDK license with Valve.  Any access,
-*   use or distribution of this code by or to any unlicensed person is illegal.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   This source code contains proprietary and confidential information of
+ *   Valve LLC and its suppliers.  Access to this code is restricted to
+ *   persons who have executed a written SDK license with Valve.  Any access,
+ *   use or distribution of this code by or to any unlicensed person is illegal.
+ *
+ ****/
 #pragma once
 #if !defined(SCRIPTED_H)
 #define SCRIPTED_H
@@ -24,7 +24,7 @@
 #define SF_SCRIPT_EXITAGITATED		2
 #define SF_SCRIPT_REPEATABLE		4
 #define SF_SCRIPT_LEAVECORPSE		8
-//#define SF_SCRIPT_INTERPOLATE		16 // don't use, old bug
+// #define SF_SCRIPT_INTERPOLATE		16 // don't use, old bug
 #define SF_SCRIPT_NOINTERRUPT		32
 #define SF_SCRIPT_OVERRIDESTATE		64
 #define SF_SCRIPT_NOSCRIPTMOVEMENT	128
@@ -57,7 +57,7 @@ public:
 
 	virtual int		Save( CSave &save );
 	virtual int		Restore( CRestore &restore );
-	
+
 	static	TYPEDESCRIPTION m_SaveData[];
 
 	// void EXPORT CineSpawnThink( void );
@@ -72,7 +72,7 @@ public:
 	void CancelScript( void );
 	virtual BOOL StartSequence( CBaseMonster *pTarget, int iszSeq, BOOL completeOnEmpty );
 	virtual BOOL FCanOverrideState ( void );
-	void SequenceDone ( CBaseMonster *pMonster );
+	virtual void SequenceDone( CBaseMonster *pMonster );
 	virtual void FixScriptMonsterSchedule( CBaseMonster *pMonster );
 	BOOL	CanInterrupt( void );
 	void	AllowInterrupt( BOOL fAllow );
@@ -98,6 +98,7 @@ public:
 
 class CCineAI : public CCineMonster
 {
+public:
 	BOOL StartSequence( CBaseMonster *pTarget, int iszSeq, BOOL completeOnEmpty );
 	void PossessEntity( void );
 	BOOL FCanOverrideState ( void );

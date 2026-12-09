@@ -1,24 +1,9 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
-#include "monsters.h" // TODO DECAY
+#include "monsters.h"
 #include "scripted.h"
-
-class CAIEvent : public CCineAI
-{
-public:
-	void Spawn( void );
-	void KeyValue( KeyValueData *pkvd );
-	void SequenceDone( CBaseMonster *pMonster );
-
-	int m_iEventType;
-	float m_flAngleRange;
-	int m_iAnimCount;
-	int m_iCount;
-	int m_iProbability;
-	string_t m_iszUseTarget;
-	BYTE m_fActive;
-};
+#include "aievent.h"
 
 LINK_ENTITY_TO_CLASS( info_aievent, CAIEvent );
 

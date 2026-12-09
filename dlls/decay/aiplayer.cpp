@@ -113,7 +113,6 @@ void CBasePlayer::AISpawnInit( void )
 	pev->ideal_yaw = pev->v_angle.y = pev->angles.y;
 	pev->yaw_speed = 20;
 
-	m_iAIUnk728 = 0;
 	m_vecAIPrevOrigin = pev->origin;
 	m_flAIShootTime = 0;
 	m_flAIMaxSpeed = CVAR_GET_FLOAT( "sv_maxspeed" );
@@ -124,7 +123,6 @@ void CBasePlayer::AISpawnInit( void )
 	else
 		m_flAIWanderDir = 2;
 
-	m_iAIUnk72C = 0;
 	m_iAIState = 0;
 	m_flAIUseHealthTime = 0;
 	m_flAIUseHEVTime = 0;
@@ -413,7 +411,7 @@ BOOL CBasePlayer::AIShootAtEnemy( float flMoved )
 
 		if( !( m_iAIState & 0x1000 ) && ( flDiff < 1.0f || gpGlobals->time < m_flAIChargeEnd ) )
 		{
-			AIFireWeapon( m_vecAITarget, vecDir, m_bAIWeaponId, TRUE );
+			AIFireWeapon( m_vecAITarget, vecDir, m_bAIWeaponId );
 			m_iAIState &= ~0x2000;
 			return TRUE;
 		}
@@ -1118,7 +1116,7 @@ void CBasePlayer::AITurnAtWall( TraceResult *tr )
 	m_iAIState &= ~0x10;
 }
 
-BOOL CBasePlayer::AIFireWeapon( Vector vecTarget, Vector vecDir, int iType, BOOL fUnk )
+BOOL CBasePlayer::AIFireWeapon( Vector vecTarget, Vector vecDir, int iType )
 {
 	TraceResult tr;
 	Vector v_enemy;
@@ -1460,7 +1458,7 @@ void CBasePlayer::AIFollowRoute( float flExpected, float flMoved, float flTurn )
 	else
 		m_flAIMoveSpeed = m_flAIMaxSpeed;
 
-	float flDist = ( flMoved / flExpected > 2.0f ) ? flExpected : flMoved;
+	float flDist = flExpected != 0 && ( flMoved / flExpected > 2.0f ) ? flExpected : flMoved;
 
 	if( flTurn == 0 && flDist < 1.0f )
 	{

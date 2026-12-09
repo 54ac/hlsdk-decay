@@ -404,7 +404,7 @@ public:
 	BOOL AICanJumpUp( void );
 	BOOL AICanDuckUnder( void );
 	void AITurnAtWall( TraceResult *tr );
-	BOOL AIFireWeapon( Vector vecTarget, Vector vecDir, int iType, BOOL fUnk ); // TODO DECAY: verify
+	BOOL AIFireWeapon( Vector vecTarget, Vector vecDir, int iType );
 	BOOL AIChangeWeapon( void );
 	int AIInFieldOfView( Vector dest );
 	BOOL AIEntityIsVisible( Vector dest );
@@ -422,10 +422,6 @@ public:
 	int AITakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void AIKilled( void );
 	void AISwitchWeapon( CBasePlayerItem *pWeapon );
-
-	// TODO DECAY: verify
-	int m_iAIUnk728;
-	int m_iAIUnk72C;
 };
 
 #define AUTOAIM_2DEGREES  0.0348994967025

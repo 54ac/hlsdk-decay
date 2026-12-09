@@ -441,7 +441,7 @@ void CWeaponISlave::ZapBeam( int side )
 		}
 
 		m_pZapBeam[iBeam + 2] = CBeam::BeamCreate( "sprites/lgtning.spr", 65 );
-		if( !m_pZapBeam[iBeam] )
+		if( !m_pZapBeam[iBeam + 2] )
 			return;
 
 		m_pZapBeam[iBeam + 2]->PointEntInit( tr2.vecEndPos, m_pPlayer->entindex() );

@@ -4,7 +4,7 @@
 #include "cbase.h"
 #include "saverestore.h"
 
-extern int gmsgButtonHud; // TODO DECAY
+extern int gmsgButtonHud;
 
 class CControllerHud : public CPointEntity
 {
@@ -19,7 +19,6 @@ public:
 
 	static TYPEDESCRIPTION m_SaveData[];
 
-	int m_ps2Unk30;
 	int m_iHoldTime;
 };
 

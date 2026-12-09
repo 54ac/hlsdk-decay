@@ -333,5 +333,11 @@ public:
 	BOOL CineCleanup();
 
 	CBaseEntity* DropItem( const char *pszItemName, const Vector &vecPos, const Vector &vecAng );// drop an item.
+
+	/* Decay */
+	EHANDLE m_hAIEvent;
+	EHANDLE m_hAIEventTarget;
+
+	virtual void CheckAIEvent( void );
 };
 #endif // BASEMONSTER_H

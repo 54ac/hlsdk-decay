@@ -83,13 +83,11 @@ public:
 	float m_flPitch;
 	float m_flPitchDelta;
 	float m_flAimCount;
-	int m_iUnused2CC;
 	BOOL m_fDeployed;
 	BOOL m_fActive;
 	BOOL m_fPaused;
 	string_t m_iszDeployTarget;
 	string_t m_iszDeathTarget;
-	int m_iUnused2E4[5];
 	int m_iState;
 	int m_iExplode;
 	float m_flNextAim;

@@ -369,3 +369,4 @@ int CBasePlayer::ISoundMask( void )
 	return 0;
 }
 void CBasePlayer::PlaySentence( const char *pszSentence, float duration, float volume, float attenuation ) {}
+void CBaseMonster::CheckAIEvent( void ) {}

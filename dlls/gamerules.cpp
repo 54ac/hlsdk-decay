@@ -1,17 +1,17 @@
 /***
- *
- *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
- *
- *	This product contains software technology licensed from Id
- *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
- *	All Rights Reserved.
- *
- *   Use, distribution, and modification of this source code and/or resulting
- *   object code is restricted to non-commercial enhancements to products from
- *   Valve LLC.  All other use, distribution, or modification is prohibited
- *   without written permission from Valve LLC.
- *
- ****/
+*
+*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+*	
+*	This product contains software technology licensed from Id 
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*	All Rights Reserved.
+*
+*   Use, distribution, and modification of this source code and/or resulting
+*   object code is restricted to non-commercial enhancements to products from
+*   Valve LLC.  All other use, distribution, or modification is prohibited
+*   without written permission from Valve LLC.
+*
+****/
 //=========================================================
 // GameRules.cpp
 //=========================================================
@@ -23,7 +23,7 @@
 #include	"weapons.h"
 #include	"gamerules.h"
 #include	"teamplay_gamerules.h"
-#include "decay/decay_gamerules.h"
+#include	"decay/decay_gamerules.h"
 #include	"skill.h"
 #include	"game.h"
 
@@ -95,7 +95,7 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 	{
 		if( !CanHaveAmmo( pPlayer, pWeapon->pszAmmo1(), pWeapon->iMaxAmmo1() ) )
 		{
-			// we can't carry anymore ammo for this gun. We can only
+			// we can't carry anymore ammo for this gun. We can only 
 			// have the gun if we aren't already carrying one of this type
 			if( pPlayer->HasPlayerItem( pWeapon ) )
 			{
@@ -132,18 +132,18 @@ void CGameRules::RefreshSkillData ( void )
 	}
 	else if( iSkill > 3 )
 	{
-		iSkill = 3;
+		iSkill = 3; 
 	}
 
 	gSkillData.iSkillLevel = iSkill;
 
 	ALERT( at_console, "\nGAME SKILL LEVEL:%d\n",iSkill );
 
-	// Agrunt
+	//Agrunt		
 	gSkillData.agruntHealth = GetSkillCvar( "sk_agrunt_health" );
 	gSkillData.agruntDmgPunch = GetSkillCvar( "sk_agrunt_dmg_punch" );
 
-	// Apache
+	// Apache 
 	gSkillData.apacheHealth = GetSkillCvar( "sk_apache_health" );
 
 	// Barney
@@ -174,7 +174,7 @@ void CGameRules::RefreshSkillData ( void )
 	gSkillData.headcrabHealth = GetSkillCvar( "sk_headcrab_health" );
 	gSkillData.headcrabDmgBite = GetSkillCvar( "sk_headcrab_dmg_bite" );
 
-	// Hgrunt
+	// Hgrunt 
 	gSkillData.hgruntHealth = GetSkillCvar( "sk_hgrunt_health" );
 	gSkillData.hgruntDmgKick = GetSkillCvar( "sk_hgrunt_kick" );
 	gSkillData.hgruntShotgunPellets = GetSkillCvar( "sk_hgrunt_pellets" );

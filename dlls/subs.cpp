@@ -1,17 +1,17 @@
 /***
- *
- *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
- *
- *	This product contains software technology licensed from Id
- *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
- *	All Rights Reserved.
- *
- *   Use, distribution, and modification of this source code and/or resulting
- *   object code is restricted to non-commercial enhancements to products from
- *   Valve LLC.  All other use, distribution, or modification is prohibited
- *   without written permission from Valve LLC.
- *
- ****/
+*
+*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+*	
+*	This product contains software technology licensed from Id 
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*	All Rights Reserved.
+*
+*   Use, distribution, and modification of this source code and/or resulting
+*   object code is restricted to non-commercial enhancements to products from
+*   Valve LLC.  All other use, distribution, or modification is prohibited
+*   without written permission from Valve LLC.
+*
+****/
 /*
 
 ===== subs.cpp ========================================================
@@ -69,8 +69,9 @@ public:
 	void KeyValue( KeyValueData *pkvd );
 };
 
-// These are the new entry points to entities.
+// These are the new entry points to entities. 
 LINK_ENTITY_TO_CLASS( info_player_deathmatch, CBaseDMStart )
+LINK_ENTITY_TO_CLASS( info_player_coop, CBaseCoopStart )
 LINK_ENTITY_TO_CLASS( info_player_start, CPointEntity )
 LINK_ENTITY_TO_CLASS( info_landmark, CPointEntity )
 
@@ -93,7 +94,6 @@ BOOL CBaseDMStart::IsTriggered( CBaseEntity *pEntity )
 }
 
 /* Decay */
-LINK_ENTITY_TO_CLASS( info_player_coop, CBaseCoopStart )
 void CBaseCoopStart::KeyValue( KeyValueData *pkvd )
 {
 	if( FStrEq( pkvd->szKeyName, "index" ) )
@@ -331,7 +331,7 @@ void CBaseDelay::DelayThink( void )
 
 	if( pev->owner != NULL )		// A player activated this on delay
 	{
-		pActivator = CBaseEntity::Instance( pev->owner );
+		pActivator = CBaseEntity::Instance( pev->owner );	
 	}
 
 	// The use type is cached (and stashed) in pev->button

@@ -1,17 +1,17 @@
 /***
- *
- *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
- *
- *	This product contains software technology licensed from Id
- *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
- *	All Rights Reserved.
- *
- *   Use, distribution, and modification of this source code and/or resulting
- *   object code is restricted to non-commercial enhancements to products from
- *   Valve LLC.  All other use, distribution, or modification is prohibited
- *   without written permission from Valve LLC.
- *
- ****/
+*
+*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+*	
+*	This product contains software technology licensed from Id 
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*	All Rights Reserved.
+*
+*   Use, distribution, and modification of this source code and/or resulting
+*   object code is restricted to non-commercial enhancements to products from
+*   Valve LLC.  All other use, distribution, or modification is prohibited
+*   without written permission from Valve LLC.
+*
+****/
 #include "extdll.h"
 #include "eiface.h"
 #include "util.h"
@@ -57,19 +57,19 @@ cvar_t multibyte_only = { "mp_multibyte_only", "0", FCVAR_SERVER };
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
 /* Decay */
-cvar_t coopplay = { "mp_coopplay", "0", FCVAR_SERVER };
-cvar_t defaultcoop = { "mp_defaultcoop", "0", FCVAR_SERVER };
-cvar_t coopweprespawn = { "mp_coopweprespawn", "0", FCVAR_SERVER };
-cvar_t coopslave = { "mp_coopslave", "0", FCVAR_SERVER };
-cvar_t coopskill = { "mp_coopskill", "0", FCVAR_SERVER };
-cvar_t aiskill = { "mp_aiskill", "0", FCVAR_SERVER };
+cvar_t coopplay			= { "mp_coopplay", "0", FCVAR_SERVER };
+cvar_t defaultcoop		= { "mp_defaultcoop", "0", FCVAR_SERVER };
+cvar_t coopweprespawn	= { "mp_coopweprespawn", "0", FCVAR_SERVER };
+cvar_t coopslave		= { "mp_coopslave", "0", FCVAR_SERVER };
+cvar_t coopskill		= { "mp_coopskill", "0", FCVAR_SERVER };
+cvar_t aiskill			= { "mp_aiskill", "0", FCVAR_SERVER };
 
-cvar_t cheat_slowmo = { "cheat_slowmo", "0", FCVAR_SERVER };
-cvar_t cheat_infammo = { "cheat_infammo", "0", FCVAR_SERVER };
-cvar_t cheat_notarget = { "cheat_notarget", "0", FCVAR_SERVER };
-cvar_t cheat_godmode = { "cheat_godmode", "0", FCVAR_SERVER };
-cvar_t cheat_gravity = { "cheat_gravity", "-1", FCVAR_SERVER };
-cvar_t cheat_slavemode = { "cheat_slavemode", "0", FCVAR_SERVER };
+cvar_t cheat_slowmo		= { "cheat_slowmo", "0", FCVAR_SERVER };
+cvar_t cheat_infammo	= { "cheat_infammo", "0", FCVAR_SERVER };
+cvar_t cheat_notarget	= { "cheat_notarget", "0", FCVAR_SERVER };
+cvar_t cheat_godmode	= { "cheat_godmode", "0", FCVAR_SERVER };
+cvar_t cheat_gravity	= { "cheat_gravity", "-1", FCVAR_SERVER };
+cvar_t cheat_slavemode	= { "cheat_slavemode", "0", FCVAR_SERVER };
 
 // Engine Cvars
 cvar_t *g_psv_gravity;
@@ -168,7 +168,8 @@ cvar_t	sk_headcrab_dmg_bite1 = {"sk_headcrab_dmg_bite1","0"};
 cvar_t	sk_headcrab_dmg_bite2 = {"sk_headcrab_dmg_bite2","0"};
 cvar_t	sk_headcrab_dmg_bite3 = {"sk_headcrab_dmg_bite3","0"};
 
-// Hgrunt
+
+// Hgrunt 
 cvar_t	sk_hgrunt_health1 = {"sk_hgrunt_health1","0"};
 cvar_t	sk_hgrunt_health2 = {"sk_hgrunt_health2","0"};
 cvar_t	sk_hgrunt_health3 = {"sk_hgrunt_health3","0"};
@@ -207,7 +208,7 @@ cvar_t	sk_islave_dmg_claw3 = {"sk_islave_dmg_claw3","0"};
 cvar_t	sk_islave_dmg_clawrake1	= {"sk_islave_dmg_clawrake1","0"};
 cvar_t	sk_islave_dmg_clawrake2	= {"sk_islave_dmg_clawrake2","0"};
 cvar_t	sk_islave_dmg_clawrake3	= {"sk_islave_dmg_clawrake3","0"};
-
+	
 cvar_t	sk_islave_dmg_zap1 = {"sk_islave_dmg_zap1","0"};
 cvar_t	sk_islave_dmg_zap2 = {"sk_islave_dmg_zap2","0"};
 cvar_t	sk_islave_dmg_zap3 = {"sk_islave_dmg_zap3","0"};
@@ -410,24 +411,25 @@ cvar_t	sk_hornet_dmg3 = {"sk_hornet_dmg3","0"};
 
 // HEALTH/CHARGE
 cvar_t	sk_suitcharger1	= { "sk_suitcharger1","0" };
-cvar_t sk_suitcharger2 = { "sk_suitcharger2", "0" };
-cvar_t sk_suitcharger3 = { "sk_suitcharger3", "0" };
+cvar_t	sk_suitcharger2	= { "sk_suitcharger2","0" };		
+cvar_t	sk_suitcharger3	= { "sk_suitcharger3","0" };		
 
-cvar_t sk_battery1 = { "sk_battery1", "0" };
-cvar_t sk_battery2 = { "sk_battery2", "0" };
-cvar_t sk_battery3 = { "sk_battery3", "0" };
+cvar_t	sk_battery1	= { "sk_battery1","0" };			
+cvar_t	sk_battery2	= { "sk_battery2","0" };			
+cvar_t	sk_battery3	= { "sk_battery3","0" };			
 
-cvar_t sk_healthcharger1 = { "sk_healthcharger1", "0" };
-cvar_t sk_healthcharger2 = { "sk_healthcharger2", "0" };
-cvar_t sk_healthcharger3 = { "sk_healthcharger3", "0" };
+cvar_t	sk_healthcharger1	= { "sk_healthcharger1","0" };		
+cvar_t	sk_healthcharger2	= { "sk_healthcharger2","0" };		
+cvar_t	sk_healthcharger3	= { "sk_healthcharger3","0" };		
 
-cvar_t sk_healthkit1 = { "sk_healthkit1", "0" };
-cvar_t sk_healthkit2 = { "sk_healthkit2", "0" };
-cvar_t sk_healthkit3 = { "sk_healthkit3", "0" };
+cvar_t	sk_healthkit1	= { "sk_healthkit1","0" };		
+cvar_t	sk_healthkit2	= { "sk_healthkit2","0" };		
+cvar_t	sk_healthkit3	= { "sk_healthkit3","0" };		
 
-cvar_t sk_scientist_heal1 = { "sk_scientist_heal1", "0" };
-cvar_t sk_scientist_heal2 = { "sk_scientist_heal2", "0" };
-cvar_t sk_scientist_heal3 = { "sk_scientist_heal3", "0" };
+cvar_t	sk_scientist_heal1	= { "sk_scientist_heal1","0" };	
+cvar_t	sk_scientist_heal2	= { "sk_scientist_heal2","0" };	
+cvar_t	sk_scientist_heal3	= { "sk_scientist_heal3","0" };	
+
 
 // monster damage adjusters
 cvar_t	sk_monster_head1	= { "sk_monster_head1","2" };
@@ -565,7 +567,8 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &cheat_gravity );
 	CVAR_REGISTER( &cheat_slavemode );
 
-	// REGISTER CVARS FOR SKILL LEVEL STUFF
+
+// REGISTER CVARS FOR SKILL LEVEL STUFF
 	// Agrunt
 	CVAR_REGISTER( &sk_agrunt_health1 );// {"sk_agrunt_health1","0"};
 	CVAR_REGISTER( &sk_agrunt_health2 );// {"sk_agrunt_health2","0"};
@@ -963,7 +966,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &sk_plr_islavezap2 );
 	CVAR_REGISTER( &sk_plr_islavezap3 );
 
-	// END REGISTER CVARS FOR SKILL LEVEL STUFF
+// END REGISTER CVARS FOR SKILL LEVEL STUFF
 
 	CVAR_REGISTER( &sv_pushable_fixed_tick_fudge );
 

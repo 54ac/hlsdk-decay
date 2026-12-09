@@ -1,17 +1,17 @@
 /***
- *
- *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
- *
- *	This product contains software technology licensed from Id
- *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
- *	All Rights Reserved.
- *
- *   Use, distribution, and modification of this source code and/or resulting
- *   object code is restricted to non-commercial enhancements to products from
- *   Valve LLC.  All other use, distribution, or modification is prohibited
- *   without written permission from Valve LLC.
- *
- ****/
+*
+*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+*	
+*	This product contains software technology licensed from Id 
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*	All Rights Reserved.
+*
+*   Use, distribution, and modification of this source code and/or resulting
+*   object code is restricted to non-commercial enhancements to products from
+*   Valve LLC.  All other use, distribution, or modification is prohibited
+*   without written permission from Valve LLC.
+*
+****/
 #pragma once
 #if !defined(EFFECTS_H)
 #define EFFECTS_H
@@ -38,11 +38,11 @@ public:
 	void Precache( void );
 
 	int ObjectCaps( void )
-	{
+	{ 
 		int flags = 0;
 		if( pev->spawnflags & SF_SPRITE_TEMPORARY )
 			flags = FCAP_DONT_SAVE;
-		return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags;
+		return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags; 
 	}
 	void EXPORT AnimateThink( void );
 	void EXPORT ExpandThink( void );
@@ -100,12 +100,12 @@ public:
 		pev->renderamt = brightness;
 	}
 
-	inline void AnimateAndDie( float framerate )
-	{
+	inline void AnimateAndDie( float framerate ) 
+	{ 
 		SetThink( &CSprite::AnimateUntilDead );
 		pev->framerate = framerate;
-		pev->dmgtime = gpGlobals->time + ( m_maxFrame / framerate );
-		pev->nextthink = gpGlobals->time;
+		pev->dmgtime = gpGlobals->time + ( m_maxFrame / framerate ); 
+		pev->nextthink = gpGlobals->time; 
 	}
 
 	void EXPORT AnimateUntilDead( void );
@@ -126,11 +126,11 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	int ObjectCaps( void )
-	{
+	{ 
 		int flags = 0;
 		if( pev->spawnflags & SF_BEAM_TEMPORARY )
 			flags = FCAP_DONT_SAVE;
-		return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags;
+		return ( CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | flags; 
 	}
 
 	void EXPORT TriggerTouch( CBaseEntity *pOther );
@@ -291,11 +291,11 @@ public:
 		pev->nextthink = gpGlobals->time + time;
 	}
 
-	inline void BeamDamageInstant( TraceResult *ptr, float damage )
-	{
-		pev->dmg = damage;
+	inline void BeamDamageInstant( TraceResult *ptr, float damage ) 
+	{ 
+		pev->dmg = damage; 
 		pev->dmgtime = gpGlobals->time - 1;
-		BeamDamage( ptr );
+		BeamDamage( ptr ); 
 	}
 };
 

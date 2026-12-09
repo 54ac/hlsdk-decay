@@ -1,17 +1,17 @@
 /***
- *
- *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
- *
- *	This product contains software technology licensed from Id
- *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
- *	All Rights Reserved.
- *
- *   Use, distribution, and modification of this source code and/or resulting
- *   object code is restricted to non-commercial enhancements to products from
- *   Valve LLC.  All other use, distribution, or modification is prohibited
- *   without written permission from Valve LLC.
- *
- ****/
+*
+*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+*	
+*	This product contains software technology licensed from Id 
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*	All Rights Reserved.
+*
+*   Use, distribution, and modification of this source code and/or resulting
+*   object code is restricted to non-commercial enhancements to products from
+*   Valve LLC.  All other use, distribution, or modification is prohibited
+*   without written permission from Valve LLC.
+*
+****/
 
 #include "extdll.h"
 #include "util.h"
@@ -88,7 +88,7 @@ void CBubbling::Spawn( void )
 		pev->nextthink = gpGlobals->time + 2.0f;
 		m_state = 1;
 	}
-	else
+	else 
 		m_state = 0;
 }
 
@@ -151,7 +151,7 @@ void CBubbling::FizzThink( void )
 }
 
 // --------------------------------------------------
-//
+// 
 // Beams
 //
 // --------------------------------------------------
@@ -173,14 +173,14 @@ void CBeam::Precache( void )
 }
 
 void CBeam::SetStartEntity( int entityIndex )
-{
-	pev->sequence = ( entityIndex & 0x0FFF ) | ( pev->sequence & 0xF000 );
+{ 
+	pev->sequence = ( entityIndex & 0x0FFF ) | ( pev->sequence & 0xF000 ); 
 	pev->owner = g_engfuncs.pfnPEntityOfEntIndex( entityIndex );
 }
 
 void CBeam::SetEndEntity( int entityIndex )
-{
-	pev->skin = ( entityIndex & 0x0FFF ) | ( pev->skin & 0xF000 );
+{ 
+	pev->skin = ( entityIndex & 0x0FFF ) | ( pev->skin & 0xF000 ); 
 	pev->aiment = g_engfuncs.pfnPEntityOfEntIndex( entityIndex );
 }
 
@@ -420,7 +420,7 @@ void CLightning::Spawn( void )
 			}
 			else
 				m_active = 1;
-
+		
 			SetUse( &CLightning::ToggleUse );
 		}
 	}
@@ -1084,7 +1084,7 @@ void CGlow::Think( void )
 }
 
 void CGlow::Animate( float frames )
-{
+{ 
 	if( m_maxFrame > 0 )
 		pev->frame = fmod( pev->frame + frames, m_maxFrame );
 }
@@ -1205,7 +1205,7 @@ void CSprite::ExpandThink( void )
 }
 
 void CSprite::Animate( float frames )
-{
+{ 
 	pev->frame += frames;
 	if( pev->frame > m_maxFrame )
 	{
@@ -1386,7 +1386,7 @@ void CGibShooter::ShootThink( void )
 
 	vecShootDir = vecShootDir.Normalize();
 	CGib *pGib = CreateGib();
-
+	
 	if( pGib )
 	{
 		pGib->pev->origin = pev->origin;
@@ -1551,7 +1551,7 @@ void CTestEffect::TestThink( void )
 		pbeam->SetColor( 255, 180, 100 );
 		pbeam->SetWidth( 100 );
 		pbeam->SetScrollRate( 12 );
-
+		
 		m_flBeamTime[m_iBeam] = gpGlobals->time;
 		m_pBeam[m_iBeam] = pbeam;
 		m_iBeam++;
@@ -1624,12 +1624,12 @@ public:
 	{
 		pev->impulse = color;
 	}
-
+	
 	inline void SetBloodAmount( float amount )
 	{
 		pev->dmg = amount;
 	}
-
+	
 	Vector Direction( void );
 	Vector BloodPosition( CBaseEntity *pActivator );
 private:
@@ -1894,7 +1894,7 @@ void CFade::KeyValue( KeyValueData *pkvd )
 void CFade::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	int fadeFlags = 0;
-
+	
 	if( !( pev->spawnflags & SF_FADE_IN ) )
 		fadeFlags |= FFADE_OUT;
 
@@ -2066,7 +2066,7 @@ void CEnvFunnel::Spawn( void )
 
 //=========================================================
 // Beverage Dispenser
-// overloaded pev->frags, is now a flag for whether or not a can is stuck in the dispenser.
+// overloaded pev->frags, is now a flag for whether or not a can is stuck in the dispenser. 
 // overloaded pev->health, is now how many cans remain in the machine.
 //=========================================================
 class CEnvBeverage : public CBaseDelay
@@ -2093,7 +2093,7 @@ void CEnvBeverage::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		return;
 	}
 
-	CBaseEntity *pCan = CBaseEntity::Create( "item_sodacan", pev->origin, pev->angles, edict() );
+	CBaseEntity *pCan = CBaseEntity::Create( "item_sodacan", pev->origin, pev->angles, edict() );	
 
 	if( pev->skin == 6 )
 	{
@@ -2153,7 +2153,7 @@ void CItemSoda::Spawn( void )
 
 	SET_MODEL( ENT( pev ), "models/can.mdl" );
 	UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
-
+	
 	SetThink( &CItemSoda::CanThink );
 	pev->nextthink = gpGlobals->time + 0.5f;
 }

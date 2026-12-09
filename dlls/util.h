@@ -1,17 +1,17 @@
 /***
- *
- *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
- *
- *	This product contains software technology licensed from Id
- *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
- *	All Rights Reserved.
- *
- *   Use, distribution, and modification of this source code and/or resulting
- *   object code is restricted to non-commercial enhancements to products from
- *   Valve LLC.  All other use, distribution, or modification is prohibited
- *   without written permission from Valve LLC.
- *
- ****/
+*
+*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+*	
+*	This product contains software technology licensed from Id 
+*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
+*	All Rights Reserved.
+*
+*   Use, distribution, and modification of this source code and/or resulting
+*   object code is restricted to non-commercial enhancements to products from
+*   Valve LLC.  All other use, distribution, or modification is prohibited
+*   without written permission from Valve LLC.
+*
+****/
 #pragma once
 #if !defined(UTIL_H)
 #define UTIL_H
@@ -48,18 +48,18 @@ static inline int MAKE_STRING(const char *szValue)
 }
 #endif
 
-inline edict_t *FIND_ENTITY_BY_CLASSNAME( edict_t *entStart, const char *pszName )
+inline edict_t *FIND_ENTITY_BY_CLASSNAME(edict_t *entStart, const char *pszName) 
 {
 	return FIND_ENTITY_BY_STRING(entStart, "classname", pszName);
 }
 
-inline edict_t *FIND_ENTITY_BY_TARGETNAME( edict_t *entStart, const char *pszName )
+inline edict_t *FIND_ENTITY_BY_TARGETNAME(edict_t *entStart, const char *pszName) 
 {
 	return FIND_ENTITY_BY_STRING(entStart, "targetname", pszName);
 }
 
 // for doing a reverse lookup. Say you have a door, and want to find its button.
-inline edict_t *FIND_ENTITY_BY_TARGET( edict_t *entStart, const char *pszName )
+inline edict_t *FIND_ENTITY_BY_TARGET(edict_t *entStart, const char *pszName) 
 {
 	return FIND_ENTITY_BY_STRING(entStart, "target", pszName);
 }
@@ -122,33 +122,33 @@ typedef int BOOL;
 inline edict_t *ENT(edict_t *pent)		{ return pent; }
 inline edict_t *ENT(EOFFSET eoffset)			{ return (*g_engfuncs.pfnPEntityOfEntOffset)(eoffset); }
 inline EOFFSET OFFSET(EOFFSET eoffset)			{ return eoffset; }
-inline EOFFSET OFFSET( const edict_t *pent )
-{
+inline EOFFSET OFFSET(const edict_t *pent)	
+{ 
 #if _DEBUG
 	if ( !pent )
 		ALERT( at_error, "Bad ent in OFFSET()\n" );
 #endif
-	return ( *g_engfuncs.pfnEntOffsetOfPEntity )( pent );
+	return (*g_engfuncs.pfnEntOffsetOfPEntity)(pent); 
 }
-inline EOFFSET OFFSET( entvars_t *pev )
-{
+inline EOFFSET OFFSET(entvars_t *pev)				
+{ 
 #if _DEBUG
 	if ( !pev )
 		ALERT( at_error, "Bad pev in OFFSET()\n" );
 #endif
-	return OFFSET( ENT( pev ) );
+	return OFFSET(ENT(pev)); 
 }
 inline entvars_t *VARS(entvars_t *pev)
 {
 	return pev;
 }
 
-inline entvars_t *VARS( edict_t *pent )
-{
+inline entvars_t *VARS(edict_t *pent)			
+{ 
 	if ( !pent )
 		return NULL;
 
-	return &pent->v;
+	return &pent->v; 
 }
 
 inline entvars_t* VARS(EOFFSET eoffset)				{ return VARS(ENT(eoffset)); }
@@ -172,7 +172,7 @@ inline BOOL FStringNull(int iString)			{ return iString == iStringNull; }
 
 // Dot products for view cone checking
 #define VIEW_FIELD_FULL		(float)-1.0 // +-180 degrees
-#define VIEW_FIELD_WIDE         (float)-0.7 // +-135 degrees 0.1 // +-85 degrees, used for full FOV checks
+#define	VIEW_FIELD_WIDE		(float)-0.7 // +-135 degrees 0.1 // +-85 degrees, used for full FOV checks 
 #define	VIEW_FIELD_NARROW	(float)0.7 // +-45 degrees, more narrow check used to set up ranged attacks
 #define	VIEW_FIELD_ULTRA_NARROW	(float)0.9 // +-25 degrees, more narrow check used to set up ranged attacks
 
@@ -182,7 +182,7 @@ inline BOOL FStringNull(int iString)			{ return iString == iStringNull; }
 #define		BLOOD_COLOR_YELLOW	(BYTE)195
 #define		BLOOD_COLOR_GREEN	BLOOD_COLOR_YELLOW
 
-typedef enum
+typedef enum 
 {
 	MONSTERSTATE_NONE = 0,
 	MONSTERSTATE_IDLE,
@@ -282,8 +282,8 @@ typedef enum
 
 extern void			UTIL_TraceLine			(const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, edict_t *pentIgnore, TraceResult *ptr);
 extern void			UTIL_TraceLine			(const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr);
-extern void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, edict_t *pentIgnore, TraceResult *ptr );
-extern void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr );
+extern void			UTIL_TraceLineNoEnts	( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, edict_t *pentIgnore, TraceResult *ptr );
+extern void			UTIL_TraceLineNoEnts	( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr );
 
 enum
 {
@@ -336,7 +336,7 @@ extern void			UTIL_PrecacheOther( const char *szClassname );
 // prints a message to each client
 extern void			UTIL_ClientPrintAll( int msg_dest, const char *msg_name, const char *param1 = NULL, const char *param2 = NULL, const char *param3 = NULL, const char *param4 = NULL );
 
-inline void UTIL_CenterPrintAll( const char *msg_name, const char *param1 = NULL, const char *param2 = NULL, const char *param3 = NULL, const char *param4 = NULL )
+inline void			UTIL_CenterPrintAll( const char *msg_name, const char *param1 = NULL, const char *param2 = NULL, const char *param3 = NULL, const char *param4 = NULL ) 
 {
 	UTIL_ClientPrintAll( HUD_PRINTCENTER, msg_name, param1, param2, param3, param4 );
 }
@@ -379,7 +379,7 @@ extern char *UTIL_dtos4( int d );
 // Writes message to console with timestamp and FragLog header.
 extern void			UTIL_LogPrintf( const char *fmt, ... );
 
-// Sorta like FInViewCone, but for nonmonsters.
+// Sorta like FInViewCone, but for nonmonsters. 
 extern float UTIL_DotPoints ( const Vector &vecSrc, const Vector &vecCheck, const Vector &vecDir );
 
 extern void UTIL_StripToken( const char *pKey, char *pDest, int nLen );// for redundant keynames
@@ -413,7 +413,7 @@ extern DLL_GLOBAL const Vector g_vecZero;
 
 #define SPEAKER_START_SILENT			1	// wait for trigger 'on' to start announcements
 
-#define SND_SPAWNING        ( 1 << 8 ) // duplicated in protocol.h we're spawing, used in some cases for ambients
+#define SND_SPAWNING		(1<<8)		// duplicated in protocol.h we're spawing, used in some cases for ambients 
 #define SND_STOP			(1<<5)		// duplicated in protocol.h stop sound
 #define SND_CHANGE_VOL		(1<<6)		// duplicated in protocol.h change sound vol
 #define SND_CHANGE_PITCH	(1<<7)		// duplicated in protocol.h change sound pitch
@@ -542,7 +542,7 @@ void EMIT_GROUPNAME_SUIT(edict_t *entity, const char *groupname);
 	{ for (int i = 0; i < (int)ARRAYSIZE( a ); i++ ) PRECACHE_SOUND( a[i] ); }
 
 #define EMIT_SOUND_ARRAY_DYN( chan, array ) \
-	EMIT_SOUND_DYN( ENT( pev ), chan, array[RANDOM_LONG( 0, ARRAYSIZE( array ) - 1 )], 1.0, ATTN_NORM, 0, RANDOM_LONG( 95, 105 ) );
+	EMIT_SOUND_DYN ( ENT(pev), chan , array [ RANDOM_LONG(0,ARRAYSIZE( array )-1) ], 1.0, ATTN_NORM, 0, RANDOM_LONG(95,105) ); 
 
 #define RANDOM_SOUND_ARRAY( array ) (array) [ RANDOM_LONG(0,ARRAYSIZE( (array) )-1) ]
 

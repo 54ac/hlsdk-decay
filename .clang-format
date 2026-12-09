@@ -10,5 +10,10 @@ SpaceBeforeParens: Never
 SpacesInParentheses: true
 ColumnLimit: 0
 AlignConsecutiveMacros: Consecutive
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+  AlignPPAndNotPP: true
+ReflowComments: false
 Cpp11BracedListStyle: false
 AllowShortFunctionsOnASingleLine: Inline

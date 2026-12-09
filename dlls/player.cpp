@@ -2824,9 +2824,21 @@ edict_t *EntSelectSpawnPoint( CBaseEntity *pPlayer )
 	player = pPlayer->edict();
 
 	// choose a info_player_deathmatch point
-	if( g_pGameRules->IsCoOp() )
+	if( g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatch() )
 	{
-		pSpot = UTIL_FindEntityByClassname( g_pLastSpawn, "info_player_coop" );
+		pSpot = UTIL_FindEntityByClassname( NULL, "info_player_coop" );
+		if( !FNullEnt( pSpot ) )
+		{
+			do
+			{
+				if( pSpot->pev->team == ENTINDEX( pPlayer->edict() ) )
+					break;
+				pSpot = UTIL_FindEntityByClassname( pSpot, "info_player_coop" );
+			} while( !FNullEnt( pSpot ) );
+			if( !FNullEnt( pSpot ) )
+				goto ReturnSpot;
+		}
+		pSpot = UTIL_FindEntityByClassname( g_pLastSpawn, "info_player_deathmatch" );
 		if( !FNullEnt( pSpot ) )
 			goto ReturnSpot;
 		pSpot = UTIL_FindEntityByClassname( g_pLastSpawn, "info_player_start" );

@@ -9,8 +9,6 @@
 #define ACT_T_STRIKE   1030
 #define ACT_T_REARIDLE 1040
 
-#define RANDOM_SOUND_ARRAY( array ) ( array )[RANDOM_LONG( 0, ARRAYSIZE( ( array ) ) - 1 )]
-
 #define TENTACLE_AE_CUT 1003
 
 class CCineMonster : public CBaseMonster
@@ -62,7 +60,6 @@ public:
 	void Killed( entvars_t *pevAttacker, int iGib );
 
 	MONSTERSTATE GetIdealState( void ) { return MONSTERSTATE_IDLE; };
-	int CanPlaySequence( BOOL fDisregardState ) { return TRUE; };
 
 	int Classify( void );
 

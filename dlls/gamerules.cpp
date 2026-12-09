@@ -23,6 +23,7 @@
 #include	"weapons.h"
 #include	"gamerules.h"
 #include	"teamplay_gamerules.h"
+#include "decay/decay_gamerules.h"
 #include	"skill.h"
 #include	"game.h"
 
@@ -338,7 +339,13 @@ CGameRules *InstallGameRules( void )
 	SERVER_COMMAND( "exec game.cfg\n" );
 	SERVER_EXECUTE();
 
-	if( !gpGlobals->deathmatch )
+	if( gpGlobals->coop > 0 )
+	{
+		// Decay coop
+		g_teamplay = 0;
+		return new CHalfLifeDecay;
+	}
+	else if( !gpGlobals->deathmatch )
 	{
 		// generic half-life
 		g_teamplay = 0;

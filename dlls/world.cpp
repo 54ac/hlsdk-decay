@@ -1,17 +1,17 @@
 /***
-*
-*	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
-*	
-*	This product contains software technology licensed from Id 
-*	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc. 
-*	All Rights Reserved.
-*
-*   Use, distribution, and modification of this source code and/or resulting
-*   object code is restricted to non-commercial enhancements to products from
-*   Valve LLC.  All other use, distribution, or modification is prohibited
-*   without written permission from Valve LLC.
-*
-****/
+ *
+ *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
+ *
+ *	This product contains software technology licensed from Id
+ *	Software, Inc. ("Id Technology").  Id Technology (c) 1996 Id Software, Inc.
+ *	All Rights Reserved.
+ *
+ *   Use, distribution, and modification of this source code and/or resulting
+ *   object code is restricted to non-commercial enhancements to products from
+ *   Valve LLC.  All other use, distribution, or modification is prohibited
+ *   without written permission from Valve LLC.
+ *
+ ****/
 /*
 
 ===== world.cpp ========================================================
@@ -42,54 +42,54 @@ DLL_GLOBAL edict_t				*g_pBodyQueueHead;
 CGlobalState					gGlobalState;
 extern DLL_GLOBAL int				gDisplayTitle;
 
-extern void W_Precache( void );
+extern void W_Precache( string_t *piszWeapons, string_t *piszAmmo, int iCount );
 
 //
 // This must match the list in util.h
 //
 DLL_DECALLIST gDecals[] = {
-	{ "{shot1", 0 },		// DECAL_GUNSHOT1 
-	{ "{shot2", 0 },		// DECAL_GUNSHOT2
-	{ "{shot3", 0 },		// DECAL_GUNSHOT3
-	{ "{shot4", 0 },		// DECAL_GUNSHOT4
-	{ "{shot5", 0 },		// DECAL_GUNSHOT5
-	{ "{lambda01", 0 },		// DECAL_LAMBDA1
-	{ "{lambda02", 0 },		// DECAL_LAMBDA2
-	{ "{lambda03", 0 },		// DECAL_LAMBDA3
-	{ "{lambda04", 0 },		// DECAL_LAMBDA4
-	{ "{lambda05", 0 },		// DECAL_LAMBDA5
-	{ "{lambda06", 0 },		// DECAL_LAMBDA6
-	{ "{scorch1", 0 },		// DECAL_SCORCH1
-	{ "{scorch2", 0 },		// DECAL_SCORCH2
-	{ "{blood1", 0 },		// DECAL_BLOOD1
-	{ "{blood2", 0 },		// DECAL_BLOOD2
-	{ "{blood3", 0 },		// DECAL_BLOOD3
-	{ "{blood4", 0 },		// DECAL_BLOOD4
-	{ "{blood5", 0 },		// DECAL_BLOOD5
-	{ "{blood6", 0 },		// DECAL_BLOOD6
-	{ "{yblood1", 0 },		// DECAL_YBLOOD1
-	{ "{yblood2", 0 },		// DECAL_YBLOOD2
-	{ "{yblood3", 0 },		// DECAL_YBLOOD3
-	{ "{yblood4", 0 },		// DECAL_YBLOOD4
-	{ "{yblood5", 0 },		// DECAL_YBLOOD5
-	{ "{yblood6", 0 },		// DECAL_YBLOOD6
-	{ "{break1", 0 },		// DECAL_GLASSBREAK1
-	{ "{break2", 0 },		// DECAL_GLASSBREAK2
-	{ "{break3", 0 },		// DECAL_GLASSBREAK3
-	{ "{bigshot1", 0 },		// DECAL_BIGSHOT1
-	{ "{bigshot2", 0 },		// DECAL_BIGSHOT2
-	{ "{bigshot3", 0 },		// DECAL_BIGSHOT3
-	{ "{bigshot4", 0 },		// DECAL_BIGSHOT4
-	{ "{bigshot5", 0 },		// DECAL_BIGSHOT5
-	{ "{spit1", 0 },		// DECAL_SPIT1
-	{ "{spit2", 0 },		// DECAL_SPIT2
-	{ "{bproof1", 0 },		// DECAL_BPROOF1
-	{ "{gargstomp", 0 },		// DECAL_GARGSTOMP1,	// Gargantua stomp crack
-	{ "{smscorch1", 0 },		// DECAL_SMALLSCORCH1,	// Small scorch mark
-	{ "{smscorch2", 0 },		// DECAL_SMALLSCORCH2,	// Small scorch mark
-	{ "{smscorch3", 0 },		// DECAL_SMALLSCORCH3,	// Small scorch mark
-	{ "{mommablob", 0 },		// DECAL_MOMMABIRTH		// BM Birth spray
-	{ "{mommablob", 0 },		// DECAL_MOMMASPLAT		// BM Mortar spray?? need decal
+	{ "{shot1", 0 },     // DECAL_GUNSHOT1
+	{ "{shot2", 0 },     // DECAL_GUNSHOT2
+	{ "{shot3", 0 },     // DECAL_GUNSHOT3
+	{ "{shot4", 0 },     // DECAL_GUNSHOT4
+	{ "{shot5", 0 },     // DECAL_GUNSHOT5
+	{ "{lambda01", 0 },  // DECAL_LAMBDA1
+	{ "{lambda02", 0 },  // DECAL_LAMBDA2
+	{ "{lambda03", 0 },  // DECAL_LAMBDA3
+	{ "{lambda04", 0 },  // DECAL_LAMBDA4
+	{ "{lambda05", 0 },  // DECAL_LAMBDA5
+	{ "{lambda06", 0 },  // DECAL_LAMBDA6
+	{ "{scorch1", 0 },   // DECAL_SCORCH1
+	{ "{scorch2", 0 },   // DECAL_SCORCH2
+	{ "{blood1", 0 },    // DECAL_BLOOD1
+	{ "{blood2", 0 },    // DECAL_BLOOD2
+	{ "{blood3", 0 },    // DECAL_BLOOD3
+	{ "{blood4", 0 },    // DECAL_BLOOD4
+	{ "{blood5", 0 },    // DECAL_BLOOD5
+	{ "{blood6", 0 },    // DECAL_BLOOD6
+	{ "{yblood1", 0 },   // DECAL_YBLOOD1
+	{ "{yblood2", 0 },   // DECAL_YBLOOD2
+	{ "{yblood3", 0 },   // DECAL_YBLOOD3
+	{ "{yblood4", 0 },   // DECAL_YBLOOD4
+	{ "{yblood5", 0 },   // DECAL_YBLOOD5
+	{ "{yblood6", 0 },   // DECAL_YBLOOD6
+	{ "{break1", 0 },    // DECAL_GLASSBREAK1
+	{ "{break2", 0 },    // DECAL_GLASSBREAK2
+	{ "{break3", 0 },    // DECAL_GLASSBREAK3
+	{ "{bigshot1", 0 },  // DECAL_BIGSHOT1
+	{ "{bigshot2", 0 },  // DECAL_BIGSHOT2
+	{ "{bigshot3", 0 },  // DECAL_BIGSHOT3
+	{ "{bigshot4", 0 },  // DECAL_BIGSHOT4
+	{ "{bigshot5", 0 },  // DECAL_BIGSHOT5
+	{ "{spit1", 0 },     // DECAL_SPIT1
+	{ "{spit2", 0 },     // DECAL_SPIT2
+	{ "{bproof1", 0 },   // DECAL_BPROOF1
+	{ "{gargstomp", 0 }, // DECAL_GARGSTOMP1,	// Gargantua stomp crack
+	{ "{smscorch1", 0 }, // DECAL_SMALLSCORCH1,	// Small scorch mark
+	{ "{smscorch2", 0 }, // DECAL_SMALLSCORCH2,	// Small scorch mark
+	{ "{smscorch3", 0 }, // DECAL_SMALLSCORCH3,	// Small scorch mark
+	{ "{mommablob", 0 }, // DECAL_MOMMABIRTH		// BM Birth spray
+	{ "{mommablob", 0 }, // DECAL_MOMMASPLAT		// BM Mortar spray?? need decal
 };
 
 /*
@@ -197,7 +197,7 @@ void CDecal::KeyValue( KeyValueData *pkvd )
 // Body queue class here.... It's really just CBaseEntity
 class CCorpse : public CBaseEntity
 {
-	virtual int ObjectCaps( void ) { return FCAP_DONT_SAVE; }	
+	virtual int ObjectCaps( void ) { return FCAP_DONT_SAVE; }
 };
 
 LINK_ENTITY_TO_CLASS( bodyque, CCorpse )
@@ -224,7 +224,7 @@ static void InitBodyQue( void )
 //
 // GLOBALS ASSUMED SET:  g_eoBodyQueueHead
 //
-void CopyToBodyQue( entvars_t *pev ) 
+void CopyToBodyQue( entvars_t *pev )
 {
 	if( ( pev->effects & EF_NODRAW ) || !pev->modelindex )
 		return;
@@ -263,7 +263,7 @@ CGlobalState::CGlobalState( void )
 
 void CGlobalState::Reset( void )
 {
-	m_pList = NULL; 
+	m_pList = NULL;
 	m_listCount = 0;
 }
 
@@ -363,7 +363,7 @@ int CGlobalState::Save( CSave &save )
 
 	if( !save.WriteFields( "GLOBAL", this, m_SaveData, ARRAYSIZE( m_SaveData ) ) )
 		return 0;
-	
+
 	pEntity = m_pList;
 	for( i = 0; i < m_listCount && pEntity; i++ )
 	{
@@ -372,7 +372,7 @@ int CGlobalState::Save( CSave &save )
 
 		pEntity = pEntity->pNext;
 	}
-	
+
 	return 1;
 }
 
@@ -447,6 +447,7 @@ LINK_ENTITY_TO_CLASS( worldspawn, CWorld )
 #define SF_WORLD_DARK		0x0001		// Fade from black at startup
 #define SF_WORLD_TITLE		0x0002		// Display game title at startup
 #define SF_WORLD_FORCETEAM	0x0004		// Force teams
+#define SF_WORLD_SLAVECOOP  0x0020      // Decay vortigaunt coop
 
 extern DLL_GLOBAL BOOL		g_fGameOver;
 
@@ -454,6 +455,12 @@ void CWorld::Spawn( void )
 {
 	g_fGameOver = FALSE;
 	Precache();
+
+	for( int i = 0; i < 32; i++ )
+	{
+		m_rgiszWeapons[i] = 0;
+		m_rgiszAmmo[i] = 0;
+	}
 }
 
 void CWorld::Precache( void )
@@ -477,7 +484,7 @@ void CWorld::Precache( void )
 
 	g_pGameRules = InstallGameRules();
 
-	//!!!UNDONE why is there so much Spawn code in the Precache function? I'll just keep it here 
+	//!!!UNDONE why is there so much Spawn code in the Precache function? I'll just keep it here
 
 	///!!!LATER - do we want a sound ent in deathmatch? (sjb)
 	//pSoundEnt = CBaseEntity::Create( "soundent", g_vecZero, g_vecZero, edict() );
@@ -500,7 +507,14 @@ void CWorld::Precache( void )
 
 	// the area based ambient sounds MUST be the first precache_sounds
 	// player precaches
-	W_Precache();				// get weapon precaches
+	if( g_pGameRules->IsMultiplayer() && m_rgiszWeapons[0] != 0 )
+	{
+		W_Precache( m_rgiszWeapons, m_rgiszAmmo, 32 ); // Decay precache
+	}
+	else
+	{
+		W_Precache( NULL, NULL, 0 ); // get weapon precaches
+	}
 
 	ClientPrecache();
 
@@ -512,7 +526,7 @@ void CWorld::Precache( void )
 
 	PRECACHE_SOUND( "common/bodydrop3.wav" );// dead bodies hitting the ground (animation events)
 	PRECACHE_SOUND( "common/bodydrop4.wav" );
-	
+
 	PRECACHE_MODEL( "models/hgibs.mdl" );
 	PRECACHE_MODEL( "models/agibs.mdl" );
 
@@ -643,6 +657,21 @@ void CWorld::Precache( void )
 	{
 		CVAR_SET_FLOAT( "mp_defaultteam", 0.0f );
 	}
+
+	/* Decay */
+	if( gpGlobals->coop )
+	{
+		if( pev->spawnflags & SF_WORLD_SLAVECOOP )
+		{
+			CVAR_SET_FLOAT( "mp_coopslave", 1.0f );
+			PRECACHE_MODEL( "models/player/dm_slave/dm_slave.mdl" );
+		}
+		else
+		{
+			CVAR_SET_FLOAT( "mp_coopslave", 0.0f );
+			PRECACHE_MODEL( "models/player/ginacol/ginacol.mdl" );
+		}
+	}
 }
 
 //
@@ -713,7 +742,37 @@ void CWorld::KeyValue( KeyValueData *pkvd )
 		}
 		pkvd->fHandled = TRUE;
 	}
+	/* Decay */
+	else if( FStrEq( pkvd->szKeyName, "slavecoop" ) )
+	{
+		if( atoi( pkvd->szValue ) )
+		{
+			pev->spawnflags |= SF_WORLD_SLAVECOOP;
+		}
+		pkvd->fHandled = TRUE;
+	}
 	else
 		CBaseEntity::KeyValue( pkvd );
+
+	/* Decay */
+	if( !pkvd->fHandled )
+	{
+		if( !strncmp( "weapon_", pkvd->szKeyName, 7 ) || !strncmp( "ammo_", pkvd->szKeyName, 5 ) )
+		{
+			for( int i = 0; i < 32; i++ )
+			{
+				if( !m_rgiszWeapons[i] )
+				{
+					m_rgiszWeapons[i] = ALLOC_STRING( pkvd->szKeyName );
+					if( !strncmp( "weapon_", pkvd->szValue, 7 ) || !strncmp( "ammo_", pkvd->szValue, 5 ) )
+						m_rgiszAmmo[i] = ALLOC_STRING( pkvd->szValue );
+					else
+						m_rgiszAmmo[i] = 0;
+					pkvd->fHandled = TRUE;
+					break;
+				}
+			}
+		}
+	}
 }
 

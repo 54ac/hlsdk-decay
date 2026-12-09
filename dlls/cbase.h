@@ -799,5 +799,7 @@ public:
 	void Spawn( void );
 	void Precache( void );
 	void KeyValue( KeyValueData *pkvd );
+	string_t m_rgiszWeapons[32];
+	string_t m_rgiszAmmo[32];
 };
 #endif

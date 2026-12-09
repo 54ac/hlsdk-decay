@@ -55,6 +55,8 @@ extern edict_t *EntSelectSpawnPoint( CBaseEntity *pPlayer );
 // the world node graph
 extern CGraph WorldGraph;
 
+extern BOOL g_fPlayersFrozen;
+
 #define TRAIN_ACTIVE		0x80
 #define TRAIN_NEW		0xc0
 #define TRAIN_OFF		0x00
@@ -2029,16 +2031,19 @@ void CBasePlayer::PreThink( void )
 	else if( m_iTrain & TRAIN_ACTIVE )
 		m_iTrain = TRAIN_NEW; // turn off train
 
-	if( pev->button & IN_JUMP )
+	if ( !g_fPlayersFrozen )  // Decay
 	{
-		// If on a ladder, jump off the ladder
-		// else Jump
-		Jump();
-	}
+		if ( pev->button & IN_JUMP )
+		{
+			// If on a ladder, jump off the ladder
+			// else Jump
+			Jump();
+		}
 
-	// If trying to duck, already ducked, or in the process of ducking
-	if( ( pev->button & IN_DUCK ) || FBitSet( pev->flags,FL_DUCKING ) || ( m_afPhysicsFlags & PFLAG_DUCKING ) )
-		Duck();
+		// If trying to duck, already ducked, or in the process of ducking
+		if ( ( pev->button & IN_DUCK ) || FBitSet( pev->flags, FL_DUCKING ) || ( m_afPhysicsFlags & PFLAG_DUCKING ) )
+			Duck();
+	}
 
 	if( !FBitSet( pev->flags, FL_ONGROUND ) )
 	{
@@ -3022,6 +3027,10 @@ void CBasePlayer::Spawn( void )
 	SET_VIEW(edict(), edict());
 
 	g_pGameRules->PlayerSpawn( this );
+
+	/* Decay */
+	if ( g_fPlayersFrozen )
+		EnableControl( FALSE );
 }
 
 void CBasePlayer::Precache( void )

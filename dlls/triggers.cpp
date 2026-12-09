@@ -27,13 +27,9 @@
 #include "saverestore.h"
 #include "trains.h"			// trigger_camera has train functionality
 #include "gamerules.h"
+#include "triggers.h"
 
-#define	SF_TRIGGER_PUSH_START_OFF	2//spawnflag that makes trigger_push spawn turned OFF
-#define SF_TRIGGER_HURT_TARGETONCE	1// Only fire hurt target once
-#define	SF_TRIGGER_HURT_START_OFF	2//spawnflag that makes trigger_push spawn turned OFF
-#define	SF_TRIGGER_HURT_NO_CLIENTS	8//spawnflag that makes trigger_push spawn turned OFF
-#define SF_TRIGGER_HURT_CLIENTONLYFIRE	16// trigger hurt will only fire its target if it is hurting a client
-#define SF_TRIGGER_HURT_CLIENTONLYTOUCH 32// only clients may touch this trigger.
+#define SF_TRIGGER_PUSH_START_OFF 2 //spawnflag that makes trigger_push spawn turned OFF
 
 extern DLL_GLOBAL BOOL		g_fGameOver;
 
@@ -238,53 +234,6 @@ void CTriggerRelay::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		UTIL_Remove( this );
 }
 
-//**********************************************************
-// The Multimanager Entity - when fired, will fire up to 16 targets 
-// at specified times.
-// FLAG:		THREAD (create clones when triggered)
-// FLAG:		CLONE (this is a clone for a threaded execution)
-
-#define SF_MULTIMAN_CLONE		0x80000000
-#define SF_MULTIMAN_THREAD		0x00000001
-
-class CMultiManager : public CBaseToggle
-{
-public:
-	void KeyValue( KeyValueData *pkvd );
-	void Spawn( void );
-	void EXPORT ManagerThink( void );
-	void EXPORT ManagerUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-
-#if _DEBUG
-	void EXPORT ManagerReport( void );
-#endif
-	BOOL HasTarget( string_t targetname );
-	
-	int ObjectCaps( void ) { return CBaseToggle::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
-
-	virtual int Save( CSave &save );
-	virtual int Restore( CRestore &restore );
-
-	static TYPEDESCRIPTION m_SaveData[];
-
-	int m_cTargets; // the total number of targets in this manager's fire list.
-	int m_index;	// Current target
-	float m_startTime;// Time we started firing
-	string_t m_iTargetName[MAX_MULTI_TARGETS];// list if indexes into global string array
-	float m_flTargetDelay[MAX_MULTI_TARGETS];// delay (in seconds) from time of manager fire to target fire
-private:
-	inline BOOL IsClone( void ) { return ( pev->spawnflags & SF_MULTIMAN_CLONE ) ? TRUE : FALSE; }
-	inline BOOL ShouldClone( void )
-	{ 
-		if( IsClone() )
-			return FALSE;
-
-		return ( pev->spawnflags & SF_MULTIMAN_THREAD ) ? TRUE : FALSE; 
-	}
-
-	CMultiManager *Clone( void );
-};
-
 LINK_ENTITY_TO_CLASS( multi_manager, CMultiManager )
 
 // Global Savedata for multi_manager
@@ -370,6 +319,11 @@ BOOL CMultiManager::HasTarget( string_t targetname )
 // so I changed it to use the standard target fire code, made it a little simpler.
 void CMultiManager::ManagerThink( void )
 {
+	ManagerFire();
+}
+
+void CMultiManager::ManagerFire( void )
+{
 	float time;
 
 	time = gpGlobals->time - m_startTime;
@@ -398,7 +352,7 @@ CMultiManager *CMultiManager::Clone( void )
 	CMultiManager *pMulti = GetClassPtr( (CMultiManager *)NULL );
 
 	edict_t *pEdict = pMulti->pev->pContainingEntity;
-	memcpy( pMulti->pev, pev, sizeof(*pev) );
+	*pMulti->pev = *pev;
 	pMulti->pev->pContainingEntity = pEdict;
 
 	pMulti->pev->spawnflags |= SF_MULTIMAN_CLONE;
@@ -495,23 +449,6 @@ void CRenderFxManager::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 	}
 }
 
-class CBaseTrigger : public CBaseToggle
-{
-public:
-	void EXPORT TeleportTouch( CBaseEntity *pOther );
-	void KeyValue( KeyValueData *pkvd );
-	void EXPORT MultiTouch( CBaseEntity *pOther );
-	void EXPORT HurtTouch( CBaseEntity *pOther );
-	void EXPORT CDAudioTouch( CBaseEntity *pOther );
-	void ActivateMultiTrigger( CBaseEntity *pActivator );
-	void EXPORT MultiWaitOver( void );
-	void EXPORT CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-	void EXPORT ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-	void InitTrigger( void );
-
-	virtual int ObjectCaps( void ) { return CBaseToggle::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
-};
-
 LINK_ENTITY_TO_CLASS( trigger, CBaseTrigger )
 
 /*
@@ -555,13 +492,6 @@ void CBaseTrigger::KeyValue( KeyValueData *pkvd )
 	else
 		CBaseToggle::KeyValue( pkvd );
 }
-
-class CTriggerHurt : public CBaseTrigger
-{
-public:
-	void Spawn( void );
-	void EXPORT RadiationThink( void );
-};
 
 LINK_ENTITY_TO_CLASS( trigger_hurt, CTriggerHurt )
 
@@ -872,6 +802,31 @@ void CBaseTrigger::ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 	else
 	{
 		// turn the trigger off
+		pev->solid = SOLID_NOT;
+	}
+	UTIL_SetOrigin( pev, pev->origin );
+}
+
+/* Decay */
+void CBaseTrigger::ToggleUseState( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	if ( useType == USE_ON || useType == USE_SET )
+	{
+		pev->solid = SOLID_TRIGGER;
+	}
+	else if ( useType == USE_OFF )
+	{
+		pev->solid = SOLID_NOT;
+	}
+	else if ( pev->solid == SOLID_NOT )
+	{ // if the trigger is off, turn it on
+		pev->solid = SOLID_TRIGGER;
+
+		// Force retouch
+		gpGlobals->force_retouch++;
+	}
+	else
+	{ // turn the trigger off
 		pev->solid = SOLID_NOT;
 	}
 	UTIL_SetOrigin( pev, pev->origin );

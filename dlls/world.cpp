@@ -449,11 +449,13 @@ LINK_ENTITY_TO_CLASS( worldspawn, CWorld )
 #define SF_WORLD_FORCETEAM	0x0004		// Force teams
 #define SF_WORLD_SLAVECOOP	0x0020		// Decay vortigaunt coop
 
-extern DLL_GLOBAL BOOL		g_fGameOver;
+extern DLL_GLOBAL BOOL g_fGameOver;
+extern BOOL g_fPlayersFrozen; // Decay
 
 void CWorld::Spawn( void )
 {
 	g_fGameOver = FALSE;
+	g_fPlayersFrozen = FALSE;
 	Precache();
 
 	for( int i = 0; i < 32; i++ )
@@ -466,6 +468,7 @@ void CWorld::Spawn( void )
 void CWorld::Precache( void )
 {
 	g_pLastSpawn = NULL;
+	g_fPlayersFrozen = FALSE;
 #if 1
 	CVAR_SET_STRING( "sv_gravity", "800" ); // 67ft/sec
 	CVAR_SET_STRING( "sv_stepsize", "18" );

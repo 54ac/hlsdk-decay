@@ -28,6 +28,7 @@
 #include "gamerules.h"
 #include "weapons.h"
 #include "game.h"
+#include "player.h"
 
 class CRecharge : public CBaseToggle
 {
@@ -112,6 +113,9 @@ void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 
 	// if it's not a player, ignore
 	if( !pActivator->IsPlayer() )
+		return;
+
+	if ( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
 		return;
 
 	// if there is no juice left, turn it off

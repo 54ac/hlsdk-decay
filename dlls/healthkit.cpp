@@ -25,6 +25,7 @@
 #include "game.h"
 
 extern int gmsgItemPickup;
+extern int gEvilImpulse101;
 
 class CHealthKit : public CItem
 {
@@ -66,6 +67,12 @@ void CHealthKit::Precache( void )
 BOOL CHealthKit::MyTouch( CBasePlayer *pPlayer )
 {
 	if( pPlayer->pev->deadflag != DEAD_NO )
+	{
+		return FALSE;
+	}
+
+	// Decay: can't pick up when alien
+	if ( !gEvilImpulse101 && ( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) )
 	{
 		return FALSE;
 	}
@@ -218,8 +225,14 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 		EMIT_SOUND( ENT( pev ), CHAN_STATIC, "items/medcharge4.wav", 1.0, ATTN_NORM );
 	}
 
+	// Decay: damage if alien
+	if ( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
+	{
+		pActivator->TakeDamage( pActivator->pev, pActivator->pev, 1, DMG_GENERIC );
+		m_iJuice--;
+	}
 	// charge the player
-	if( pActivator->TakeHealth( 1, DMG_GENERIC ) )
+	else if ( pActivator->TakeHealth( 1, DMG_GENERIC ) )
 	{
 		m_iJuice--;
 	}

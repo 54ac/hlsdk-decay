@@ -53,12 +53,15 @@ set (SVDLL_SOURCES
 	decay/decay_gamerules.cpp
 	decay/eyescanner.cpp
 	decay/focus_emitter.cpp
+	decay/h_battery.cpp
+	decay/healthkit.cpp
 	decay/item_generic.cpp
 	decay/modeltrain.cpp
 	decay/mtank.cpp
 	decay/rosenberg.cpp
 	decay/slave_collar.cpp
 	decay/tentacle_decay.cpp
+	decay/triggers.cpp
 	decay/warpball.cpp
 	decay/weapon_islave.cpp
 	decay/wheelchair.cpp

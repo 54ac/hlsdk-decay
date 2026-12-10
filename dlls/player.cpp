@@ -191,6 +191,7 @@ int gmsgStatusValue = 0;
 int gmsgSlaveHud = 0;
 int gmsgHudColor = 0;
 int gmsgButtonHud = 0;
+int gmsgExtremeFunnel = 0;
 
 void LinkUserMessages( void )
 {
@@ -242,6 +243,7 @@ void LinkUserMessages( void )
 	gmsgSlaveHud = REG_USER_MSG( "ISlaveHud", 1 );
 	gmsgHudColor = REG_USER_MSG( "HudColor", 3 );
 	gmsgButtonHud = REG_USER_MSG( "ButtonHud", 4 );
+	gmsgExtremeFunnel = REG_USER_MSG( "ExtFunnel", -1 );
 }
 
 LINK_ENTITY_TO_CLASS( player, CBasePlayer )

@@ -191,6 +191,14 @@ void CAmbientGeneric::Spawn( void )
 		SetThink( &CBaseEntity::SUB_Remove );
 		return;
 	}
+
+	// Drop full path precache in ht02hazard like on PS2
+	if ( !stricmp( szSoundFile, "C:/Half-LifeOLD/valve/sound/doors/doorstop6.wav" ) )
+	{
+		UTIL_Remove(this);
+		return;
+	} //FIXME: Fix path under cvar
+
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_NONE;
 
@@ -1384,8 +1392,14 @@ int SENTENCEG_Lookup( const char *sample, char *sentencenum )
 	return -1;
 }
 
+/* Decay */
+extern BOOL ISlave_EmitSound( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch );
+
 void EMIT_SOUND_DYN( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch )
 {
+	if ( ISlave_EmitSound( entity, channel, sample, volume, attenuation, flags, pitch ) )
+		return;
+
 	if( sample && *sample == '!' )
 	{
 		char name[32];

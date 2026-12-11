@@ -2407,15 +2407,23 @@ void CBasePlayer::SetSuitUpdate( const char *name, int fgroup, int iNoRepeatTime
 	int isentence;
 	int iempty = -1;
 
-	// Ignore suit updates if no suit
-	if( !( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+	/* Decay */
+
+	if ( m_iHideHUD & HIDEHUD_ALIEN )
 		return;
 
-	if( g_pGameRules->IsMultiplayer() )
+	if ( g_pGameRules->IsDeathmatchRules() )
 	{
 		// due to static channel design, etc. We don't play HEV sounds in multiplayer right now.
 		return;
 	}
+
+	if ( !g_pGameRules->AllowSuitUpdates() )
+		return;
+
+	// Ignore suit updates if no suit
+	if ( !( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+		return;
 
 	// if name == NULL, then clear out the queue
 	if( !name )

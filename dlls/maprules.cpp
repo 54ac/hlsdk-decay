@@ -29,6 +29,8 @@
 //#include "maprules.h" //empty file
 #include "cbase.h"
 #include "player.h"
+#include "skill.h"
+#include "weapons.h"
 
 class CRuleEntity : public CBaseEntity
 {
@@ -792,25 +794,39 @@ void CGamePlayerEquip::EquipPlayer( CBaseEntity *pEntity )
 {
 	CBasePlayer *pPlayer = NULL;
 
-	if( pEntity->IsPlayer() )
+	if ( !pEntity )
+		return;
+
+	if ( pEntity->IsPlayer() )
 	{
 		pPlayer = (CBasePlayer *)pEntity;
 	}
 
-	if( !pPlayer )
+	if ( !pPlayer )
 		return;
 
-	for( int i = 0; i < MAX_EQUIP; i++ )
+	for ( int i = 0; i < MAX_EQUIP; i++ )
 	{
-		if( !m_weaponNames[i] )
+		if ( !m_weaponNames[i] )
 			break;
 
-		if( g_pGameRules->IsBustingGame() && !strcmp( STRING( m_weaponNames[i] ), "weapon_egon" ))
+		if ( g_pGameRules->IsBustingGame() && !strcmp( STRING( m_weaponNames[i] ), "weapon_egon" ) )
 			continue;
 
-		for( int j = 0; j < m_weaponCount[i]; j++ )
+		/* Decay */
+		for ( int j = 0; j < m_weaponCount[i]; j++ )
 		{
- 			pPlayer->GiveNamedItem( STRING( m_weaponNames[i] ) );
+			if ( !strcmp( STRING( m_weaponNames[i] ), "item_battery" ) )
+			{
+				pPlayer->pev->armorvalue += gSkillData.batteryCapacity;
+				pPlayer->pev->armorvalue = Q_min( pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY );
+			}
+			else
+			{
+				g_pGameRules->SetAllowSuitUpdates( FALSE );
+				pPlayer->GiveNamedItem( STRING( m_weaponNames[i] ) );
+				g_pGameRules->SetAllowSuitUpdates( TRUE );
+			}
 		}
 	}
 }

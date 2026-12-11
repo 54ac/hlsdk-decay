@@ -42,6 +42,7 @@ CGameRules::CGameRules( void )
 	m_flSlowmoEnd = 0;
 	m_flNextSlowmo = 0;
 	m_fInfiniteAmmo = FALSE;
+	m_fAllowSuitUpdates = TRUE;
 }
 
 //=========================================================

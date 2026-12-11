@@ -23,7 +23,7 @@
 #include	"weapons.h"
 #include	"gamerules.h"
 #include	"teamplay_gamerules.h"
-#include	"decay/decay_gamerules.h"
+#include "decay/decay_gamerules.h"
 #include	"skill.h"
 #include	"game.h"
 

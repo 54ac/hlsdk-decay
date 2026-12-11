@@ -447,7 +447,7 @@ LINK_ENTITY_TO_CLASS( worldspawn, CWorld )
 #define SF_WORLD_DARK		0x0001		// Fade from black at startup
 #define SF_WORLD_TITLE		0x0002		// Display game title at startup
 #define SF_WORLD_FORCETEAM	0x0004		// Force teams
-#define SF_WORLD_SLAVECOOP	0x0020		// Decay vortigaunt coop
+#define SF_WORLD_SLAVECOOP  0x0020      // Decay vortigaunt coop
 
 extern DLL_GLOBAL BOOL g_fGameOver;
 extern BOOL g_fPlayersFrozen; // Decay
@@ -513,7 +513,7 @@ void CWorld::Precache( void )
 	if( g_pGameRules->IsMultiplayer() && m_rgiszWeapons[0] != 0 )
 		W_Precache( m_rgiszWeapons, m_rgiszAmmo, 32 );
 	else
-		W_Precache( NULL, NULL, 0 );				// get weapon precaches
+		W_Precache( NULL, NULL, 0 ); // get weapon precaches
 
 	ClientPrecache();
 

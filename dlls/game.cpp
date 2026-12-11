@@ -57,19 +57,19 @@ cvar_t multibyte_only = { "mp_multibyte_only", "0", FCVAR_SERVER };
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
 /* Decay */
-cvar_t coopplay			= { "mp_coopplay", "0", FCVAR_SERVER };
-cvar_t defaultcoop		= { "mp_defaultcoop", "0", FCVAR_SERVER };
-cvar_t coopweprespawn	= { "mp_coopweprespawn", "0", FCVAR_SERVER };
-cvar_t coopslave		= { "mp_coopslave", "0", FCVAR_SERVER };
-cvar_t coopskill		= { "mp_coopskill", "0", FCVAR_SERVER };
-cvar_t aiskill			= { "mp_aiskill", "0", FCVAR_SERVER };
+cvar_t coopplay = { "mp_coopplay", "0", FCVAR_SERVER };
+cvar_t defaultcoop = { "mp_defaultcoop", "0", FCVAR_SERVER };
+cvar_t coopweprespawn = { "mp_coopweprespawn", "0", FCVAR_SERVER };
+cvar_t coopslave = { "mp_coopslave", "0", FCVAR_SERVER };
+cvar_t coopskill = { "mp_coopskill", "0", FCVAR_SERVER };
+cvar_t aiskill = { "mp_aiskill", "0", FCVAR_SERVER };
 
-cvar_t cheat_slowmo		= { "cheat_slowmo", "0", FCVAR_SERVER };
-cvar_t cheat_infammo	= { "cheat_infammo", "0", FCVAR_SERVER };
-cvar_t cheat_notarget	= { "cheat_notarget", "0", FCVAR_SERVER };
-cvar_t cheat_godmode	= { "cheat_godmode", "0", FCVAR_SERVER };
-cvar_t cheat_gravity	= { "cheat_gravity", "-1", FCVAR_SERVER };
-cvar_t cheat_slavemode	= { "cheat_slavemode", "0", FCVAR_SERVER };
+cvar_t cheat_slowmo = { "cheat_slowmo", "0", FCVAR_SERVER };
+cvar_t cheat_infammo = { "cheat_infammo", "0", FCVAR_SERVER };
+cvar_t cheat_notarget = { "cheat_notarget", "0", FCVAR_SERVER };
+cvar_t cheat_godmode = { "cheat_godmode", "0", FCVAR_SERVER };
+cvar_t cheat_gravity = { "cheat_gravity", "-1", FCVAR_SERVER };
+cvar_t cheat_slavemode = { "cheat_slavemode", "0", FCVAR_SERVER };
 
 // Engine Cvars
 cvar_t *g_psv_gravity;
@@ -567,8 +567,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &cheat_gravity );
 	CVAR_REGISTER( &cheat_slavemode );
 
-
-// REGISTER CVARS FOR SKILL LEVEL STUFF
+	// REGISTER CVARS FOR SKILL LEVEL STUFF
 	// Agrunt
 	CVAR_REGISTER( &sk_agrunt_health1 );// {"sk_agrunt_health1","0"};
 	CVAR_REGISTER( &sk_agrunt_health2 );// {"sk_agrunt_health2","0"};
@@ -966,7 +965,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &sk_plr_islavezap2 );
 	CVAR_REGISTER( &sk_plr_islavezap3 );
 
-// END REGISTER CVARS FOR SKILL LEVEL STUFF
+	// END REGISTER CVARS FOR SKILL LEVEL STUFF
 
 	CVAR_REGISTER( &sv_pushable_fixed_tick_fudge );
 

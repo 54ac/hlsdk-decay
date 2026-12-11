@@ -72,7 +72,7 @@ BOOL CHealthKit::MyTouch( CBasePlayer *pPlayer )
 	}
 
 	// Decay: can't pick up when alien
-	if ( !gEvilImpulse101 && ( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) )
+	if( !gEvilImpulse101 && ( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) )
 	{
 		return FALSE;
 	}
@@ -226,13 +226,13 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	}
 
 	// Decay: damage if alien
-	if ( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
+	if( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
 	{
 		pActivator->TakeDamage( pActivator->pev, pActivator->pev, 1, DMG_GENERIC );
 		m_iJuice--;
 	}
 	// charge the player
-	else if ( pActivator->TakeHealth( 1, DMG_GENERIC ) )
+	else if( pActivator->TakeHealth( 1, DMG_GENERIC ) )
 	{
 		m_iJuice--;
 	}

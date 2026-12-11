@@ -25,16 +25,16 @@ void CMultiKillManager::ManagerFire( void )
 	float time;
 
 	time = gpGlobals->time - m_startTime;
-	while ( m_index < m_cTargets && m_flTargetDelay[m_index] <= time )
+	while( m_index < m_cTargets && m_flTargetDelay[m_index] <= time )
 	{
 		KillTargets( STRING( m_iTargetName[m_index] ) );
 		m_index++;
 	}
 
-	if ( m_index >= m_cTargets ) // have we fired all targets?
+	if( m_index >= m_cTargets ) // have we fired all targets?
 	{
 		SetThink( NULL );
-		if ( IsClone() )
+		if( IsClone() )
 		{
 			UTIL_Remove( this );
 			return;
@@ -66,7 +66,7 @@ void CMultiKillManager::KillTargets( const char *pszName )
 {
 	CBaseEntity *pEntity = NULL;
 
-	while ( ( pEntity = UTIL_FindEntityByString( pEntity, "targetname", pszName ) ) != NULL )
+	while( ( pEntity = UTIL_FindEntityByString( pEntity, "targetname", pszName ) ) != NULL )
 		UTIL_Remove( pEntity );
 }
 
@@ -91,19 +91,19 @@ TYPEDESCRIPTION CTriggerPlayerFreeze::m_SaveData[] = {
 
 int CTriggerPlayerFreeze::Save( CSave &save )
 {
-	if ( !CBaseDelay::Save( save ) )
+	if( !CBaseDelay::Save( save ) )
 		return 0;
 	return save.WriteFields( "CTriggerPlayerFreeze", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
 }
 
 int CTriggerPlayerFreeze::Restore( CRestore &restore )
 {
-	if ( !CBaseDelay::Restore( restore ) )
+	if( !CBaseDelay::Restore( restore ) )
 		return 0;
 	int status = restore.ReadFields( "CTriggerPlayerFreeze", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
-	if ( status )
+	if( status )
 	{
-		if ( !m_bUnFrozen )
+		if( !m_bUnFrozen )
 		{
 			SetThink( &CTriggerPlayerFreeze::UnfreezeThink );
 			pev->nextthink = gpGlobals->time + 0.5f;
@@ -114,14 +114,14 @@ int CTriggerPlayerFreeze::Restore( CRestore &restore )
 
 void CTriggerPlayerFreeze::Spawn( void )
 {
-	if ( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatchRules() )
 	{
 		REMOVE_ENTITY( ENT( pev ) );
 		return;
 	}
 
 	m_bUnFrozen = TRUE;
-	if ( pev->spawnflags & 1 )
+	if( pev->spawnflags & 1 )
 		g_fPlayersFrozen = TRUE;
 }
 
@@ -129,20 +129,20 @@ void CTriggerPlayerFreeze::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, U
 {
 	m_bUnFrozen ^= 1;
 
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( pPlayer )
+		if( pPlayer )
 			pPlayer->EnableControl( m_bUnFrozen );
 	}
 }
 
 void CTriggerPlayerFreeze::UnfreezeThink( void )
 {
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( pPlayer )
+		if( pPlayer )
 			pPlayer->EnableControl( m_bUnFrozen );
 	}
 	SetThink( NULL );
@@ -158,7 +158,7 @@ LINK_ENTITY_TO_CLASS( trigger_new_hurt, CTriggerNewHurt );
 void CTriggerNewHurt::Spawn( void )
 {
 	CTriggerHurt::Spawn();
-	if ( pev->targetname )
+	if( pev->targetname )
 		SetUse( &CTriggerNewHurt::ToggleUseState );
 }
 
@@ -210,66 +210,66 @@ IMPLEMENT_SAVERESTORE( CTriggerEndDecay, CBaseTrigger );
 
 void CTriggerEndDecay::KeyValue( KeyValueData *pkvd )
 {
-	if ( FStrEq( pkvd->szKeyName, "success" ) )
+	if( FStrEq( pkvd->szKeyName, "success" ) )
 	{
 		m_bSuccess = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "duration" ) )
+	else if( FStrEq( pkvd->szKeyName, "duration" ) )
 	{
 		pev->dmg_take = atof( pkvd->szValue );
-		if ( pev->dmg_take >= 0 )
+		if( pev->dmg_take >= 0 )
 			pev->dmg_take = 5;
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "holdtime" ) )
+	else if( FStrEq( pkvd->szKeyName, "holdtime" ) )
 	{
 		pev->dmg_save = atof( pkvd->szValue );
-		if ( pev->dmg_save >= 0 )
+		if( pev->dmg_save >= 0 )
 			pev->dmg_save = 1;
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "woundsa" ) )
+	else if( FStrEq( pkvd->szKeyName, "woundsa" ) )
 	{
 		m_flWoundsA = atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "woundsb" ) )
+	else if( FStrEq( pkvd->szKeyName, "woundsb" ) )
 	{
 		m_flWoundsB = atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "woundsc" ) )
+	else if( FStrEq( pkvd->szKeyName, "woundsc" ) )
 	{
 		m_flWoundsC = atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "killsa" ) )
+	else if( FStrEq( pkvd->szKeyName, "killsa" ) )
 	{
 		m_iKillsA = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "killsb" ) )
+	else if( FStrEq( pkvd->szKeyName, "killsb" ) )
 	{
 		m_iKillsB = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "killsc" ) )
+	else if( FStrEq( pkvd->szKeyName, "killsc" ) )
 	{
 		m_iKillsC = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "accuracya" ) )
+	else if( FStrEq( pkvd->szKeyName, "accuracya" ) )
 	{
 		m_flAccuracyA = atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "accuracyb" ) )
+	else if( FStrEq( pkvd->szKeyName, "accuracyb" ) )
 	{
 		m_flAccuracyB = atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "accuracyc" ) )
+	else if( FStrEq( pkvd->szKeyName, "accuracyc" ) )
 	{
 		m_flAccuracyC = atof( pkvd->szValue );
 		pkvd->fHandled = TRUE;
@@ -282,45 +282,45 @@ void CTriggerEndDecay::Spawn( void )
 {
 	InitTrigger();
 	SetUse( &CTriggerEndDecay::EndDecayUse );
-	if ( !( pev->spawnflags & SF_ENDDECAY_NOTOUCH ) )
+	if( !( pev->spawnflags & SF_ENDDECAY_NOTOUCH ) )
 		SetTouch( &CTriggerEndDecay::EndDecayTouch );
 
-	if ( m_flWoundsA == 0 )
+	if( m_flWoundsA == 0 )
 		m_flWoundsA = 25;
-	if ( m_flWoundsB == 0 )
+	if( m_flWoundsB == 0 )
 		m_flWoundsC = 50;
-	if ( m_flWoundsA == 0 )
+	if( m_flWoundsA == 0 )
 		m_flWoundsA = 76;
 
-	if ( m_iKillsA == 0.0f )
+	if( m_iKillsA == 0.0f )
 		m_iKillsA = 15;
-	if ( m_iKillsB == 0.0f )
+	if( m_iKillsB == 0.0f )
 		m_iKillsB = 10;
-	if ( m_iKillsC == 0.0f )
+	if( m_iKillsC == 0.0f )
 		m_iKillsC = 4;
 
-	if ( m_flAccuracyA == 0 )
+	if( m_flAccuracyA == 0 )
 		m_flAccuracyA = 40;
-	if ( m_flAccuracyB == 0 )
+	if( m_flAccuracyB == 0 )
 		m_flAccuracyB = 25;
-	if ( m_flAccuracyC == 0 )
+	if( m_flAccuracyC == 0 )
 		m_flAccuracyC = 10;
 }
 
 void CTriggerEndDecay::EndDecayUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if ( IsAnotherActive() )
+	if( IsAnotherActive() )
 		return;
 
-	if ( pev->dmg_take > 0 )
+	if( pev->dmg_take > 0 )
 	{
-		if ( pev->message )
+		if( pev->message )
 		{
-			if ( pev->spawnflags & SF_ENDDECAY_ONLYPLAYER )
+			if( pev->spawnflags & SF_ENDDECAY_ONLYPLAYER )
 			{
-				if ( pActivator && pActivator->IsPlayer() )
+				if( pActivator && pActivator->IsPlayer() )
 					UTIL_ShowMessage( STRING( pev->message ), pActivator );
-				else if ( pCaller && pCaller->IsPlayer() )
+				else if( pCaller && pCaller->IsPlayer() )
 					UTIL_ShowMessage( STRING( pev->message ), pCaller );
 			}
 			else
@@ -333,12 +333,12 @@ void CTriggerEndDecay::EndDecayUse( CBaseEntity *pActivator, CBaseEntity *pCalle
 	else
 		EndDecayThink();
 
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( pPlayer )
+		if( pPlayer )
 		{
-			if ( coopslave.value > 0 )
+			if( coopslave.value > 0 )
 				pPlayer->m_iHideHUD &= ~HIDEHUD_ALIEN;
 			pPlayer->RemoveAllItems( FALSE );
 			pPlayer->EnableControl( FALSE );
@@ -349,19 +349,19 @@ void CTriggerEndDecay::EndDecayUse( CBaseEntity *pActivator, CBaseEntity *pCalle
 
 void CTriggerEndDecay::EndDecayTouch( CBaseEntity *pOther )
 {
-	if ( IsAnotherActive() )
+	if( IsAnotherActive() )
 		return;
 
-	if ( !pOther || !pOther->IsNetClient() )
+	if( !pOther || !pOther->IsNetClient() )
 		return;
 
 	SetTouch( NULL );
 
-	if ( pev->dmg_take > 0 )
+	if( pev->dmg_take > 0 )
 	{
-		if ( pev->message )
+		if( pev->message )
 		{
-			if ( pev->spawnflags & SF_ENDDECAY_ONLYPLAYER )
+			if( pev->spawnflags & SF_ENDDECAY_ONLYPLAYER )
 				UTIL_ShowMessage( STRING( pev->message ), pOther );
 			else
 				UTIL_ShowMessageAll( STRING( pev->message ) );
@@ -373,12 +373,12 @@ void CTriggerEndDecay::EndDecayTouch( CBaseEntity *pOther )
 	else
 		EndDecayThink();
 
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( pPlayer )
+		if( pPlayer )
 		{
-			if ( coopslave.value > 0 )
+			if( coopslave.value > 0 )
 				pPlayer->m_iHideHUD &= ~HIDEHUD_ALIEN;
 			pPlayer->RemoveAllItems( FALSE );
 			pPlayer->EnableControl( FALSE );
@@ -389,7 +389,7 @@ void CTriggerEndDecay::EndDecayTouch( CBaseEntity *pOther )
 
 void CTriggerEndDecay::EndDecayThink( void )
 {
-	if ( m_bSuccess )
+	if( m_bSuccess )
 	{
 		char szMission[16];
 		char szKey[80];
@@ -405,11 +405,11 @@ void CTriggerEndDecay::EndDecayThink( void )
 		szMission[2] = 0;
 		iMission = atoi( szMission );
 
-		for ( int i = 0; i < 2; i++ )
+		for( int i = 0; i < 2; i++ )
 		{
 			int iPlayer = i + 1;
 			CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( iPlayer );
-			if ( !pPlayer )
+			if( !pPlayer )
 				continue;
 
 			CalcStats( pPlayer, &kills, &damage, &accuracy, &grade );
@@ -420,7 +420,7 @@ void CTriggerEndDecay::EndDecayThink( void )
 		snprintf( szKey, sizeof( szKey ), "decay_ht%02d_completed", iMission );
 		CVAR_SET_FLOAT( szKey, 1.0f );
 		CVAR_SET_FLOAT( "decay_last_mission_completed", 1.0f );
-		if ( pev->dmg_take >= 0 )
+		if( pev->dmg_take >= 0 )
 			g_engfuncs.pfnEndSection( "_end_decay" );
 	}
 	else
@@ -432,10 +432,10 @@ void CTriggerEndDecay::EndDecayThink( void )
 		SERVER_COMMAND( szCommand );
 	}
 
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
-		if ( pPlayer )
+		if( pPlayer )
 			pPlayer->EnableControl( TRUE );
 	}
 	UTIL_Remove( this );
@@ -443,7 +443,7 @@ void CTriggerEndDecay::EndDecayThink( void )
 
 float CTriggerEndDecay::Accuracy( CBasePlayer *pPlayer )
 {
-	if ( pPlayer->m_iShotsFired <= 0 )
+	if( pPlayer->m_iShotsFired <= 0 )
 		return 100.0f;
 	return (float)pPlayer->m_iShotsHit / (float)pPlayer->m_iShotsFired * 100.0f;
 }
@@ -452,29 +452,29 @@ float CTriggerEndDecay::Grade( float kills, float damage, float accuracy )
 {
 	float flDamage, flKills, flAccuracy;
 
-	if ( damage <= m_flWoundsA )
+	if( damage <= m_flWoundsA )
 		flDamage = 1;
-	else if ( damage <= m_flWoundsB )
+	else if( damage <= m_flWoundsB )
 		flDamage = 2;
-	else if ( damage <= m_flWoundsC )
+	else if( damage <= m_flWoundsC )
 		flDamage = 3;
 	else
 		flDamage = 4;
 
-	if ( m_iKillsA <= kills )
+	if( m_iKillsA <= kills )
 		flKills = 1;
-	else if ( m_iKillsB <= kills )
+	else if( m_iKillsB <= kills )
 		flKills = 2;
-	else if ( m_iKillsC <= kills )
+	else if( m_iKillsC <= kills )
 		flKills = 3;
 	else
 		flKills = 4;
 
-	if ( m_flAccuracyA <= accuracy )
+	if( m_flAccuracyA <= accuracy )
 		flAccuracy = 1;
-	else if ( m_flAccuracyB <= accuracy )
+	else if( m_flAccuracyB <= accuracy )
 		flAccuracy = 2;
-	else if ( m_flAccuracyC <= accuracy )
+	else if( m_flAccuracyC <= accuracy )
 		flAccuracy = 3;
 	else
 		flAccuracy = 4;
@@ -497,7 +497,7 @@ void CTriggerEndDecay::SaveBestStats( int iMission, int iPlayer, float kills, fl
 
 	snprintf( szKey, sizeof( szKey ), "decay_ht%02d_p%d_grade", iMission, iPlayer );
 	flOld = CVAR_GET_FLOAT( szKey );
-	if ( flOld == 0 )
+	if( flOld == 0 )
 	{
 		CVAR_SET_FLOAT( szKey, grade );
 		snprintf( szKey, sizeof( szKey ), "decay_ht%02d_p%d_kills", iMission, iPlayer );
@@ -509,16 +509,16 @@ void CTriggerEndDecay::SaveBestStats( int iMission, int iPlayer, float kills, fl
 	}
 	else
 	{
-		if ( grade < flOld )
+		if( grade < flOld )
 			CVAR_SET_FLOAT( szKey, grade );
 		snprintf( szKey, sizeof( szKey ), "decay_ht%02d_p%d_kills", iMission, iPlayer );
-		if ( CVAR_GET_FLOAT( szKey ) < kills )
+		if( CVAR_GET_FLOAT( szKey ) < kills )
 			CVAR_SET_FLOAT( szKey, kills );
 		snprintf( szKey, sizeof( szKey ), "decay_ht%02d_p%d_damage", iMission, iPlayer );
-		if ( damage < CVAR_GET_FLOAT( szKey ) )
+		if( damage < CVAR_GET_FLOAT( szKey ) )
 			CVAR_SET_FLOAT( szKey, damage );
 		snprintf( szKey, sizeof( szKey ), "decay_ht%02d_p%d_accuracy", iMission, iPlayer );
-		if ( CVAR_GET_FLOAT( szKey ) < accuracy )
+		if( CVAR_GET_FLOAT( szKey ) < accuracy )
 			CVAR_SET_FLOAT( szKey, accuracy );
 	}
 }
@@ -539,14 +539,14 @@ void CTriggerEndDecay::SaveLastStats( int iPlayer, float kills, float damage, fl
 
 void CTriggerEndDecay::Fade( CBaseEntity *pOther )
 {
-	if ( pev->dmg_save < 0 )
+	if( pev->dmg_save < 0 )
 		return;
 
 	int fadeFlags = ( pev->spawnflags & SF_ENDDECAY_MODULATE ) ? ( FFADE_OUT | FFADE_MODULATE ) : FFADE_OUT;
 
-	if ( pev->spawnflags & SF_ENDDECAY_ONLYPLAYER )
+	if( pev->spawnflags & SF_ENDDECAY_ONLYPLAYER )
 	{
-		if ( pOther && pOther->IsNetClient() )
+		if( pOther && pOther->IsNetClient() )
 			UTIL_ScreenFade( pOther, pev->rendercolor, pev->dmg_save, pev->dmg_take + 0.5f, (int)pev->renderamt, fadeFlags );
 		else
 			UTIL_ScreenFadeAll( pev->rendercolor, pev->dmg_save, pev->dmg_take + 0.5f, (int)pev->renderamt, fadeFlags );
@@ -559,10 +559,10 @@ BOOL CTriggerEndDecay::IsAnotherActive( void )
 {
 	edict_t *pent = FIND_ENTITY_BY_CLASSNAME( NULL, "trigger_enddecay" );
 
-	while ( pent && OFFSET( pent ) )
+	while( pent && OFFSET( pent ) )
 	{
 		CTriggerEndDecay *pTrigger = (CTriggerEndDecay *)pent->pvPrivateData;
-		if ( pTrigger != this && pTrigger->m_fActivated )
+		if( pTrigger != this && pTrigger->m_fActivated )
 			return TRUE;
 		pent = FIND_ENTITY_BY_CLASSNAME( pent, "trigger_enddecay" );
 	}

@@ -794,29 +794,29 @@ void CGamePlayerEquip::EquipPlayer( CBaseEntity *pEntity )
 {
 	CBasePlayer *pPlayer = NULL;
 
-	if ( !pEntity )
+	if( !pEntity )
 		return;
 
-	if ( pEntity->IsPlayer() )
+	if( pEntity->IsPlayer() )
 	{
 		pPlayer = (CBasePlayer *)pEntity;
 	}
 
-	if ( !pPlayer )
+	if( !pPlayer )
 		return;
 
-	for ( int i = 0; i < MAX_EQUIP; i++ )
+	for( int i = 0; i < MAX_EQUIP; i++ )
 	{
-		if ( !m_weaponNames[i] )
+		if( !m_weaponNames[i] )
 			break;
 
-		if ( g_pGameRules->IsBustingGame() && !strcmp( STRING( m_weaponNames[i] ), "weapon_egon" ) )
+		if( g_pGameRules->IsBustingGame() && !strcmp( STRING( m_weaponNames[i] ), "weapon_egon" ) )
 			continue;
 
 		/* Decay */
-		for ( int j = 0; j < m_weaponCount[i]; j++ )
+		for( int j = 0; j < m_weaponCount[i]; j++ )
 		{
-			if ( !strcmp( STRING( m_weaponNames[i] ), "item_battery" ) )
+			if( !strcmp( STRING( m_weaponNames[i] ), "item_battery" ) )
 			{
 				pPlayer->pev->armorvalue += gSkillData.batteryCapacity;
 				pPlayer->pev->armorvalue = Q_min( pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY );

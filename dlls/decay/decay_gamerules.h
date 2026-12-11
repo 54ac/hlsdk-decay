@@ -1,5 +1,5 @@
 #pragma once
-#if !defined(DECAY_GAMERULES_H)
+#if !defined( DECAY_GAMERULES_H )
 #define DECAY_GAMERULES_H
 
 #include "gamerules.h"

@@ -115,7 +115,7 @@ void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 	if( !pActivator->IsPlayer() )
 		return;
 
-	if ( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
+	if( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
 		return;
 
 	// if there is no juice left, turn it off

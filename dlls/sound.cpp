@@ -193,9 +193,9 @@ void CAmbientGeneric::Spawn( void )
 	}
 
 	// Drop full path precache in ht02hazard like on PS2
-	if ( !stricmp( szSoundFile, "C:/Half-LifeOLD/valve/sound/doors/doorstop6.wav" ) )
+	if( !stricmp( szSoundFile, "C:/Half-LifeOLD/valve/sound/doors/doorstop6.wav" ) )
 	{
-		UTIL_Remove(this);
+		UTIL_Remove( this );
 		return;
 	} //FIXME: Fix path under cvar
 
@@ -1397,7 +1397,7 @@ extern BOOL ISlave_EmitSound( edict_t *entity, int channel, const char *sample, 
 
 void EMIT_SOUND_DYN( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch )
 {
-	if ( ISlave_EmitSound( entity, channel, sample, volume, attenuation, flags, pitch ) )
+	if( ISlave_EmitSound( entity, channel, sample, volume, attenuation, flags, pitch ) )
 		return;
 
 	if( sample && *sample == '!' )

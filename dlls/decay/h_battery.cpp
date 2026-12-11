@@ -114,14 +114,14 @@ TYPEDESCRIPTION CRechargeNew::m_SaveData[] = {
 
 int CRechargeNew::Save( CSave &save )
 {
-	if ( !CBaseToggle::Save( save ) )
+	if( !CBaseToggle::Save( save ) )
 		return 0;
 	return save.WriteFields( "CRechargeNew", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
 }
 
 int CRechargeNew::Restore( CRestore &restore )
 {
-	if ( !CBaseToggle::Restore( restore ) )
+	if( !CBaseToggle::Restore( restore ) )
 		return 0;
 	m_fRestored = TRUE;
 	return restore.ReadFields( "CRechargeNew", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
@@ -129,15 +129,15 @@ int CRechargeNew::Restore( CRestore &restore )
 
 void CRechargeNew::KeyValue( KeyValueData *pkvd )
 {
-	if ( FStrEq( pkvd->szKeyName, "style" ) ||
-	     FStrEq( pkvd->szKeyName, "height" ) ||
-	     FStrEq( pkvd->szKeyName, "value1" ) ||
-	     FStrEq( pkvd->szKeyName, "value2" ) ||
-	     FStrEq( pkvd->szKeyName, "value3" ) )
+	if( FStrEq( pkvd->szKeyName, "style" ) ||
+	    FStrEq( pkvd->szKeyName, "height" ) ||
+	    FStrEq( pkvd->szKeyName, "value1" ) ||
+	    FStrEq( pkvd->szKeyName, "value2" ) ||
+	    FStrEq( pkvd->szKeyName, "value3" ) )
 	{
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "dmdelay" ) )
+	else if( FStrEq( pkvd->szKeyName, "dmdelay" ) )
 	{
 		m_flReactivate = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
@@ -153,21 +153,21 @@ void CRechargeNew::Spawn( void )
 	pev->solid = SOLID_BBOX;
 	SET_MODEL( ENT( pev ), "models/hev.mdl" );
 
-	if ( pev->angles.y < 0 )
+	if( pev->angles.y < 0 )
 		pev->angles.y += 360;
 
-	if ( pev->angles.y == 0 || pev->angles.y == 180 )
+	if( pev->angles.y == 0 || pev->angles.y == 180 )
 		UTIL_SetSize( pev, Vector( -16, -18, 0 ), Vector( 16, 18, 32 ) );
 	else
 		UTIL_SetSize( pev, Vector( -18, -16, 0 ), Vector( 18, 16, 32 ) );
 
-	if ( ( pev->angles.y <= 45 && pev->angles.y >= 0 ) || ( pev->angles.y > 315 && pev->angles.y <= 360 ) )
+	if( ( pev->angles.y <= 45 && pev->angles.y >= 0 ) || ( pev->angles.y > 315 && pev->angles.y <= 360 ) )
 		pev->view_ofs = Vector( 4, -8, 16 );
-	else if ( pev->angles.y <= 135 && pev->angles.y > 45 )
+	else if( pev->angles.y <= 135 && pev->angles.y > 45 )
 		pev->view_ofs = Vector( 8, -4, 16 );
-	else if ( pev->angles.y <= 225 && pev->angles.y > 135 )
+	else if( pev->angles.y <= 225 && pev->angles.y > 135 )
 		pev->view_ofs = Vector( -4, 8, 16 );
-	else if ( pev->angles.y <= 315 && pev->angles.y > 225 )
+	else if( pev->angles.y <= 315 && pev->angles.y > 225 )
 		pev->view_ofs = Vector( -8, 4, 16 );
 
 	m_hField = CRechargeField::Create( pev->origin, pev->angles );
@@ -199,7 +199,7 @@ void CRechargeNew::Spawn( void )
 	m_flCylinderRotation = 0;
 
 	m_pBeam = CBeam::BeamCreate( "sprites/lgtning.spr", 6 );
-	if ( m_pBeam )
+	if( m_pBeam )
 	{
 		m_pBeam->EntsInit( entindex(), entindex() );
 		m_pBeam->SetEndAttachment( 3 );
@@ -222,22 +222,22 @@ void CRechargeNew::Precache( void )
 void CRechargeNew::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	// Make sure that we have a caller
-	if ( !pActivator )
+	if( !pActivator )
 		return;
 	// if it's not a player, ignore
-	if ( !pActivator->IsPlayer() )
+	if( !pActivator->IsPlayer() )
 		return;
 
-	if ( ( pActivator->pev->origin - pev->origin ).Length2D() > 48 )
+	if( ( pActivator->pev->origin - pev->origin ).Length2D() > 48 )
 		return;
 
-	if ( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
+	if( ( (CBasePlayer *)pActivator )->m_iHideHUD & HIDEHUD_ALIEN )
 		return;
 
 	// if the player doesn't have the suit, or there is no juice left, make the deny noise
-	if ( ( m_iJuice <= 0 ) || ( !( pActivator->pev->weapons & ( 1 << WEAPON_SUIT ) ) ) )
+	if( ( m_iJuice <= 0 ) || ( !( pActivator->pev->weapons & ( 1 << WEAPON_SUIT ) ) ) )
 	{
-		if ( m_flSoundTime <= gpGlobals->time )
+		if( m_flSoundTime <= gpGlobals->time )
 		{
 			m_flSoundTime = gpGlobals->time + 0.62f;
 			EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/suitchargeno1.wav", 0.85f, ATTN_NORM );
@@ -248,11 +248,11 @@ void CRechargeNew::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	m_flOffTime = gpGlobals->time + 0.25f;
 
 	// Time to recharge yet?
-	if ( m_flNextCharge >= gpGlobals->time )
+	if( m_flNextCharge >= gpGlobals->time )
 		return;
 
 	// Play the on sound or the looping charging sound
-	if ( !m_iOn )
+	if( !m_iOn )
 	{
 		m_iOn++;
 		EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/suitchargeok1.wav", 0.85f, ATTN_NORM );
@@ -260,26 +260,26 @@ void CRechargeNew::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		pev->sequence = LookupSequence( "give_charge" );
 		pev->frame = 0;
 		ResetSequenceInfo();
-		if ( m_pBeam )
+		if( m_pBeam )
 			m_pBeam->SetBrightness( 196 );
 	}
-	if ( ( m_iOn == 1 ) && ( m_flSoundTime <= gpGlobals->time ) )
+	if( ( m_iOn == 1 ) && ( m_flSoundTime <= gpGlobals->time ) )
 	{
 		m_iOn++;
 		EMIT_SOUND( ENT( pev ), CHAN_STATIC, "items/suitcharge1.wav", 0.85f, ATTN_NORM );
 	}
 
 	// charge the player
-	if ( pActivator->pev->armorvalue < 100 )
+	if( pActivator->pev->armorvalue < 100 )
 	{
 		m_iJuice--;
 		pActivator->pev->armorvalue += 1;
 
-		if ( pActivator->pev->armorvalue > 100 )
+		if( pActivator->pev->armorvalue > 100 )
 			pActivator->pev->armorvalue = 100;
 
 		// if there is no juice left, turn it off
-		if ( m_iJuice <= 0 )
+		if( m_iJuice <= 0 )
 		{
 			pev->skin = 1;
 			Off();
@@ -299,7 +299,7 @@ void CRechargeNew::Recharge( void )
 void CRechargeNew::Off( void )
 {
 	// Stop looping sound.
-	if ( m_iOn > 1 )
+	if( m_iOn > 1 )
 		STOP_SOUND( ENT( pev ), CHAN_STATIC, "items/suitcharge1.wav" );
 
 	m_iOn = 0;
@@ -308,12 +308,12 @@ void CRechargeNew::Off( void )
 	pev->frame = 0;
 	ResetSequenceInfo();
 
-	if ( ( !m_iJuice ) && ( ( m_flReactivate = g_pGameRules->FlHEVChargerRechargeTime() ) > 0 ) )
+	if( ( !m_iJuice ) && ( ( m_flReactivate = g_pGameRules->FlHEVChargerRechargeTime() ) > 0 ) )
 		m_flNextReactivate = gpGlobals->time + m_flReactivate;
 
-	if ( m_pBeam )
+	if( m_pBeam )
 	{
-		if ( !m_iJuice )
+		if( !m_iJuice )
 			m_pBeam->SetBrightness( 0 );
 		else
 			m_pBeam->SetBrightness( 96 );
@@ -328,22 +328,22 @@ BOOL CRechargeNew::FindPlayer( void )
 	Vector vecSrc, vecEnd;
 	BOOL fVisible = TRUE;
 
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBaseEntity *pPlayer = UTIL_PlayerByIndex( i );
 
-		if ( pPlayer && ( pPlayer->pev->origin - pev->origin ).Length() < 96 )
+		if( pPlayer && ( pPlayer->pev->origin - pev->origin ).Length() < 96 )
 		{
-			if ( !(CBaseEntity *)m_hPlayer )
+			if( !(CBaseEntity *)m_hPlayer )
 			{
 				vecSrc = pev->origin + pev->view_ofs;
 				vecEnd = pPlayer->EyePosition();
 				UTIL_TraceLine( vecSrc, vecEnd, ignore_monsters, ignore_glass, ENT( pev ), &tr );
-				if ( tr.flFraction != 1.0f )
+				if( tr.flFraction != 1.0f )
 					fVisible = FALSE;
 			}
 
-			if ( fVisible )
+			if( fVisible )
 			{
 				m_hPlayer = pPlayer;
 				return TRUE;
@@ -357,7 +357,7 @@ BOOL CRechargeNew::FindPlayer( void )
 
 float CRechargeNew::VecToYaw( Vector vecDir )
 {
-	if ( vecDir.x == 0 && vecDir.y == 0 && vecDir.z == 0 )
+	if( vecDir.x == 0 && vecDir.y == 0 && vecDir.z == 0 )
 		return pev->angles.y;
 
 	return UTIL_VecToYaw( vecDir );
@@ -368,38 +368,38 @@ void CRechargeNew::SetIdealYaws( void )
 	float flYaw;
 	Vector vecSrc;
 
-	if ( ( pev->angles.y <= 45 && pev->angles.y >= 0 ) || ( pev->angles.y > 315 && pev->angles.y <= 360 ) )
+	if( ( pev->angles.y <= 45 && pev->angles.y >= 0 ) || ( pev->angles.y > 315 && pev->angles.y <= 360 ) )
 		vecSrc = pev->origin + Vector( 4, 0, 16 );
-	else if ( pev->angles.y <= 135 && pev->angles.y > 45 )
+	else if( pev->angles.y <= 135 && pev->angles.y > 45 )
 		vecSrc = pev->origin + Vector( 0, -4, 16 );
-	else if ( pev->angles.y <= 225 && pev->angles.y > 135 )
+	else if( pev->angles.y <= 225 && pev->angles.y > 135 )
 		vecSrc = pev->origin + Vector( -4, 0, 16 );
-	else if ( pev->angles.y <= 315 && pev->angles.y > 225 )
+	else if( pev->angles.y <= 315 && pev->angles.y > 225 )
 		vecSrc = pev->origin + Vector( 0, 4, 16 );
 
 	flYaw = VecToYaw( m_hPlayer->pev->origin - vecSrc ) - pev->angles.y;
 
-	if ( flYaw > 180 )
+	if( flYaw > 180 )
 		flYaw -= 360;
-	if ( flYaw < -180 )
+	if( flYaw < -180 )
 		flYaw += 360;
 
 	m_flIdealArmYaw = flYaw;
 
-	if ( ( pev->angles.y <= 45 && pev->angles.y >= 0 ) || ( pev->angles.y > 315 && pev->angles.y <= 360 ) )
+	if( ( pev->angles.y <= 45 && pev->angles.y >= 0 ) || ( pev->angles.y > 315 && pev->angles.y <= 360 ) )
 		vecSrc = pev->origin + Vector( 4, -8, 16 );
-	else if ( pev->angles.y <= 135 && pev->angles.y > 45 )
+	else if( pev->angles.y <= 135 && pev->angles.y > 45 )
 		vecSrc = pev->origin + Vector( 8, -4, 16 );
-	else if ( pev->angles.y <= 225 && pev->angles.y > 135 )
+	else if( pev->angles.y <= 225 && pev->angles.y > 135 )
 		vecSrc = pev->origin + Vector( -4, 8, 16 );
-	else if ( pev->angles.y <= 315 && pev->angles.y > 225 )
+	else if( pev->angles.y <= 315 && pev->angles.y > 225 )
 		vecSrc = pev->origin + Vector( -8, 4, 16 );
 
 	flYaw = VecToYaw( m_hPlayer->pev->origin - vecSrc ) - pev->angles.y;
 
-	if ( flYaw > 180 )
+	if( flYaw > 180 )
 		flYaw -= 360;
-	if ( flYaw < -180 )
+	if( flYaw < -180 )
 		flYaw += 360;
 
 	m_flIdealEyeYaw = flYaw;
@@ -407,7 +407,7 @@ void CRechargeNew::SetIdealYaws( void )
 
 void CRechargeNew::SetLights( BOOL fOn )
 {
-	if ( fOn == m_fLightsOn )
+	if( fOn == m_fLightsOn )
 		return;
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
@@ -468,14 +468,14 @@ void CRechargeNew::InitThink( void )
 
 void CRechargeNew::IdleThink( void )
 {
-	if ( m_fRestored )
+	if( m_fRestored )
 	{
-		if ( m_pBeam )
+		if( m_pBeam )
 		{
 			m_pBeam->SetEndAttachment( 3 );
 			m_pBeam->SetStartAttachment( 4 );
 		}
-		if ( m_fLightsOn )
+		if( m_fLightsOn )
 			m_fLightsOn = FALSE;
 		m_fRestored = FALSE;
 	}
@@ -483,22 +483,22 @@ void CRechargeNew::IdleThink( void )
 	DispatchAnimEvents( 0.1f );
 	StudioFrameAdvance( 0 );
 
-	if ( m_fSequenceFinished )
+	if( m_fSequenceFinished )
 	{
-		if ( m_fPlayerIsNear && m_iIdleState == 2 && m_iOn )
+		if( m_fPlayerIsNear && m_iIdleState == 2 && m_iOn )
 		{
 			pev->sequence = LookupSequence( "charge_idle" );
 			pev->frame = 0;
 			ResetSequenceInfo();
 		}
-		else if ( m_fPlayerIsNear && m_iIdleState != 2 && !m_iOn )
+		else if( m_fPlayerIsNear && m_iIdleState != 2 && !m_iOn )
 		{
 			pev->sequence = LookupSequence( "prep_charge" );
 			pev->frame = 0;
 			ResetSequenceInfo();
 			m_iIdleState = 2;
 		}
-		else if ( !m_fPlayerIsNear && m_iIdleState != 1 && !m_iOn )
+		else if( !m_fPlayerIsNear && m_iIdleState != 1 && !m_iOn )
 		{
 			pev->sequence = LookupSequence( "rest" );
 			pev->frame = 0;
@@ -507,15 +507,15 @@ void CRechargeNew::IdleThink( void )
 		}
 	}
 
-	if ( m_flNextReactivate > 0 && m_flNextReactivate < gpGlobals->time )
+	if( m_flNextReactivate > 0 && m_flNextReactivate < gpGlobals->time )
 		Recharge();
 
-	if ( m_flOffTime > 0 && m_flOffTime < gpGlobals->time )
+	if( m_flOffTime > 0 && m_flOffTime < gpGlobals->time )
 		Off();
 
-	if ( m_iJuice > 0 && FindPlayer() )
+	if( m_iJuice > 0 && FindPlayer() )
 	{
-		if ( !m_fPlayerIsNear )
+		if( !m_fPlayerIsNear )
 		{
 			pev->sequence = LookupSequence( "deploy" );
 			pev->frame = 0;
@@ -523,15 +523,15 @@ void CRechargeNew::IdleThink( void )
 			m_fPlayerIsNear = TRUE;
 			EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/suitchargeok1.wav", 0.85f, ATTN_NORM );
 			m_flSoundTime = gpGlobals->time + 0.56f;
-			if ( m_pBeam )
+			if( m_pBeam )
 				m_pBeam->SetBrightness( 96 );
 		}
 
 		SetIdealYaws();
 
-		if ( m_flIdealArmYaw != m_flCurrentArmYaw )
+		if( m_flIdealArmYaw != m_flCurrentArmYaw )
 		{
-			if ( m_flIdealArmYaw < m_flCurrentArmYaw )
+			if( m_flIdealArmYaw < m_flCurrentArmYaw )
 				m_flCurrentArmYaw = m_flCurrentArmYaw - min( m_flCurrentArmYaw - m_flIdealArmYaw, 5 );
 			else
 				m_flCurrentArmYaw = m_flCurrentArmYaw + min( m_flIdealArmYaw - m_flCurrentArmYaw, 5 );
@@ -539,9 +539,9 @@ void CRechargeNew::IdleThink( void )
 			SetBoneController( 3, m_flCurrentArmYaw );
 		}
 
-		if ( m_flIdealEyeYaw != m_flCurrentEyeYaw )
+		if( m_flIdealEyeYaw != m_flCurrentEyeYaw )
 		{
-			if ( m_flIdealEyeYaw < m_flCurrentEyeYaw )
+			if( m_flIdealEyeYaw < m_flCurrentEyeYaw )
 				m_flCurrentEyeYaw = m_flCurrentEyeYaw - min( m_flCurrentEyeYaw - m_flIdealEyeYaw, 5 );
 			else
 				m_flCurrentEyeYaw = m_flCurrentEyeYaw + min( m_flIdealEyeYaw - m_flCurrentEyeYaw, 5 );
@@ -549,7 +549,7 @@ void CRechargeNew::IdleThink( void )
 			SetBoneController( 0, m_flCurrentEyeYaw );
 		}
 	}
-	else if ( m_fPlayerIsNear )
+	else if( m_fPlayerIsNear )
 	{
 		m_flIdealArmYaw = 0;
 		float flYaw = m_flIdealArmYaw;
@@ -558,13 +558,13 @@ void CRechargeNew::IdleThink( void )
 		pev->frame = flYaw;
 		ResetSequenceInfo();
 		m_fPlayerIsNear = FALSE;
-		if ( m_pBeam )
+		if( m_pBeam )
 			m_pBeam->pev->renderamt = flYaw;
 	}
 
-	if ( m_iOn )
+	if( m_iOn )
 	{
-		if ( m_flCylinderRotation >= 360 )
+		if( m_flCylinderRotation >= 360 )
 			m_flCylinderRotation = 0;
 		else
 			m_flCylinderRotation += 10;

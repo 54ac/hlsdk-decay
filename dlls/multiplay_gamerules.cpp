@@ -393,29 +393,29 @@ void CHalfLifeMultiplay::InitHUD( CBasePlayer *pl )
 		WRITE_BYTE( ENTINDEX(pl->edict()) );
 		WRITE_SHORT( (int)pl->pev->frags );
 		WRITE_SHORT( pl->m_iDeaths );
-		WRITE_SHORT( pl->m_iDamageTaken );
-		WRITE_SHORT( pl->m_iShotsFired );
-		WRITE_SHORT( pl->m_iShotsHit );
-	MESSAGE_END();
+	    WRITE_SHORT( pl->m_iDamageTaken );
+	    WRITE_SHORT( pl->m_iShotsFired );
+	    WRITE_SHORT( pl->m_iShotsHit );
+	    MESSAGE_END();
 
-	SendMOTDToClient( pl->edict() );
+	    SendMOTDToClient( pl->edict() );
 
-	// loop through all active players and send their score info to the new client
-	for( int i = 1; i <= gpGlobals->maxClients; i++ )
-	{
-		// FIXME:  Probably don't need to cast this just to read m_iDeaths
-		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
+	    // loop through all active players and send their score info to the new client
+	    for( int i = 1; i <= gpGlobals->maxClients; i++ )
+	    {
+		    // FIXME:  Probably don't need to cast this just to read m_iDeaths
+		    CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 
-		if( plr )
-		{
-			MESSAGE_BEGIN( MSG_ONE, gmsgScoreInfo, NULL, pl->edict() );
+		    if( plr )
+		    {
+			    MESSAGE_BEGIN( MSG_ONE, gmsgScoreInfo, NULL, pl->edict() );
 				WRITE_BYTE( i );	// client number
 				WRITE_SHORT( (int)plr->pev->frags );
 				WRITE_SHORT( plr->m_iDeaths );
-				WRITE_SHORT( plr->m_iDamageTaken );
-				WRITE_SHORT( plr->m_iShotsFired );
-				WRITE_SHORT( plr->m_iShotsHit );
-			MESSAGE_END();
+			    WRITE_SHORT( plr->m_iDamageTaken );
+			    WRITE_SHORT( plr->m_iShotsFired );
+			    WRITE_SHORT( plr->m_iShotsHit );
+			    MESSAGE_END();
 		}
 	}
 
@@ -615,28 +615,28 @@ void CHalfLifeMultiplay::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller,
 		WRITE_BYTE( ENTINDEX(pVictim->edict()) );
 		WRITE_SHORT( (int)pVictim->pev->frags );
 		WRITE_SHORT( pVictim->m_iDeaths );
-		WRITE_SHORT( pVictim->m_iDamageTaken );
-		WRITE_SHORT( pVictim->m_iShotsFired );
-		WRITE_SHORT( pVictim->m_iShotsHit );
-	MESSAGE_END();
+	    WRITE_SHORT( pVictim->m_iDamageTaken );
+	    WRITE_SHORT( pVictim->m_iShotsFired );
+	    WRITE_SHORT( pVictim->m_iShotsHit );
+	    MESSAGE_END();
 
-	// killers score, if it's a player
-	CBaseEntity *ep = CBaseEntity::Instance( pKiller );
-	if( ep && ep->Classify() == CLASS_PLAYER )
-	{
-		CBasePlayer *PK = (CBasePlayer*)ep;
+	    // killers score, if it's a player
+	    CBaseEntity *ep = CBaseEntity::Instance( pKiller );
+	    if( ep && ep->Classify() == CLASS_PLAYER )
+	    {
+		    CBasePlayer *PK = (CBasePlayer *)ep;
 
-		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		    MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 			WRITE_BYTE( ENTINDEX( PK->edict() ) );
 			WRITE_SHORT( (int)PK->pev->frags );
 			WRITE_SHORT( PK->m_iDeaths );
-			WRITE_SHORT( PK->m_iDamageTaken );
-			WRITE_SHORT( PK->m_iShotsFired );
-			WRITE_SHORT( PK->m_iShotsHit );
-		MESSAGE_END();
+		    WRITE_SHORT( PK->m_iDamageTaken );
+		    WRITE_SHORT( PK->m_iShotsFired );
+		    WRITE_SHORT( PK->m_iShotsHit );
+		    MESSAGE_END();
 
-		// let the killer paint another decal as soon as he'd like.
-		PK->m_flNextDecalTime = gpGlobals->time;
+		    // let the killer paint another decal as soon as he'd like.
+		    PK->m_flNextDecalTime = gpGlobals->time;
 	}
 }
 

@@ -1033,7 +1033,7 @@ void CLaser::StrikeThink( void )
 
 	TraceResult tr;
 
-	if ( !g_pGameRules->IsMultiplayer() )
+	if( !g_pGameRules->IsMultiplayer() )
 	{
 		UTIL_TraceLine( pev->origin, m_firePosition, dont_ignore_monsters, NULL, &tr );
 		FireAtPoint( tr );
@@ -2101,7 +2101,7 @@ void CEnvExtremeFunnel::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 {
 	m_flStartTime = gpGlobals->time;
 
-	switch ( m_iState )
+	switch( m_iState )
 	{
 	case 1:
 		SetThink( &CEnvExtremeFunnel::StartThink );
@@ -2122,7 +2122,7 @@ void CEnvExtremeFunnel::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 
 void CEnvExtremeFunnel::SendFunnelMsg( void )
 {
-	if ( !gmsgExtremeFunnel )
+	if( !gmsgExtremeFunnel )
 		return;
 
 	MESSAGE_BEGIN( MSG_BROADCAST, gmsgExtremeFunnel ); // send user msg as we can't mutate svc_tempentity
@@ -2134,7 +2134,7 @@ void CEnvExtremeFunnel::SendFunnelMsg( void )
 	WRITE_COORD( pev->angles.z );
 	WRITE_SHORT( m_iSprite );
 
-	if ( pev->spawnflags & SF_FUNNEL_REVERSE ) // funnel flows in reverse?
+	if( pev->spawnflags & SF_FUNNEL_REVERSE ) // funnel flows in reverse?
 	{
 		WRITE_SHORT( 1 );
 	}
@@ -2162,13 +2162,13 @@ void CEnvExtremeFunnel::LoopThink( void )
 	SendFunnelMsg();
 
 	m_iCount += 2;
-	if ( m_iCount > 46 )
+	if( m_iCount > 46 )
 		m_iCount = 45;
 
 	m_flDelay -= 0.05f;
-	if ( m_flDelay > 1.2f )
+	if( m_flDelay > 1.2f )
 		m_flDelay = 1.2f;
-	if ( m_flDelay < 0.2f )
+	if( m_flDelay < 0.2f )
 		m_flDelay = 0.2f;
 
 	pev->nextthink = gpGlobals->time += m_flDelay;
@@ -2183,7 +2183,7 @@ void CEnvExtremeFunnel::EndThink( void )
 
 	pev->nextthink = gpGlobals->time += m_flDelay;
 
-	if ( gpGlobals->time - m_flStartTime >= 1.5f )
+	if( gpGlobals->time - m_flStartTime >= 1.5f )
 		UTIL_Remove( this );
 }
 

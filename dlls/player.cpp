@@ -1764,10 +1764,10 @@ void CBasePlayer::AddPoints( int score, BOOL bAllowNegativeScore )
 		WRITE_BYTE( ENTINDEX( edict() ) );
 		WRITE_SHORT( (int)pev->frags );
 		WRITE_SHORT( m_iDeaths );
-		WRITE_SHORT( m_iDamageTaken );
-		WRITE_SHORT( m_iShotsFired );
-		WRITE_SHORT( m_iShotsHit );
-	MESSAGE_END();
+	    WRITE_SHORT( m_iDamageTaken );
+	    WRITE_SHORT( m_iShotsFired );
+	    WRITE_SHORT( m_iShotsHit );
+	    MESSAGE_END();
 }
 
 void CBasePlayer::AddPointsToTeam( int score, BOOL bAllowNegativeScore )
@@ -2033,9 +2033,9 @@ void CBasePlayer::PreThink( void )
 	else if( m_iTrain & TRAIN_ACTIVE )
 		m_iTrain = TRAIN_NEW; // turn off train
 
-	if ( !g_fPlayersFrozen )  // Decay
+	if( !g_fPlayersFrozen )   // Decay
 	{
-		if ( pev->button & IN_JUMP )
+		if( pev->button & IN_JUMP )
 		{
 			// If on a ladder, jump off the ladder
 			// else Jump
@@ -2043,7 +2043,7 @@ void CBasePlayer::PreThink( void )
 		}
 
 		// If trying to duck, already ducked, or in the process of ducking
-		if ( ( pev->button & IN_DUCK ) || FBitSet( pev->flags, FL_DUCKING ) || ( m_afPhysicsFlags & PFLAG_DUCKING ) )
+		if( ( pev->button & IN_DUCK ) || FBitSet( pev->flags, FL_DUCKING ) || ( m_afPhysicsFlags & PFLAG_DUCKING ) )
 			Duck();
 	}
 
@@ -2409,20 +2409,20 @@ void CBasePlayer::SetSuitUpdate( const char *name, int fgroup, int iNoRepeatTime
 
 	/* Decay */
 
-	if ( m_iHideHUD & HIDEHUD_ALIEN )
+	if( m_iHideHUD & HIDEHUD_ALIEN )
 		return;
 
-	if ( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatchRules() )
 	{
 		// due to static channel design, etc. We don't play HEV sounds in multiplayer right now.
 		return;
 	}
 
-	if ( !g_pGameRules->AllowSuitUpdates() )
+	if( !g_pGameRules->AllowSuitUpdates() )
 		return;
 
 	// Ignore suit updates if no suit
-	if ( !( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+	if( !( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
 		return;
 
 	// if name == NULL, then clear out the queue
@@ -3039,7 +3039,7 @@ void CBasePlayer::Spawn( void )
 	g_pGameRules->PlayerSpawn( this );
 
 	/* Decay */
-	if ( g_fPlayersFrozen )
+	if( g_fPlayersFrozen )
 		EnableControl( FALSE );
 }
 

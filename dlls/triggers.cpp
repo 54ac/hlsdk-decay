@@ -810,15 +810,15 @@ void CBaseTrigger::ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 /* Decay */
 void CBaseTrigger::ToggleUseState( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if ( useType == USE_ON || useType == USE_SET )
+	if( useType == USE_ON || useType == USE_SET )
 	{
 		pev->solid = SOLID_TRIGGER;
 	}
-	else if ( useType == USE_OFF )
+	else if( useType == USE_OFF )
 	{
 		pev->solid = SOLID_NOT;
 	}
-	else if ( pev->solid == SOLID_NOT )
+	else if( pev->solid == SOLID_NOT )
 	{ // if the trigger is off, turn it on
 		pev->solid = SOLID_TRIGGER;
 

@@ -79,7 +79,7 @@ public:
 #define	WEAPON_SATCHEL			14
 #define	WEAPON_SNARK			15
 /* Decay */
-#define WEAPON_ISLAVE			16
+#define WEAPON_ISLAVE 16
 
 #define WEAPON_ALLWEAPONS		(~(1<<WEAPON_SUIT))
 

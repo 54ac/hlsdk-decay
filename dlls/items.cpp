@@ -220,9 +220,9 @@ class CItemBattery : public CItem
 			return FALSE;
 		}
 
-		if ( ( pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY ) &&
-		     ( pPlayer->pev->weapons & ( 1 << WEAPON_SUIT ) ) &&
-		     !( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) )
+		if( ( pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY ) &&
+		    ( pPlayer->pev->weapons & ( 1 << WEAPON_SUIT ) ) &&
+		    !( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) )
 		{
 			int pct;
 			char szcharge[64];

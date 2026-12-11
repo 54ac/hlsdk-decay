@@ -73,7 +73,7 @@ public:
 private:
 	inline BOOL ShouldClone( void )
 	{
-		if ( IsClone() )
+		if( IsClone() )
 			return FALSE;
 
 		return ( pev->spawnflags & SF_MULTIMAN_THREAD ) ? TRUE : FALSE;

@@ -1,5 +1,5 @@
 #pragma once
-#if !defined(AIEVENT_H)
+#if !defined( AIEVENT_H )
 #define AIEVENT_H
 
 #include "scripted.h"

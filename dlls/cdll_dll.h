@@ -32,7 +32,7 @@
 #define	HIDEHUD_ALL		( 1<<2 )
 #define HIDEHUD_HEALTH		( 1<<3 )
 /* Decay */
-#define HIDEHUD_ALIEN		( 1<<6 )
+#define HIDEHUD_ALIEN ( 1 << 6 )
 
 #define	MAX_AMMO_TYPES		32		// ???
 #define MAX_AMMO_SLOTS		32		// not really slots

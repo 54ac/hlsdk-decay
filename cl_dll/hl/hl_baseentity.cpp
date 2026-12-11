@@ -358,6 +358,9 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 void CSprite::AnimateUntilDead( void ) {}
 
 /* Decay */
-int CBasePlayer::ISoundMask( void ) { return 0; }
+int CBasePlayer::ISoundMask( void )
+{
+	return 0;
+}
 void CBasePlayer::PlaySentence( const char *pszSentence, float duration, float volume, float attenuation ) {}
 void CBaseMonster::CheckAIEvent( void ) {}

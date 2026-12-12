@@ -364,3 +364,12 @@ int CBasePlayer::ISoundMask( void )
 }
 void CBasePlayer::PlaySentence( const char *pszSentence, float duration, float volume, float attenuation ) {}
 void CBaseMonster::CheckAIEvent( void ) {}
+int CBasePlayer::ObjectCaps( void )
+{
+	return 0;
+}
+void CBasePlayer::Look( int iDistance ) {}
+CBaseEntity *CBasePlayer::BestVisibleEnemy( void )
+{
+	return NULL;
+}

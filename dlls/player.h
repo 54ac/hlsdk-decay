@@ -237,7 +237,7 @@ public:
 	static	TYPEDESCRIPTION m_playerSaveData[];
 
 	// Player is moved across the transition by other means
-	virtual int		ObjectCaps( void ) { return CBaseMonster :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+	virtual int ObjectCaps( void );
 	virtual void	Precache( void );
 	BOOL			IsOnLadder( void );
 	BOOL			FlashlightIsOn( void );
@@ -335,6 +335,17 @@ public:
 	/* Decay */
 
 	// player
+	int ISoundMask( void );
+	void PlaySentence( const char *pszSentence, float duration, float volume, float attenuation );
+	BOOL IsSlave( void );
+	BOOL SameTeam( CBaseEntity *pOther );
+	BOOL SameTeam( entvars_t *pevOther );
+	void Look( int iDistance );
+	CBaseEntity *BestVisibleEnemy( void );
+	BOOL GetEnemy( void );
+	void FindUseable( void );
+	void HighlightUseable( CBaseEntity *pObject );
+
 	int m_iTeamNum;
 	int m_iDamageTaken;
 	int m_iShotsFired;
@@ -342,8 +353,10 @@ public:
 	BOOL m_fInfiniteAmmo;
 	EHANDLE m_hTargetedEnemy;
 	EHANDLE m_hTargetSpot;
-	int ISoundMask( void );
-	void PlaySentence( const char *pszSentence, float duration, float volume, float attenuation );
+	float m_flNextLook;
+	EHANDLE m_hUseableHighlight;
+	EHANDLE m_hLastUseableItem;
+	float m_flNextUseableCheck;
 
 	// AI trail
 	Vector m_vecAITrail[6];
@@ -431,5 +444,27 @@ public:
 
 extern int gmsgHudText;
 extern BOOL gInitHUD;
+
+/* Decay */
+
+class CTargetSpot : public CBaseEntity
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	int ObjectCaps( void ) { return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | FCAP_DONT_SAVE; }
+	static CTargetSpot *Create( int iType );
+	void SetTarget( CBaseEntity *pTarget );
+	void EXPORT ShrinkThink( void );
+};
+
+class CUseableGraphic : public CBaseEntity
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	int ObjectCaps( void ) { return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | FCAP_DONT_SAVE; }
+	static CUseableGraphic *Create( CBaseEntity *pTarget, int iType );
+};
 
 #endif // PLAYER_H

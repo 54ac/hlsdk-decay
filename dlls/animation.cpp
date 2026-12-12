@@ -525,3 +525,18 @@ int GetBodygroup( void *pmodel, entvars_t *pev, int iGroup )
 
 	return iCurrent;
 }
+
+/* Decay */
+int GetMaxAttachment( void *pmodel )
+{
+	studiohdr_t *pstudiohdr;
+
+	pstudiohdr = (studiohdr_t *)pmodel;
+	if( !pstudiohdr )
+		return -1;
+
+	if( !pstudiohdr->numattachments )
+		return -1;
+
+	return pstudiohdr->numattachments - 1;
+}

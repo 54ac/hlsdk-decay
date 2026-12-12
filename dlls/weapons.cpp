@@ -417,6 +417,11 @@ void W_Precache( string_t *piszWeapons, string_t *piszAmmo, int iCount )
 	PRECACHE_SOUND( "weapons/bullet_hit2.wav" );	// hit by bullet
 
 	PRECACHE_SOUND( "items/weapondrop1.wav" );// weapon falls to the ground
+
+	/* Decay */
+	PRECACHE_MODEL( "sprites/bracket.spr" );
+	UTIL_PrecacheOther( "targeting_spot" );
+	UTIL_PrecacheOther( "useable_graphic" );
 }
 
 TYPEDESCRIPTION	CBasePlayerItem::m_SaveData[] =

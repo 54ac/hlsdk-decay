@@ -309,3 +309,13 @@ void CBaseAnimating::SetSequenceBox( void )
 		UTIL_SetSize( pev, rmin, rmax );
 	}
 }
+
+/* Decay */
+int CBaseAnimating::GetLastAttachmentIndex( void )
+{
+
+	if( STRING( pev->model ) && ( STRING( pev->model ) )[0] == '*' )
+		return 0;
+
+	return GetMaxAttachment( GET_MODEL_PTR( ENT( pev ) ) );
+}

@@ -70,8 +70,7 @@ extern BOOL g_fPlayersFrozen;
 #define	FLASH_CHARGE_TIME	 0.2f // 100 units/20 seconds  (seconds per unit)
 
 // Global Savedata for player
-TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
-{
+TYPEDESCRIPTION CBasePlayer::m_playerSaveData[] = {
 	DEFINE_FIELD( CBasePlayer, m_flFlashLightTime, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayer, m_iFlashBattery, FIELD_INTEGER ),
 
@@ -145,7 +144,13 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	//DEFINE_ARRAY( CBasePlayer, m_rgAmmoLast, FIELD_INTEGER, MAX_AMMO_SLOTS ), // Don't need to restore
 	//DEFINE_FIELD( CBasePlayer, m_fOnTarget, FIELD_BOOLEAN ), // Don't need to restore
 	//DEFINE_FIELD( CBasePlayer, m_nCustomSprayFrames, FIELD_INTEGER ), // Don't need to restore
-};	
+
+	/* Decay */
+
+	DEFINE_FIELD( CBasePlayer, m_hUseableHighlight, FIELD_EHANDLE ),
+	DEFINE_FIELD( CBasePlayer, m_hLastUseableItem, FIELD_EHANDLE ),
+	DEFINE_FIELD( CBasePlayer, m_flNextUseableCheck, FIELD_TIME ),
+};
 
 int giPrecacheGrunt = 0;
 int gmsgShake = 0;
@@ -990,7 +995,8 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 
 	speed = pev->velocity.Length2D();
 
-	if( pev->flags & FL_FROZEN )
+	// Decay: trigger_enddecay sets FL_FROZEN before SetAnimation
+	if( ( pev->flags & FL_FROZEN ) && playerAnim != PLAYER_DIE )
 	{
 		speed = 0;
 		playerAnim = PLAYER_IDLE;
@@ -1039,6 +1045,23 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 		else
 		{
 			m_IdealActivity = ACT_WALK;
+		}
+		break;
+
+	/* Decay */
+	case PLAYER_ATTACK2:
+		switch( m_Activity )
+		{
+		case ACT_HOVER:
+		case ACT_SWIM:
+		case ACT_HOP:
+		case ACT_LEAP:
+		case ACT_DIESIMPLE:
+			m_IdealActivity = m_Activity;
+			break;
+		default:
+			m_IdealActivity = ACT_RANGE_ATTACK2;
+			break;
 		}
 		break;
 	}
@@ -1091,6 +1114,33 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 		pev->sequence = animDesired;
 		ResetSequenceInfo();
 		break;
+
+	/* Decay */
+	case ACT_RANGE_ATTACK2:
+		if( FBitSet( pev->flags, FL_DUCKING ) )
+			strcpy( szAnim, "crouch_shoot_mp5" );
+		else
+			strcpy( szAnim, "ref_shoot_mp5" );
+		animDesired = LookupSequence( szAnim );
+		if( animDesired == -1 )
+			animDesired = 0;
+
+		if( pev->sequence != animDesired || !m_fSequenceLoops )
+		{
+			pev->frame = 0;
+		}
+
+		if( !m_fSequenceLoops )
+		{
+			pev->effects |= EF_NOINTERP;
+		}
+
+		m_Activity = m_IdealActivity;
+
+		pev->sequence = animDesired;
+		ResetSequenceInfo();
+		break;
+
 	case ACT_WALK:
 		if( m_Activity != ACT_RANGE_ATTACK1 || m_fSequenceFinished )
 		{
@@ -2055,11 +2105,31 @@ void CBasePlayer::PreThink( void )
 	// StudioFrameAdvance();//!!!HACKHACK!!! Can't be hit by traceline when not animating?
 
 	// Clear out ladder pointer
-	m_hEnemy = NULL;
+	// m_hEnemy = NULL; // Decay: do not remove AI partner's target
 
 	if( m_afPhysicsFlags & PFLAG_ONBARNACLE )
 	{
 		pev->velocity = g_vecZero;
+	}
+
+	/* Decay */
+
+	m_afConditions = 0;
+
+	if( pev->flags & FL_FAKECLIENT )
+	{
+		if( m_flNextLook < gpGlobals->time )
+		{
+			Look( (int)m_flDistLook );
+			m_flNextLook = gpGlobals->time + 0.5f;
+		}
+
+		GetEnemy();
+	}
+
+	if( !( pev->flags & FL_FAKECLIENT ) )
+	{
+		FindUseable();
 	}
 }
 /* Time based Damage works as follows: 
@@ -2981,7 +3051,7 @@ void CBasePlayer::Spawn( void )
 
 	m_flTimeStepSound = 0;
 	m_iStepLeft = 0;
-	m_flFieldOfView = 0.5f;// some monsters use this to determine whether or not the player is looking at them.
+	m_flFieldOfView = -0.7f; // Decay: allow AI partner to see flanking enemies
 
 	m_bloodColor = BLOOD_COLOR_RED;
 	m_flNextAttack = UTIL_WeaponTimeBase();
@@ -3034,13 +3104,18 @@ void CBasePlayer::Spawn( void )
 
 	m_flNextChatTime = gpGlobals->time;
 
-	SET_VIEW(edict(), edict());
-
-	g_pGameRules->PlayerSpawn( this );
-
 	/* Decay */
 	if( g_fPlayersFrozen )
 		EnableControl( FALSE );
+	m_flDistLook = 2048;
+	m_flNextLook = 0;
+	m_hUseableHighlight = NULL;
+	m_hLastUseableItem = NULL;
+	m_flNextUseableCheck = 0;
+
+	SET_VIEW(edict(), edict());
+
+	g_pGameRules->PlayerSpawn( this );
 }
 
 void CBasePlayer::Precache( void )
@@ -3333,6 +3408,243 @@ const char *CBasePlayer::TeamID( void )
 	return m_szTeamName;
 }
 
+/* Decay */
+
+int CBasePlayer::ObjectCaps( void )
+{
+	if( pev->flags & FL_FAKECLIENT )
+		return FCAP_IMPULSE_USE;
+
+	return CBaseMonster::ObjectCaps() & ~FCAP_ACROSS_TRANSITION;
+}
+
+void CBasePlayer::Look( int iDistance )
+{
+	int iSighted = 0;
+
+	// DON'T let visibility information from last frame sit around!
+	m_afConditions &= ~( bits_COND_SEE_HATE | bits_COND_SEE_DISLIKE | bits_COND_SEE_ENEMY | bits_COND_SEE_FEAR | bits_COND_SEE_NEMESIS | bits_COND_SEE_CLIENT );
+
+	m_pLink = NULL;
+
+	CBaseEntity *pSightEnt = NULL; // the current visible entity that we're dealing with
+
+	// See no evil if prisoner is set
+	if( !FBitSet( pev->spawnflags, SF_MONSTER_PRISONER ) )
+	{
+		CBaseEntity *pList[100];
+
+		Vector delta = Vector( iDistance, iDistance, iDistance );
+
+		// Find only monsters/clients in box, NOT limited to PVS
+		int count = UTIL_EntitiesInBox( pList, 100, pev->origin - delta, pev->origin + delta, FL_CLIENT | FL_MONSTER );
+		for( int i = 0; i < count; i++ )
+		{
+			pSightEnt = pList[i];
+			// !!!temporarily only considering other monsters and clients, don't see prisoners
+			if( pSightEnt != this &&
+			    !FBitSet( pSightEnt->pev->spawnflags, SF_MONSTER_PRISONER ) &&
+			    pSightEnt->pev->health > 0 )
+			{
+				if( pSightEnt->pev->effects == EF_NODRAW )
+					continue;
+
+				int iRelationship;
+				if( pSightEnt->MyMonsterPointer() )
+					iRelationship = ( (CBaseMonster *)pSightEnt )->IRelationship( this );
+				else
+					iRelationship = IRelationship( pSightEnt );
+
+				// the looker will want to consider this entity
+				// don't check anything else about an entity that can't be seen, or an entity that you don't care about.
+				if( iRelationship != R_NO && FInViewCone( pSightEnt ) && !FBitSet( pSightEnt->pev->flags, FL_NOTARGET ) && FVisible( pSightEnt ) && pSightEnt->pev->takedamage == DAMAGE_AIM )
+				{
+					if( pSightEnt->pev->flags & FL_CLIENT )
+					{
+						if( pev->spawnflags & SF_MONSTER_WAIT_TILL_SEEN )
+						{
+							CBaseMonster *pClient;
+
+							pClient = pSightEnt->MyMonsterPointer();
+							// don't link this client in the list if the monster is wait till seen and the player isn't facing the monster
+							if( pSightEnt && !pClient->FInViewCone( this ) )
+							{
+								// we're not in the player's view cone.
+								continue;
+							}
+							else
+							{
+								// player sees us, become normal now.
+								pev->spawnflags &= ~SF_MONSTER_WAIT_TILL_SEEN;
+							}
+						}
+
+						// if we see a client, remember that (mostly for scripted AI)
+						iSighted |= bits_COND_SEE_CLIENT;
+					}
+
+					if( m_bAIWeaponId == WEAPON_RPG && pSightEnt->pev->max_health <= 100 )
+						continue;
+
+					if( !FVisible( pSightEnt->pev->origin + pSightEnt->pev->view_ofs ) )
+						continue;
+
+					pSightEnt->m_pLink = m_pLink;
+					m_pLink = pSightEnt;
+
+					if( pSightEnt == m_hEnemy )
+					{
+						// we know this ent is visible, so if it also happens to be our enemy, store that now.
+						iSighted |= bits_COND_SEE_ENEMY;
+					}
+
+					// don't add the Enemy's relationship to the conditions. We only want to worry about conditions when
+					// we see monsters other than the Enemy.
+					switch( iRelationship )
+					{
+					case R_NM:
+						iSighted |= bits_COND_SEE_NEMESIS;
+						break;
+					case R_HT:
+						iSighted |= bits_COND_SEE_HATE;
+						break;
+					case R_DL:
+						iSighted |= bits_COND_SEE_DISLIKE;
+						break;
+					case R_FR:
+						iSighted |= bits_COND_SEE_FEAR;
+						break;
+					case R_AL:
+						break;
+					default:
+						ALERT( at_aiconsole, "%s can't assess %s\n", STRING( pev->classname ), STRING( pSightEnt->pev->classname ) );
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	m_afConditions |= iSighted;
+}
+
+CBaseEntity *CBasePlayer::BestVisibleEnemy( void )
+{
+	CBaseEntity *pReturn;
+	CBaseEntity *pNextEnt;
+	float iNearest;
+	float iDist;
+	int iBestRelationship;
+
+	iNearest = 8192; // so first visible entity will become the closest.
+	pNextEnt = m_pLink;
+	pReturn = NULL;
+	iBestRelationship = R_NO;
+
+	while( pNextEnt != NULL )
+	{
+		if( pNextEnt->IsAlive() )
+		{
+			CBaseMonster *pMonster = pNextEnt->MyMonsterPointer();
+			if( pMonster )
+			{
+				if( pMonster->IRelationship( this ) > iBestRelationship )
+				{
+					// this entity is disliked MORE than the entity that we
+					// currently think is the best visible enemy. No need to do
+					// a distance check, just get mad at this one for now.
+					iBestRelationship = pMonster->IRelationship( this );
+					iNearest = ( pNextEnt->pev->origin - pev->origin ).Length();
+					pReturn = pNextEnt;
+				}
+				else if( pMonster->IRelationship( this ) == iBestRelationship )
+				{
+					// this entity is disliked just as much as the entity that
+					// we currently think is the best visible enemy, so we only
+					// get mad at it if it is closer.
+					iDist = ( pNextEnt->pev->origin - pev->origin ).Length();
+
+					if( iDist <= iNearest )
+					{
+						iNearest = iDist;
+						iBestRelationship = pMonster->IRelationship( this );
+						pReturn = pNextEnt;
+					}
+				}
+			}
+		}
+
+		pNextEnt = pNextEnt->m_pLink;
+	}
+
+	return pReturn;
+}
+
+BOOL CBasePlayer::GetEnemy( void )
+{
+	CBaseEntity *pNewEnemy;
+
+	if( m_afConditions & ( bits_COND_SEE_HATE | bits_COND_SEE_DISLIKE | bits_COND_SEE_NEMESIS ) )
+	{
+		pNewEnemy = BestVisibleEnemy();
+
+		if( pNewEnemy != m_hEnemy && pNewEnemy != NULL )
+		{
+			m_afConditions |= bits_COND_NEW_ENEMY;
+			m_hEnemy = pNewEnemy;
+		}
+	}
+
+	// remember old enemies
+	if( m_hEnemy == NULL && PopEnemy() )
+	{
+		if( m_pSchedule )
+		{
+			if( m_pSchedule->iInterruptMask & bits_COND_NEW_ENEMY )
+			{
+				m_afConditions |= bits_COND_NEW_ENEMY;
+			}
+		}
+	}
+
+	if( (CBaseEntity *)m_hEnemy && ( (CBaseEntity *)m_hEnemy )->pev->deadflag != DEAD_NO )
+		m_hEnemy = NULL;
+
+	return m_hEnemy != NULL;
+}
+
+BOOL CBasePlayer::SameTeam( CBaseEntity *pOther )
+{
+	if( !pOther || !pOther->IsPlayer() )
+		return FALSE;
+
+	return ( (CBasePlayer *)pOther )->m_iTeamNum == m_iTeamNum;
+}
+
+BOOL CBasePlayer::SameTeam( entvars_t *pevOther )
+{
+	if( !pevOther )
+		return FALSE;
+
+	CBaseEntity *pOther = CBaseEntity::Instance( pevOther );
+	if( !pOther || !pOther->IsPlayer() )
+		return FALSE;
+
+	return ( (CBasePlayer *)pOther )->m_iTeamNum == m_iTeamNum;
+}
+
+BOOL CBasePlayer::IsSlave( void )
+{
+	if( m_pActiveItem )
+	{
+		ItemInfo II;
+		m_pActiveItem->GetItemInfo( &II );
+		if( II.iId == WEAPON_ISLAVE )
+			return TRUE;
+	}
+	return FALSE;
+}
+
 //==============================================
 // !!!UNDONE:ultra temporary SprayCan entity to apply
 // decal frame at a time. For PreAlpha CD
@@ -3340,6 +3652,7 @@ const char *CBasePlayer::TeamID( void )
 class CSprayCan : public CBaseEntity
 {
 public:
+	using CBaseEntity::Spawn;
 	void Spawn( entvars_t *pevOwner );
 	void Think( void );
 
@@ -3398,6 +3711,7 @@ void CSprayCan::Think( void )
 class CBloodSplat : public CBaseEntity
 {
 public:
+	using CBaseEntity::Spawn;
 	void Spawn( entvars_t *pevOwner );
 	void Spray( void );
 };
@@ -4790,6 +5104,99 @@ BOOL CBasePlayer::SwitchWeapon( CBasePlayerItem *pWeapon )
 	return TRUE;
 }
 
+/* Decay */
+
+void CBasePlayer::FindUseable( void )
+{
+	if( gpGlobals->time < m_flNextUseableCheck )
+		return;
+
+	m_flNextUseableCheck = gpGlobals->time + 0.2f;
+
+	CBaseEntity *pObject = NULL;
+	CBaseEntity *pClosest = NULL;
+	Vector vecLOS;
+	float flMaxDot = VIEW_FIELD_NARROW;
+	float flDot;
+
+	UTIL_MakeVectors( pev->v_angle ); // so we know which way we are facing
+
+	while( ( pObject = UTIL_FindEntityInSphere( pObject, pev->origin, PLAYER_SEARCH_RADIUS ) ) != NULL )
+	{
+		if( pObject->ObjectCaps() & ( FCAP_IMPULSE_USE | FCAP_CONTINUOUS_USE | FCAP_ONOFF_USE ) )
+		{
+			if( pObject->IsPlayer() )
+				continue;
+			if( pObject->MyMonsterPointer() )
+				continue;
+			if( !strcmp( STRING( pObject->pev->classname ), "func_pushable" ) )
+				continue;
+			if( pObject->pev->spawnflags & 0x200 )
+				continue;
+
+			Vector vecOrigin = pObject->pev->origin;
+			BOOL fBModel = FALSE;
+
+			if( pObject->IsBSPModel() )
+				fBModel = TRUE;
+			else
+			{
+				const char *pszModel = STRING( pObject->pev->model );
+				if( pszModel && *pszModel == '*' )
+					fBModel = TRUE;
+			}
+
+			if( fBModel == TRUE )
+				vecOrigin = VecBModelOrigin( pObject->pev );
+
+			vecLOS = ( vecOrigin - ( pev->origin + pev->view_ofs ) );
+
+			vecLOS = UTIL_ClampVectorToBox( vecLOS, pObject->pev->size * 0.5f );
+
+			flDot = DotProduct( vecLOS, gpGlobals->v_forward );
+			if( flDot > flMaxDot )
+			{
+				pClosest = pObject;
+				flMaxDot = flDot;
+			}
+		}
+	}
+
+	if( pClosest )
+	{
+		HighlightUseable( pClosest );
+	}
+	else if( m_hUseableHighlight.Get() )
+	{
+		UTIL_Remove( m_hUseableHighlight );
+		m_hUseableHighlight = NULL;
+		m_hLastUseableItem = NULL;
+	}
+}
+
+void CBasePlayer::HighlightUseable( CBaseEntity *pObject )
+{
+	if( !pObject || (CBaseEntity *)m_hLastUseableItem == pObject )
+		return;
+
+	if( m_hUseableHighlight.Get() )
+	{
+		UTIL_Remove( m_hUseableHighlight );
+		m_hUseableHighlight = NULL;
+		m_hLastUseableItem = NULL;
+	}
+
+	if( IsSlave() )
+		m_hUseableHighlight = CUseableGraphic::Create( pObject, 3 );
+	else
+		m_hUseableHighlight = CUseableGraphic::Create( pObject, m_iTeamNum );
+
+	if( m_hUseableHighlight.Get() )
+		m_hUseableHighlight->pev->owner = edict();
+
+	m_hLastUseableItem = pObject;
+}
+
 //=========================================================
 // Dead HEV suit prop
 //=========================================================
@@ -4863,10 +5270,35 @@ class CStripWeapons : public CPointEntity
 public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
-private:
+	/* Decay */
+	void KeyValue( KeyValueData *pkvd );
+
+	virtual int Save( CSave &save );
+	virtual int Restore( CRestore &restore );
+	static TYPEDESCRIPTION m_SaveData[];
+	BOOL m_fStripSuit;
 };
 
 LINK_ENTITY_TO_CLASS( player_weaponstrip, CStripWeapons )
+
+/* Decay */
+
+TYPEDESCRIPTION CStripWeapons::m_SaveData[] = {
+	DEFINE_FIELD( CStripWeapons, m_fStripSuit, FIELD_BOOLEAN ),
+};
+
+IMPLEMENT_SAVERESTORE( CStripWeapons, CPointEntity );
+
+void CStripWeapons::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "stripsuit" ) )
+	{
+		m_fStripSuit = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		CPointEntity::KeyValue( pkvd );
+}
 
 void CStripWeapons::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
@@ -4881,7 +5313,10 @@ void CStripWeapons::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		pPlayer = (CBasePlayer *)CBaseEntity::Instance( g_engfuncs.pfnPEntityOfEntIndex( 1 ) );
 	}
 
-	if( pPlayer )
+	/* Decay */
+	if( pPlayer && ( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) && m_fStripSuit )
+		pPlayer->RemoveAllItems( TRUE );
+	else if( pPlayer && !( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) )
 		pPlayer->RemoveAllItems( FALSE );
 }
 
@@ -5010,3 +5445,213 @@ void CInfoIntermission::Think( void )
 }
 
 LINK_ENTITY_TO_CLASS( info_intermission, CInfoIntermission )
+
+/* Decay */
+
+LINK_ENTITY_TO_CLASS( targeting_spot, CTargetSpot );
+
+CTargetSpot *CTargetSpot::Create( int iType )
+{
+	CTargetSpot *pSpot = GetClassPtr( (CTargetSpot *)NULL );
+
+	pSpot->Spawn();
+	pSpot->pev->classname = MAKE_STRING( "targeting_spot" );
+	pSpot->pev->movetype = MOVETYPE_NONE;
+	pSpot->pev->solid = SOLID_NOT;
+	pSpot->pev->rendermode = kRenderTransAdd;
+
+	if( iType == 3 )
+	{
+		pSpot->pev->rendercolor.x = 0;
+		pSpot->pev->rendercolor.y = 160;
+		pSpot->pev->rendercolor.z = 0;
+	}
+	else if( !g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatch() )
+	{
+		pSpot->pev->rendercolor.x = 255;
+		pSpot->pev->rendercolor.y = 160;
+		pSpot->pev->rendercolor.z = 0;
+	}
+	else if( iType == 1 )
+	{
+		pSpot->pev->rendercolor.x = 160;
+		pSpot->pev->rendercolor.y = 160;
+		pSpot->pev->rendercolor.z = 192;
+	}
+	else
+	{
+		pSpot->pev->rendercolor.x = 255;
+		pSpot->pev->rendercolor.y = 128;
+		pSpot->pev->rendercolor.z = 64;
+	}
+
+	pSpot->pev->renderamt = 255;
+	SET_MODEL( ENT( pSpot->pev ), "sprites/bracket.spr" );
+	UTIL_SetOrigin( pSpot->pev, pSpot->pev->origin );
+
+	return pSpot;
+}
+
+void CTargetSpot::Spawn( void )
+{
+	Precache();
+	pev->movetype = MOVETYPE_NONE;
+	pev->solid = SOLID_NOT;
+	pev->rendermode = kRenderTransAdd;
+	pev->rendercolor.x = 255;
+	pev->rendercolor.y = 255;
+	pev->rendercolor.z = 255;
+	pev->renderamt = 255;
+	SET_MODEL( ENT( pev ), "sprites/bracket.spr" );
+	UTIL_SetOrigin( pev, pev->origin );
+}
+
+void CTargetSpot::SetTarget( CBaseEntity *pTarget )
+{
+	if( !pTarget )
+		return;
+
+	UTIL_SetOrigin( pev, pTarget->pev->origin );
+	pev->skin = ENTINDEX( pTarget->edict() );
+
+	if( pTarget->MyMonsterPointer() )
+		pev->body = ( (CBaseAnimating *)pTarget )->GetLastAttachmentIndex() + 1;
+	else
+		pev->body = 0;
+
+	pev->aiment = pTarget->edict();
+	pev->movetype = MOVETYPE_FOLLOW;
+	pev->scale = 3.0f;
+	SetThink( &CTargetSpot::ShrinkThink );
+	pev->nextthink = gpGlobals->time + 0.1f;
+}
+
+void CTargetSpot::ShrinkThink( void )
+{
+	if( pev->scale > 1.0f )
+	{
+		pev->scale -= 0.5f;
+		pev->nextthink = gpGlobals->time + 0.1f;
+
+		if( pev->scale == 1.0f && pev->rendercolor.z == 64.0f )
+			pev->scale = 0.9f;
+	}
+	else
+	{
+		SetThink( NULL );
+	}
+}
+
+void CTargetSpot::Precache( void )
+{
+	PRECACHE_MODEL( "sprites/bracket.spr" );
+}
+
+LINK_ENTITY_TO_CLASS( useable_graphic, CUseableGraphic );
+
+void CUseableGraphic::Spawn( void )
+{
+	Precache();
+	pev->movetype = MOVETYPE_NONE;
+	pev->solid = SOLID_NOT;
+	pev->rendermode = kRenderGlow;
+	pev->rendercolor.x = 255;
+	pev->rendercolor.y = 255;
+	pev->rendercolor.z = 255;
+	pev->renderamt = 255;
+	pev->effects = 0;
+	SET_MODEL( ENT( pev ), "sprites/bracket_02.spr" );
+	UTIL_SetOrigin( pev, pev->origin );
+}
+
+void CUseableGraphic::Precache( void )
+{
+	PRECACHE_MODEL( "sprites/bracket_02.spr" );
+}
+
+CUseableGraphic *CUseableGraphic::Create( CBaseEntity *pTarget, int iType )
+{
+	CUseableGraphic *pGraphic;
+
+	if( !pTarget )
+		return NULL;
+
+	pGraphic = GetClassPtr( (CUseableGraphic *)NULL );
+	if( !pGraphic )
+		return NULL;
+
+	pGraphic->Spawn();
+	pGraphic->pev->classname = MAKE_STRING( "useable_graphic" );
+
+	Vector vecOrigin = pTarget->pev->origin;
+	BOOL fBModel = FALSE;
+
+	if( pTarget->IsBSPModel() )
+		fBModel = TRUE;
+	else if( STRING( pTarget->pev->model ) )
+		fBModel = ( STRING( pTarget->pev->model ) )[0] == '*';
+
+	if( fBModel == TRUE )
+		vecOrigin = VecBModelOrigin( pTarget->pev );
+
+	float flZ = fabsf( ( pTarget->pev->absmax.z - pTarget->pev->absmin.z ) * 0.5f );
+	float flX = fabsf( ( pTarget->pev->absmax.x - pTarget->pev->absmin.x ) * 0.5f );
+	float flY = fabsf( ( pTarget->pev->absmax.y - pTarget->pev->absmin.y ) * 0.5f );
+
+	pGraphic->pev->scale = flZ;
+	if( pGraphic->pev->scale < flX )
+		pGraphic->pev->scale = flX;
+	if( pGraphic->pev->scale < flY )
+		pGraphic->pev->scale = flY;
+	if( pGraphic->pev->scale > 32.0f )
+		pGraphic->pev->scale = 32.0f;
+
+	if( !strcmp( "item_eyescanner", STRING( pTarget->pev->classname ) ) )
+	{
+		UTIL_MakeVectors( pTarget->pev->angles );
+		vecOrigin = vecOrigin + gpGlobals->v_right * -2.3f;
+		vecOrigin.z += 45.0f;
+		pGraphic->pev->scale *= 0.5f;
+	}
+	else if( !strcmp( "item_healthcharger", STRING( pTarget->pev->classname ) ) || !strcmp( "item_recharge", STRING( pTarget->pev->classname ) ) )
+	{
+		vecOrigin.z += 15.0f;
+	}
+	else if( !strcmp( "func_tankcontrols", STRING( pTarget->pev->classname ) ) )
+	{
+		pGraphic->pev->scale *= 0.25f;
+	}
+
+	// Decay: PC fix for PS2 scaling of targeting bracket
+	pGraphic->pev->scale /= 16.0f;
+
+	pGraphic->pev->origin = vecOrigin;
+	UTIL_SetOrigin( pGraphic->pev, vecOrigin );
+
+	if( iType == 3 )
+	{
+		pGraphic->pev->rendercolor.x = 0;
+		pGraphic->pev->rendercolor.y = 160;
+		pGraphic->pev->rendercolor.z = 0;
+	}
+	else if( !g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatch() )
+	{
+		pGraphic->pev->rendercolor.x = 255;
+		pGraphic->pev->rendercolor.y = 160;
+		pGraphic->pev->rendercolor.z = 0;
+	}
+	else if( iType == 1 )
+	{
+		pGraphic->pev->rendercolor.x = 160;
+		pGraphic->pev->rendercolor.y = 160;
+		pGraphic->pev->rendercolor.z = 192;
+	}
+	else
+	{
+		pGraphic->pev->rendercolor.x = 255;
+		pGraphic->pev->rendercolor.y = 128;
+		pGraphic->pev->rendercolor.z = 64;
+	}
+
+	return pGraphic;
+}

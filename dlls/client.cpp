@@ -1151,6 +1151,10 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 		return 0;
 	}
 
+	// Decay: Only send highlight bracket to specific player
+	if( FClassnameIs( ent, "useable_graphic" ) && ent->v.owner != host )
+		return 0;
+
 	// Ignore if not the host and not touching a PVS/PAS leaf
 	// If pSet is NULL, then the test will always succeed and the entity will be added to the update
 	if( ent != host )

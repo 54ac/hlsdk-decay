@@ -1,6 +1,6 @@
 #pragma once
-#if !defined( DECAY_TRIGGERS_H )
-#define DECAY_TRIGGERS_H
+#if !defined( TRIGGERS_H )
+#define TRIGGERS_H
 
 #define SF_TRIGGER_HURT_TARGETONCE      1  // Only fire hurt target once
 #define SF_TRIGGER_HURT_START_OFF       2  // spawnflag that makes trigger_push spawn turned OFF
@@ -21,6 +21,7 @@ public:
 	void EXPORT CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void EXPORT ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void EXPORT ToggleUseState( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	void Relink( void );
 	void InitTrigger( void );
 
 	virtual int ObjectCaps( void ) { return CBaseToggle::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
@@ -85,4 +86,7 @@ protected:
 	virtual CMultiManager *Clone( void );
 };
 
-#endif // DECAY_TRIGGERS_H
+void FlushTriggerRelinks( void );
+void ClearTriggerRelinks( void );
+
+#endif // TRIGGERS_H

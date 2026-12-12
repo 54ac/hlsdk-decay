@@ -804,7 +804,7 @@ void CBaseTrigger::ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 		// turn the trigger off
 		pev->solid = SOLID_NOT;
 	}
-	UTIL_SetOrigin( pev, pev->origin );
+	Relink(); // Decay
 }
 
 /* Decay */
@@ -829,7 +829,7 @@ void CBaseTrigger::ToggleUseState( CBaseEntity *pActivator, CBaseEntity *pCaller
 	{ // turn the trigger off
 		pev->solid = SOLID_NOT;
 	}
-	UTIL_SetOrigin( pev, pev->origin );
+	Relink(); // Decay
 }
 
 // When touched, a hurt trigger does DMG points of damage each half-second
@@ -968,6 +968,63 @@ void CBaseTrigger::HurtTouch( CBaseEntity *pOther )
 		if( pev->spawnflags & SF_TRIGGER_HURT_TARGETONCE )
 			pev->target = 0;
 	}
+}
+
+/* Decay */
+
+#define MAX_PENDING_RELINKS 64
+
+static EHANDLE g_rgPendingRelinks[MAX_PENDING_RELINKS];
+static int g_cPendingRelinks = 0;
+
+// PS2 has null check when unlinking - PC workaround for crash
+void CBaseTrigger::Relink( void )
+{
+	// Defer UTIL_SetOrigin until StartFrame()
+	for( int i = 0; i < g_cPendingRelinks; i++ )
+	{
+		if( (CBaseEntity *)g_rgPendingRelinks[i] == this )
+			return;
+	}
+
+	if( g_cPendingRelinks < MAX_PENDING_RELINKS )
+	{
+		g_rgPendingRelinks[g_cPendingRelinks++] = this;
+		return;
+	}
+
+	UTIL_SetOrigin( pev, pev->origin );
+}
+
+void ClearTriggerRelinks( void )
+{
+	for( int i = 0; i < g_cPendingRelinks; i++ )
+	{
+		g_rgPendingRelinks[i] = NULL;
+	}
+
+	g_cPendingRelinks = 0;
+}
+
+void FlushTriggerRelinks( void )
+{
+	if( g_cPendingRelinks == 0 )
+		return;
+
+	for( int i = 0; i < g_cPendingRelinks; i++ )
+	{
+		CBaseEntity *pEnt = (CBaseEntity *)g_rgPendingRelinks[i];
+		if( pEnt != NULL )
+		{
+			UTIL_SetOrigin( pEnt->pev, pEnt->pev->origin );
+
+			if( pEnt->pev->solid ==
+			    SOLID_TRIGGER )
+				gpGlobals->force_retouch++;
+		}
+	}
+
+	ClearTriggerRelinks();
 }
 
 /*QUAKED trigger_multiple (.5 .5 .5) ? notouch
@@ -2086,6 +2143,13 @@ public:
 	float m_acceleration;
 	float m_deceleration;
 	int m_state;
+
+	/* Decay */
+
+	void RestoreView( void );
+
+	BOOL m_fViewSet;
+	BOOL m_fRestored;
 };
 
 LINK_ENTITY_TO_CLASS( trigger_camera, CTriggerCamera )
@@ -2108,8 +2172,6 @@ TYPEDESCRIPTION	CTriggerCamera::m_SaveData[] =
 	DEFINE_FIELD( CTriggerCamera, m_state, FIELD_INTEGER ),
 };
 
-IMPLEMENT_SAVERESTORE( CTriggerCamera, CBaseDelay )
-
 void CTriggerCamera::Spawn( void )
 {
 	pev->movetype = MOVETYPE_NOCLIP;
@@ -2122,6 +2184,9 @@ void CTriggerCamera::Spawn( void )
 		m_acceleration = 500;
 	if( m_deceleration == 0 )
 		m_deceleration = 500;
+
+	// Decay
+	m_fViewSet = FALSE;
 }
 
 void CTriggerCamera::KeyValue( KeyValueData *pkvd )
@@ -2229,6 +2294,9 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 
 	SET_MODEL( ENT( pev ), STRING( pActivator->pev->model ) );
 
+	// Decay
+	m_fViewSet = TRUE;
+
 	// follow the player down
 	SetThink( &CTriggerCamera::FollowTarget );
 	pev->nextthink = gpGlobals->time;
@@ -2242,6 +2310,18 @@ void CTriggerCamera::FollowTarget()
 	if( m_hPlayer == 0 )
 		return;
 
+	// Decay
+	if( !m_fViewSet && m_flReturnTime > gpGlobals->time )
+	{
+		if( !m_fRestored )
+		{
+			RestoreView();
+			m_fViewSet = TRUE;
+		}
+		else
+			m_fRestored = FALSE;
+	}
+
 	if( m_hTarget == 0 || m_flReturnTime < gpGlobals->time )
 	{
 		if( m_hPlayer->IsAlive() )
@@ -2252,6 +2332,8 @@ void CTriggerCamera::FollowTarget()
 		SUB_UseTargets( this, USE_TOGGLE, 0 );
 		pev->avelocity = Vector( 0, 0, 0 );
 		m_state = 0;
+		m_hPlayer = NULL;
+		m_fViewSet = FALSE;
 		return;
 	}
 
@@ -2277,8 +2359,9 @@ void CTriggerCamera::FollowTarget()
 	if( dy > 180 ) 
 		dy = dy - 360;
 
-	pev->avelocity.x = dx * 40 * 0.01f;
-	pev->avelocity.y = dy * 40 * 0.01f;
+	// Decay
+	pev->avelocity.x = dx * 40 * gpGlobals->frametime;
+	pev->avelocity.y = dy * 40 * gpGlobals->frametime;
 
 	if( !( FBitSet( pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL ) ) )
 	{
@@ -2339,4 +2422,32 @@ void CTriggerCamera::Move()
 
 	float fraction = 2 * gpGlobals->frametime;
 	pev->velocity = ( ( pev->movedir * pev->speed ) * fraction ) + ( pev->velocity * ( 1 - fraction ) );
+}
+
+/* Decay */
+
+int CTriggerCamera::Save( CSave &save )
+{
+	if( !CBaseDelay::Save( save ) )
+		return 0;
+	return save.WriteFields( "CTriggerCamera", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
+}
+
+int CTriggerCamera::Restore( CRestore &restore )
+{
+	if( !CBaseDelay::Restore( restore ) )
+		return 0;
+	int status = restore.ReadFields( "CTriggerCamera", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
+	if( status )
+	{
+		if( (CBaseEntity *)m_hPlayer && m_flReturnTime > gpGlobals->time )
+			m_fRestored = TRUE;
+	}
+	return status;
+}
+
+void CTriggerCamera::RestoreView( void )
+{
+	SET_VIEW( m_hPlayer->edict(), edict() );
+	SET_MODEL( edict(), STRING( m_hPlayer->pev->model ) );
 }

@@ -39,6 +39,7 @@
 #include "usercmd.h"
 #include "netadr.h"
 #include "pm_shared.h"
+#include "triggers.h"
 
 extern DLL_GLOBAL ULONG		g_ulModelIndexPlayer;
 extern DLL_GLOBAL BOOL		g_fGameOver;
@@ -712,6 +713,8 @@ void ServerDeactivate( void )
 		return;
 	}
 
+	ClearTriggerRelinks(); // Decay - discard pending trigger relinks on map unload
+
 	g_serveractive = 0;
 
 	// Peform any shutdown operations here...
@@ -809,6 +812,9 @@ void StartFrame( void )
 	//ALERT( at_console, "SV_Physics( %g, frametime %g )\n", gpGlobals->time, gpGlobals->frametime );
 
 	/* Decay */
+
+	FlushTriggerRelinks(); // apply deferred trigger relinks before SV_TouchLinks
+
 	for( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );

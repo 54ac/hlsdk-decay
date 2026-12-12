@@ -54,6 +54,13 @@ public:
 	virtual void Killed( entvars_t *pevAttacker, int iGib );
 
 	BOOL m_fRegisteredSound;// whether or not this grenade has issued its DANGER sound to the world sound list yet.
+	
+	/* Decay */
+
+	void ThrowPickedUp( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity, float time );
+	void DropPickedUp( entvars_t *pevOwner, Vector vecVelocity, float time );
+
+	BOOL m_fPickedUp;
 };
 
 // constant items
@@ -731,7 +738,7 @@ public:
 
 	int m_iTrail;
 	float m_flIgniteTime;
-	EHANDLE m_hLauncher; // handle back to the launcher that fired me. 
+	EHANDLE m_hLauncher; // handle back to the launcher that fired me.
 };
 
 class CGauss : public CBasePlayerWeapon

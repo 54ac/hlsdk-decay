@@ -2154,7 +2154,7 @@ void CEnvExtremeFunnel::StartThink( void )
 
 	SendFunnelMsg();
 
-	pev->nextthink = gpGlobals->time += m_flDelay; // FIXME: should be + (do not mutate time) - same below
+	pev->nextthink = gpGlobals->time += m_flDelay; // Decay FIXME: should be + (do not mutate time) - same below
 }
 
 void CEnvExtremeFunnel::LoopThink( void )

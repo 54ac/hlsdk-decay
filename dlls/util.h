@@ -472,6 +472,7 @@ extern DLL_GLOBAL const Vector g_vecZero;
 #define SF_PUSH_BREAKABLE		128
 
 #define SF_LIGHT_START_OFF		1
+#define SF_LIGHT_ELIGHT         2 // Decay
 
 #define SPAWNFLAG_NOMESSAGE	1
 #define SPAWNFLAG_NOTOUCH	1

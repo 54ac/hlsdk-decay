@@ -197,7 +197,7 @@ void CAmbientGeneric::Spawn( void )
 	{
 		UTIL_Remove( this );
 		return;
-	} //FIXME: Fix path under cvar
+	} // Decay FIXME: Fix path under cvar
 
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_NONE;

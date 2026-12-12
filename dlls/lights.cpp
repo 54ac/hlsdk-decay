@@ -36,17 +36,26 @@ public:
 
 	static TYPEDESCRIPTION m_SaveData[];
 
+	/* Decay */
+	virtual void SendELight( void );
+	void EXPORT ELightThink( void );
+
 private:
 	int m_iStyle;
 	string_t m_iszPattern;
+
+	/* Decay */
+	unsigned char m_color[3];
+	int m_iRadius;
 };
 
 LINK_ENTITY_TO_CLASS( light, CLight )
 
-TYPEDESCRIPTION	CLight::m_SaveData[] =
-{
+TYPEDESCRIPTION CLight::m_SaveData[] = {
 	DEFINE_FIELD( CLight, m_iStyle, FIELD_INTEGER ),
 	DEFINE_FIELD( CLight, m_iszPattern, FIELD_STRING ),
+	DEFINE_ARRAY( CLight, m_color, FIELD_CHARACTER, 3 ),
+	DEFINE_FIELD( CLight, m_iRadius, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CLight, CPointEntity )
@@ -71,6 +80,22 @@ void CLight::KeyValue( KeyValueData* pkvd )
 		m_iszPattern = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
+	else if( FStrEq( pkvd->szKeyName, "_light" ) )
+	{
+		/* Decay */
+		int v = 0;
+		int r, g, b, j;
+		j = sscanf( pkvd->szValue, "%d %d %d %d\n", &r, &g, &b, &v );
+		if( j == 1 )
+		{
+			g = b = r;
+		}
+		m_color[0] = r;
+		m_color[1] = g;
+		m_color[2] = b;
+		m_iRadius = v;
+		pkvd->fHandled = TRUE;
+	}
 	else
 	{
 		CPointEntity::KeyValue( pkvd );
@@ -86,6 +111,15 @@ If targeted, it will toggle between on or off.
 
 void CLight::Spawn( void )
 {
+	if( FBitSet( pev->spawnflags, SF_LIGHT_ELIGHT ) )
+	{
+		/* Decay*/
+		SetThink( &CLight::ELightThink );
+		pev->nextthink = gpGlobals->time + 1;
+		if( FStringNull( pev->targetname ) )
+			return;
+	}
+
 	if( FStringNull( pev->targetname ) )
 	{
 		// inert light
@@ -128,10 +162,37 @@ void CLight::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTyp
 	}
 }
 
+/* Decay */
+
+void CLight::SendELight( void )
+{
+	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+	WRITE_BYTE( TE_ELIGHT );
+	WRITE_SHORT( entindex() );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z );
+	WRITE_COORD( m_iRadius );
+	WRITE_BYTE( m_color[0] );
+	WRITE_BYTE( m_color[1] );
+	WRITE_BYTE( m_color[2] );
+	WRITE_BYTE( 255 );
+	WRITE_COORD( 0 );
+	MESSAGE_END();
+}
+
+void CLight::ELightThink( void )
+{
+	// on PS2 die == 0 doesn't expire elights - 1s keepalive so they don't expire here
+	SendELight();
+	pev->nextthink = gpGlobals->time + 1.0f;
+}
+
 //
 // shut up spawn functions for new spotlights
 //
 LINK_ENTITY_TO_CLASS( light_spot, CLight )
+LINK_ENTITY_TO_CLASS( entity_light, CLight ); // Decay
 
 class CEnvLight : public CLight
 {

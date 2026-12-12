@@ -370,6 +370,7 @@ void CGrenade::Spawn( void )
 
 	pev->dmg = 100;
 	m_fRegisteredSound = FALSE;
+	m_fPickedUp = FALSE;
 }
 
 CGrenade *CGrenade::ShootContact( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity )
@@ -495,6 +496,47 @@ void CGrenade::UseSatchelCharges( entvars_t *pevOwner, SATCHELCODE code )
 		}
 		pentFind = FIND_ENTITY_BY_CLASSNAME( pentFind, "grenade" );
 	}
+}
+
+/* Decay */
+
+void CGrenade::DropPickedUp( entvars_t *pevOwner, Vector vecVelocity, float time )
+{
+	pev->velocity = vecVelocity;
+	SetTouch( &CGrenade::BounceTouch );
+	pev->origin = pev->origin + Vector( 0, 0, 1 );
+	UTIL_SetOrigin( pev, pev->origin );
+	pev->flags &= ~FL_ONGROUND;
+	pev->effects &= ~EF_NODRAW;
+	pev->movetype = MOVETYPE_BOUNCE;
+	pev->solid = SOLID_BBOX;
+	pev->owner = ENT( pevOwner );
+	pev->dmgtime = gpGlobals->time + time;
+	SetThink( &CGrenade::TumbleThink );
+	pev->nextthink = gpGlobals->time + 0.1f;
+	pev->sequence = RANDOM_LONG( 3, 6 );
+	pev->framerate = 1.0;
+	pev->frame = 0;
+	m_fPickedUp = FALSE;
+}
+
+void CGrenade::ThrowPickedUp( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity, float time )
+{
+	pev->velocity = vecVelocity;
+	SetTouch( &CGrenade::BounceTouch );
+	UTIL_SetOrigin( pev, vecStart );
+	pev->flags &= ~FL_ONGROUND;
+	pev->effects &= ~EF_NODRAW;
+	pev->movetype = MOVETYPE_BOUNCE;
+	pev->solid = SOLID_BBOX;
+	pev->owner = ENT( pevOwner );
+	pev->dmgtime = gpGlobals->time + time;
+	SetThink( &CGrenade::TumbleThink );
+	pev->nextthink = gpGlobals->time + 0.1f;
+	pev->sequence = RANDOM_LONG( 3, 6 );
+	pev->framerate = 1.0;
+	pev->frame = 0;
+	m_fPickedUp = FALSE;
 }
 
 //======================end grenade

@@ -345,6 +345,12 @@ public:
 	BOOL GetEnemy( void );
 	void FindUseable( void );
 	void HighlightUseable( CBaseEntity *pObject );
+	virtual int BloodColor( void )
+	{
+		if( m_iHideHUD & HIDEHUD_ALIEN )
+			return BLOOD_COLOR_YELLOW;
+		return m_bloodColor;
+	}
 
 	int m_iTeamNum;
 	int m_iDamageTaken;
@@ -357,6 +363,7 @@ public:
 	EHANDLE m_hUseableHighlight;
 	EHANDLE m_hLastUseableItem;
 	float m_flNextUseableCheck;
+	BOOL m_fForceFlashBattery;
 
 	// AI trail
 	Vector m_vecAITrail[6];

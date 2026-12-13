@@ -458,7 +458,11 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	flBonus = ARMOR_BONUS;
 	flRatio = ARMOR_RATIO;
 
-	if( ( bitsDamageType & DMG_BLAST ) && g_pGameRules->IsMultiplayer() )
+	/* Decay */
+	if( pev->flags & FL_FAKECLIENT )
+		AITakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+
+	if( ( bitsDamageType & DMG_BLAST ) && g_pGameRules->IsDeathmatchRules() )
 	{
 		// blasts damage armor more.
 		flBonus *= 2;
@@ -471,6 +475,9 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	// go take the damage first
 	CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
 
+	if( ( pev->health < 10 || pev->health <= flDamage ) && !strncmp( STRING( gpGlobals->mapname ), "t0", 2 ) )
+		return 0;
+
 	if( !g_pGameRules->FPlayerCanTakeDamage( this, pAttacker ) )
 	{
 		// Refuse the damage
@@ -480,12 +487,14 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	// keep track of amount of damage last sustained
 	m_lastDamageAmount = (int)flDamage;
 
-	// Armor. 
-	if( !( pev->flags & FL_GODMODE ) && pev->armorvalue && !( bitsDamageType & ( DMG_FALL | DMG_DROWN ) ) )// armor doesn't protect against fall or drown damage!
+	// Armor.
+	// Decay FIXME: restore !( pev->flags & FL_GODMODE ) guard under fix cvar so godmode preserves armor
+	if( pev->armorvalue && !( bitsDamageType & ( DMG_FALL | DMG_DROWN ) ) ) // armor doesn't protect against fall or drown damage!
 	{
 		float flNew = flDamage * flRatio;
 
 		float flArmor;
+		int iArmorTaken;
 
 		flArmor = ( flDamage - flNew ) * flBonus;
 
@@ -496,11 +505,31 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 			flArmor *= ( 1 / flBonus );
 			flNew = flDamage - flArmor;
 			pev->armorvalue = 0;
+			iArmorTaken = flNew;
 		}
 		else
+		{
 			pev->armorvalue -= flArmor;
+			iArmorTaken = flArmor;
+		}
 
+		m_iDamageTaken += iArmorTaken;
 		flDamage = flNew;
+	}
+
+	/* Decay */
+	m_iDamageTaken += ( (int)flDamage < (int)pev->health ) ? (int)flDamage : (int)pev->health;
+
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+	{
+		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		WRITE_BYTE( ENTINDEX( edict() ) );
+		WRITE_SHORT( (int)pev->frags );
+		WRITE_SHORT( m_iDeaths );
+		WRITE_SHORT( m_iDamageTaken );
+		WRITE_SHORT( m_iShotsFired );
+		WRITE_SHORT( m_iShotsHit );
+		MESSAGE_END();
 	}
 
 	// this cast to INT is critical!!! If a player ends up with 0.5 health, the engine will get that
@@ -843,6 +872,9 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 	int i;
 	CBasePlayerItem *pPendingItem;
 
+	if( !removeSuit && ( m_iHideHUD & HIDEHUD_ALIEN ) ) // Decay
+		return;
+
 	if( m_pActiveItem )
 	{
 		ResetAutoaim();
@@ -852,10 +884,12 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 
 	m_pLastItem = NULL;
 
+	/* Decay FIXME: fix cvar
 	if( m_pTank != 0 )
 		m_pTank->Use( this, this, USE_OFF, 0 );
 
 	m_iTrain = TRAIN_NEW; // turn off train
+	*/
 
 	for( i = 0; i < MAX_ITEM_TYPES; i++ )
 	{
@@ -878,9 +912,10 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 	else
 		pev->weapons &= ~WEAPON_ALLWEAPONS;
 
-	// Turn off flashlight
+	/* Decay FIXME: Turn off flashlight under fix cvar
 	if (removeSuit)
 		ClearBits( pev->effects, EF_DIMLIGHT );
+	*/
 
 	for( i = 0; i < MAX_AMMO_SLOTS; i++ )
 		m_rgAmmo[i] = 0;
@@ -910,9 +945,12 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 {
 	CSound *pSound;
 
-	// Holster weapon immediately, to allow it to cleanup
+	/* Decay FIXME: Holster weapon immediately under fix cvar
 	if( m_pActiveItem )
-		m_pActiveItem->Holster();
+		m_pActiveItem->Holster(); */
+
+	if( pev->flags & FL_FAKECLIENT )
+		AIKilled();
 
 	g_pGameRules->PlayerKilled( this, pevAttacker, g_pevLastInflictor );
 
@@ -935,6 +973,11 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	pev->modelindex = g_ulModelIndexPlayer;    // don't use eyes
 
 	pev->deadflag = DEAD_DYING;
+
+	/* Decay */
+	pev->view_ofs = Vector( 0, 0, -8 );
+	pev->solid = SOLID_NOT;
+
 	pev->movetype = MOVETYPE_TOSS;
 	ClearBits( pev->flags, FL_ONGROUND );
 	if( pev->velocity.z < 10 )
@@ -966,12 +1009,9 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	// UNDONE: Put this in, but add FFADE_PERMANENT and make fade time 8.8 instead of 4.12
 	// UTIL_ScreenFade( edict(), Vector( 128, 0, 0 ), 6, 15, 255, FFADE_OUT | FFADE_MODULATE );
 
-	if( g_pGameRules->IsMultiplayer())
-		pev->solid = SOLID_NOT;
-
 	if( ( pev->health < -40 && iGib != GIB_NEVER ) || iGib == GIB_ALWAYS )
 	{
-		pev->solid = SOLID_NOT;
+		// pev->solid = SOLID_NOT; // Decay
 		GibMonster();	// This clears pev->model
 		pev->effects |= EF_NODRAW;
 		return;
@@ -1379,17 +1419,18 @@ void CBasePlayer::PlayerDeathThink( void )
 		StudioFrameAdvance();
 
 		m_flRespawnTimer = gpGlobals->frametime + m_flRespawnTimer;	// Note, these aren't necessarily real "frames", so behavior is dependent on # of client movement commands
-		if( m_flRespawnTimer < 4.0f )   // Animations should be no longer than this
+		if( m_flRespawnTimer < 1.0f )                               // Decay
 			return;
 	}
 
 	if( pev->deadflag == DEAD_DYING )
 	{
-		if( g_pGameRules->IsMultiplayer() && m_fSequenceFinished && pev->movetype == MOVETYPE_NONE )
+		/* Decay FIXME: fix cvar
+		if( g_pGameRules->IsDeathmatchRules() && m_fSequenceFinished && pev->movetype == MOVETYPE_NONE )
 		{
 			CopyToBodyQue( pev );
 			pev->modelindex = 0;
-		}
+		} */
 		pev->deadflag = DEAD_DEAD;
 	}
 
@@ -1403,12 +1444,12 @@ void CBasePlayer::PlayerDeathThink( void )
 	pev->effects |= EF_NOINTERP;
 	pev->framerate = 0.0;
 
-	BOOL fAnyButtonDown = ( pev->button & ~IN_SCORE );
+	BOOL fAnyButtonDown = pev->button; // Decay FIXME: fix cvar
 
 	// wait for all buttons released
 	if( pev->deadflag == DEAD_DEAD )
 	{
-		if( fAnyButtonDown )
+		if( fAnyButtonDown && gpGlobals->time < m_fDeadTime + 2 ) // Decay
 			return;
 
 		if( g_pGameRules->FPlayerCanRespawn( this ) )
@@ -1423,7 +1464,7 @@ void CBasePlayer::PlayerDeathThink( void )
 	// if the player has been dead for one second longer than allowed by forcerespawn,
 	// forcerespawn isn't on. Send the player off to an intermission camera until they
 	// choose to respawn.
-	if( g_pGameRules->IsMultiplayer() && ( gpGlobals->time > ( m_fDeadTime + 6 ) ) && !( m_afPhysicsFlags & PFLAG_OBSERVER ) )
+	if( g_pGameRules->IsDeathmatchRules() && ( gpGlobals->time > ( m_fDeadTime + 6 ) ) && !( m_afPhysicsFlags & PFLAG_OBSERVER ) )
 	{
 		// go to dead camera. 
 		StartDeathCam();
@@ -1433,7 +1474,7 @@ void CBasePlayer::PlayerDeathThink( void )
 		return;
 
 	// wait for any button down,  or mp_forcerespawn is set and the respawn time is up
-	if( !fAnyButtonDown && !( g_pGameRules->IsMultiplayer() && forcerespawn.value > 0 && ( gpGlobals->time > ( m_fDeadTime + 5 ) ) ) )
+	if( !fAnyButtonDown && !( g_pGameRules->IsDeathmatchRules() && forcerespawn.value > 0 && ( gpGlobals->time > ( m_fDeadTime + 5 ) ) ) )
 		return;
 
 	pev->button = 0;
@@ -2423,7 +2464,7 @@ void CBasePlayer::CheckSuitUpdate()
 	// if in range of radiation source, ping geiger counter
 	UpdateGeigerCounter();
 
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatchRules() )
 	{
 		// don't bother updating HEV voice in multiplayer.
 		return;
@@ -3112,6 +3153,7 @@ void CBasePlayer::Spawn( void )
 	m_hUseableHighlight = NULL;
 	m_hLastUseableItem = NULL;
 	m_flNextUseableCheck = 0;
+	m_fForceFlashBattery = FALSE;
 
 	SET_VIEW(edict(), edict());
 
@@ -3149,7 +3191,7 @@ void CBasePlayer::Precache( void )
 
 	m_iClientBattery = -1;
 
-	m_flFlashLightTime = 1;
+	// m_flFlashLightTime = 1; // Decay FIXME: restore flashlight timer sync under fix cvar
 
 	m_iTrain |= TRAIN_NEW;
 
@@ -3239,8 +3281,11 @@ int CBasePlayer::Restore( CRestore &restore )
 	//			Barring that, we clear it out here instead of using the incorrect restored time value.
 	m_flNextAttack = UTIL_WeaponTimeBase();
 #endif
+
+	/* Decay FIXME: preserve timer instead of forcing tick under fix cvar
 	if( m_flFlashLightTime == 0.0f )
-		m_flFlashLightTime = 1.0f;
+		m_flFlashLightTime = 1.0f; */
+	m_fForceFlashBattery = TRUE;
 
 	m_nCustomSprayFrames = -1;
 
@@ -4104,6 +4149,9 @@ int CBasePlayer::AddPlayerItem( CBasePlayerItem *pItem )
 	{
 		if( FClassnameIs( pInsert->pev, STRING( pItem->pev->classname ) ) )
 		{
+			if( pItem == pInsert ) // Decay
+				return FALSE;
+
 			if( pItem->AddDuplicate( pInsert ) )
 			{
 				g_pGameRules->PlayerGotWeapon( this, pItem );
@@ -4374,7 +4422,7 @@ void CBasePlayer::UpdateClientData( void )
 
 			m_iObserverLastMode = OBS_ROAMING;
 
-			if( g_pGameRules->IsMultiplayer() )
+			if( g_pGameRules->IsDeathmatchRules() )
 			{
 				FireTargets( "game_playerjoin", this, this, USE_TOGGLE, 0 );
 			}
@@ -4382,6 +4430,7 @@ void CBasePlayer::UpdateClientData( void )
 
 		FireTargets( "game_playerspawn", this, this, USE_TOGGLE, 0 );
 
+		/* Decay FIXME: fix cvar
 		// Send flashlight status
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 			WRITE_BYTE( FlashlightIsOn() ? 1 : 0 );
@@ -4393,7 +4442,7 @@ void CBasePlayer::UpdateClientData( void )
 			WRITE_BYTE( 0 );
 		MESSAGE_END();
 
-		InitStatusBar();
+		InitStatusBar(); */
 	}
 
 	if( m_iHideHUD != m_iClientHideHUD )
@@ -4426,9 +4475,14 @@ void CBasePlayer::UpdateClientData( void )
 	if( pev->health != m_iClientHealth )
 	{
 #define clamp( val, min, max ) ( ((val) > (max)) ? (max) : ( ((val) < (min)) ? (min) : (val) ) )
-		int iHealth = clamp( pev->health, 0, 255 ); // make sure that no negative health values are sent
-		if( pev->health > 0.0f && pev->health <= 1.0f )
-			iHealth = 1;
+		/* Decay */
+		int iHealth = (int)pev->health; //Decay FIXME: clamp under fix cvar
+		if( iHealth < 0 )
+			iHealth = 0;
+
+		// Decay FIXME: fix cvar
+		// if( pev->health > 0.0f && pev->health <= 1.0f )
+		// 	iHealth = 1;
 
 		// send "health" update message
 		MESSAGE_BEGIN( MSG_ONE, gmsgHealth, NULL, pev );
@@ -4485,7 +4539,7 @@ void CBasePlayer::UpdateClientData( void )
 	}
 
 	// Update Flashlight
-	if( ( m_flFlashLightTime ) && ( m_flFlashLightTime <= gpGlobals->time ) )
+	if( ( ( m_flFlashLightTime ) && ( m_flFlashLightTime <= gpGlobals->time ) ) || m_fForceFlashBattery ) // Decay
 	{
 		if( FlashlightIsOn() )
 		{
@@ -4512,6 +4566,8 @@ void CBasePlayer::UpdateClientData( void )
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashBattery, NULL, pev );
 			WRITE_BYTE( m_iFlashBattery );
 		MESSAGE_END();
+
+		m_fForceFlashBattery = FALSE; // Decay
 	}
 
 	if( m_iTrain & TRAIN_NEW )
@@ -4589,12 +4645,13 @@ void CBasePlayer::UpdateClientData( void )
 	m_pClientActiveItem = m_pActiveItem;
 	m_iClientFOV = m_iFOV;
 
+	/* Decay FIXME: not on PS2 - fix cvar
 	// Update Status Bar
 	if( m_flNextSBarUpdateTime < gpGlobals->time )
 	{
 		UpdateStatusBar();
 		m_flNextSBarUpdateTime = gpGlobals->time + 0.2f;
-	}
+	} */
 }
 
 //=========================================================

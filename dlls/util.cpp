@@ -31,6 +31,7 @@
 #include "weapons.h"
 #include "gamerules.h"
 #include "byteswap.h"
+#include "decay/trace.h"
 
 float UTIL_WeaponTimeBase( void )
 {
@@ -924,15 +925,15 @@ void UTIL_TraceLine( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTE
 }
 
 /* Decay */
-// Functionally identical to UTIL_TraceLine, except on PS2 it traces against bounding boxes
-void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr )
+// Functionally identical to UTIL_TraceLine, except on PS2 it traces against bounding boxes - originally UTIL_TraceLineNoEnts
+void UTIL_TraceLineNoStudio( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr )
 {
-	UTIL_TraceLine( vecStart, vecEnd, igmon, ignoreGlass, pentIgnore, ptr );
+	PF_tracelineNoEnts_DLL( vecStart, vecEnd, (int)igmon | ( ignoreGlass ? 0x100 : 0 ), pentIgnore, ptr );
 }
 
-void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, edict_t *pentIgnore, TraceResult *ptr )
+void UTIL_TraceLineNoStudio( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, edict_t *pentIgnore, TraceResult *ptr )
 {
-	UTIL_TraceLine( vecStart, vecEnd, igmon, pentIgnore, ptr );
+	PF_tracelineNoEnts_DLL( vecStart, vecEnd, (int)igmon, pentIgnore, ptr );
 }
 
 void UTIL_TraceHull( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, int hullNumber, edict_t *pentIgnore, TraceResult *ptr )

@@ -61,6 +61,7 @@ set (SVDLL_SOURCES
 	decay/rosenberg.cpp
 	decay/slave_collar.cpp
 	decay/tentacle_decay.cpp
+	decay/trace.cpp
 	decay/triggers.cpp
 	decay/warpball.cpp
 	decay/weapon_islave.cpp

@@ -59,7 +59,7 @@ typedef struct
 } ai_ammo_t;
 
 extern ai_ammo_t g_AIAmmo[];
-void UTIL_TraceLineNoEnts( const Vector &vecStart, const Vector &vecEnd, int igmon, edict_t *pentIgnore, TraceResult *ptr );
+void UTIL_TraceLineNoStudio( const Vector &vecStart, const Vector &vecEnd, int igmon, edict_t *pentIgnore, TraceResult *ptr );
 Vector VecBModelOrigin( entvars_t *pevBModel );
 int UTIL_PointContents( const Vector &vec );
 Vector VecCheckToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float flGravityAdj );
@@ -611,7 +611,7 @@ BOOL CBasePlayer::AICheckWallOnLeft( void )
 	v_src = pev->origin;
 	v_left = v_src + gpGlobals->v_right * -40;
 
-	UTIL_TraceLineNoEnts( v_src, v_left, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( v_src, v_left, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction < 1.0f )
 	{
@@ -634,7 +634,7 @@ BOOL CBasePlayer::AICheckWallOnRight( void )
 	v_src = pev->origin;
 	v_right = v_src + gpGlobals->v_right * 40;
 
-	UTIL_TraceLineNoEnts( v_src, v_right, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( v_src, v_right, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction < 1.0f )
 	{
@@ -690,7 +690,7 @@ void CBasePlayer::AIFindItem( void )
 				entity_origin.z = pev->origin.z;
 				vecEnd = entity_origin;
 
-				UTIL_TraceLineNoEnts( vecStart, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+				UTIL_TraceLineNoStudio( vecStart, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 				if( tr.flFraction >= 1.0f )
 				{
@@ -707,7 +707,7 @@ void CBasePlayer::AIFindItem( void )
 			}
 			else
 			{
-				UTIL_TraceLineNoEnts( vecStart, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+				UTIL_TraceLineNoStudio( vecStart, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 				if( tr.pHit && strcmp( item_name, STRING( tr.pHit->v.classname ) ) == 0 )
 				{
@@ -917,7 +917,7 @@ void CBasePlayer::AIJumpOutOfWater( void )
 	v_src = pev->origin + pev->view_ofs;
 	v_forward = v_src + gpGlobals->v_forward * 90;
 
-	UTIL_TraceLineNoEnts( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction >= 1.0f )
 	{
@@ -927,7 +927,7 @@ void CBasePlayer::AIJumpOutOfWater( void )
 			v_forward = v_src;
 			v_forward.z -= 90;
 
-			UTIL_TraceLineNoEnts( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction < 1.0f )
 			{
@@ -947,7 +947,7 @@ BOOL CBasePlayer::AICantMoveForward( TraceResult *tr )
 	v_src = pev->origin + pev->view_ofs;
 	v_forward = v_src + gpGlobals->v_forward * 40;
 
-	UTIL_TraceLineNoEnts( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, tr );
+	UTIL_TraceLineNoStudio( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, tr );
 
 	if( tr->flFraction < 1.0f )
 		return TRUE;
@@ -955,7 +955,7 @@ BOOL CBasePlayer::AICantMoveForward( TraceResult *tr )
 	v_src = pev->origin;
 	v_forward = v_src + gpGlobals->v_forward * 40;
 
-	UTIL_TraceLineNoEnts( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, tr );
+	UTIL_TraceLineNoStudio( v_src, v_forward, dont_ignore_monsters, pev->pContainingEntity, tr );
 
 	if( tr->flFraction < 1.0f )
 		return TRUE;
@@ -982,7 +982,7 @@ BOOL CBasePlayer::AICanJumpUp( void )
 		v_source = pev->origin + Vector( 0, 0, -21 );
 		v_dest = v_source + gpGlobals->v_forward * 24;
 
-		UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+		UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 		if( tr.flFraction < 1.0f )
 			check_duck = TRUE;
@@ -992,7 +992,7 @@ BOOL CBasePlayer::AICanJumpUp( void )
 			v_source = pev->origin + Vector( 0, 0, 28 );
 			v_dest = v_source + gpGlobals->v_forward * 24;
 
-			UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction == 1.0f )
 				can_jump = TRUE;
@@ -1003,7 +1003,7 @@ BOOL CBasePlayer::AICanJumpUp( void )
 			v_source = pev->origin + Vector( 0, 0, -36 ) + gpGlobals->v_forward * 24;
 			v_dest = v_source + Vector( 0, 0, -64.1f );
 
-			UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction == 1.0f && !tr.fStartSolid )
 				return FALSE;
@@ -1014,21 +1014,21 @@ BOOL CBasePlayer::AICanJumpUp( void )
 			v_source = pev->origin;
 			v_dest = v_source + Vector( 0, 0, -108 );
 
-			UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			v_floor = tr.vecEndPos + Vector( 0, 0, 1 );
 
 			v_source = v_floor + gpGlobals->v_forward * 24;
 			v_dest = v_source + Vector( 0, 0, -17 );
 
-			UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction == 1.0f )
 				can_jump = TRUE;
 
 			v_dest = v_source + Vector( 0, 0, -64.1f );
 
-			UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction == 1.0f )
 				return FALSE;
@@ -1054,7 +1054,7 @@ BOOL CBasePlayer::AICanDuckUnder( void )
 	v_source = pev->origin + Vector( 0, 0, 35 );
 	v_dest = v_source + gpGlobals->v_forward * 24;
 
-	UTIL_TraceLineNoEnts( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( v_source, v_dest, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction < 1.0f )
 		return TRUE;
@@ -1226,13 +1226,13 @@ BOOL CBasePlayer::AIFireWeapon( Vector vecTarget, Vector vecDir, int iType )
 			UTIL_MakeVectors( pev->angles );
 
 			Vector v_src = GetGunPosition() + gpGlobals->v_right * flSide;
-			UTIL_TraceLineNoEnts( v_src, vecTarget + gpGlobals->v_right * flSide, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_src, vecTarget + gpGlobals->v_right * flSide, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction != flClear && ( !tr.pHit || CBaseEntity::Instance( tr.pHit ) != m_hEnemy ) )
 				return FALSE;
 
 			v_src = GetGunPosition() - gpGlobals->v_right * flSide;
-			UTIL_TraceLineNoEnts( v_src, vecTarget - gpGlobals->v_right * flSide, dont_ignore_monsters, pev->pContainingEntity, &tr );
+			UTIL_TraceLineNoStudio( v_src, vecTarget - gpGlobals->v_right * flSide, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 			if( tr.flFraction == flClear || ( tr.pHit && CBaseEntity::Instance( tr.pHit ) == m_hEnemy ) )
 			{
@@ -1722,7 +1722,7 @@ BOOL CBasePlayer::AIDodge( Vector vecFrom, float flMoved, float flDist )
 	vecSrc = pev->origin + Vector( 0, 0, 18 );
 	vecEnd = vecSrc + vecDir * flDist;
 
-	UTIL_TraceLineNoEnts( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction == 1.0f )
 	{
@@ -1736,7 +1736,7 @@ BOOL CBasePlayer::AIDodge( Vector vecFrom, float flMoved, float flDist )
 
 	vecEnd = vecSrc + gpGlobals->v_right * flDist;
 
-	UTIL_TraceLineNoEnts( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction == 1.0f )
 	{
@@ -1748,7 +1748,7 @@ BOOL CBasePlayer::AIDodge( Vector vecFrom, float flMoved, float flDist )
 	flDist = -flDist;
 	vecEnd = vecSrc + gpGlobals->v_right * flDist;
 
-	UTIL_TraceLineNoEnts( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
+	UTIL_TraceLineNoStudio( vecSrc, vecEnd, dont_ignore_monsters, pev->pContainingEntity, &tr );
 
 	if( tr.flFraction == 1.0f )
 	{

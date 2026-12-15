@@ -633,6 +633,7 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 	SUB_UseTargets( pOther, USE_TOGGLE, 0 ); // UNDONE: when should this happen?
 }
 
+// Decay: CLIENT_WEAPONS=ON has to be on for online coop
 BOOL CanAttack( float attack_time, float curtime, BOOL isPredicted )
 {
 #if CLIENT_WEAPONS

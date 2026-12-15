@@ -150,6 +150,7 @@ TYPEDESCRIPTION CBasePlayer::m_playerSaveData[] = {
 	DEFINE_FIELD( CBasePlayer, m_hUseableHighlight, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_hLastUseableItem, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_flNextUseableCheck, FIELD_TIME ),
+	DEFINE_FIELD( CBasePlayer, m_flDefaultGravity, FIELD_FLOAT ),
 };
 
 int giPrecacheGrunt = 0;
@@ -2744,7 +2745,13 @@ void CBasePlayer::UpdatePlayerSound( void )
 void CBasePlayer::PostThink()
 {
 	if( g_fGameOver )
+	{
+		// Decay
+		StudioFrameAdvance();
+		if( IsAlive() )
+			SetAnimation( PLAYER_IDLE );
 		goto pt_end;	// intermission or finale
+	}
 
 	if( !IsAlive() )
 		goto pt_end;
@@ -2761,6 +2768,7 @@ void CBasePlayer::PostThink()
 		{
 			// they've moved off the platform
 			m_pTank->Use( this, this, USE_OFF, 0 );
+			m_pTank = NULL;
 		}
 	}
 
@@ -2798,8 +2806,8 @@ void CBasePlayer::PostThink()
 
 			if( flFallDamage > 0 )
 			{
-				TakeDamage( VARS( eoNullEntity ), VARS( eoNullEntity ), flFallDamage, DMG_FALL ); 
-				pev->punchangle.x = 0;
+				TakeDamage( VARS( eoNullEntity ), VARS( eoNullEntity ), flFallDamage, DMG_FALL );
+				// pev->punchangle.x = 0; // Decay FIXME: fix cvar
 			}
 		}
 
@@ -2811,7 +2819,7 @@ void CBasePlayer::PostThink()
 
 	if( FBitSet( pev->flags, FL_ONGROUND ) )
 	{
-		if( m_flFallVelocity > 64 && !g_pGameRules->IsMultiplayer() )
+		if( m_flFallVelocity > 64 && !g_pGameRules->IsDeathmatchRules() )
 		{
 			CSoundEnt::InsertSound( bits_SOUND_PLAYER, pev->origin, (int)m_flFallVelocity, 0.2 );
 			// ALERT( at_console, "fall %f\n", m_flFallVelocity );
@@ -3154,10 +3162,27 @@ void CBasePlayer::Spawn( void )
 	m_hLastUseableItem = NULL;
 	m_flNextUseableCheck = 0;
 	m_fForceFlashBattery = FALSE;
+	m_flDefaultGravity = 1.0f;
 
 	SET_VIEW(edict(), edict());
 
 	g_pGameRules->PlayerSpawn( this );
+
+	/* Decay */
+	if( cheat_notarget.value > 0 )
+		pev->flags |= FL_NOTARGET;
+	else
+		pev->flags &= ~FL_NOTARGET;
+
+	if( cheat_godmode.value > 0 )
+		pev->flags |= FL_GODMODE;
+	else
+		pev->flags &= ~FL_GODMODE;
+
+	if( cheat_gravity.value >= 0 )
+		pev->gravity = cheat_gravity.value;
+	else
+		pev->gravity = m_flDefaultGravity;
 }
 
 void CBasePlayer::Precache( void )
@@ -3222,6 +3247,14 @@ void CBasePlayer::RenewItems( void )
 
 }
 
+/* Decay */
+#define PLAYER_FILL_AMMO( name, max )                                           \
+	{                                                                           \
+		int iAmmo = GetAmmoIndex( name );                                       \
+		if( iAmmo >= 0 && iAmmo < MAX_AMMO_SLOTS && m_rgAmmo[iAmmo] < ( max ) ) \
+			m_rgAmmo[iAmmo] = ( max );                                          \
+	}
+
 int CBasePlayer::Restore( CRestore &restore )
 {
 	if( !CBaseMonster::Restore( restore ) )
@@ -3275,6 +3308,43 @@ int CBasePlayer::Restore( CRestore &restore )
 
 	RenewItems();
 
+	/* Decay */
+
+	if( (CBaseEntity *)m_hTargetedEnemy )
+	{
+		( (CBaseEntity *)m_hTargetedEnemy )->pev->effects &= ~256;
+		m_hTargetedEnemy = NULL;
+		UTIL_Remove( m_hTargetSpot );
+		m_hTargetSpot = NULL;
+	}
+
+	if( ( m_fInfiniteAmmo = ( cheat_infammo.value > 0 ) ) )
+	{
+		ALERT( at_console, "Infinite Ammo.\n" );
+		PLAYER_FILL_AMMO( "9mm", 250 );
+		PLAYER_FILL_AMMO( "ARgrenades", 10 );
+		PLAYER_FILL_AMMO( "buckshot", 125 );
+		PLAYER_FILL_AMMO( "357", 36 );
+		PLAYER_FILL_AMMO( "rockets", 5 );
+		PLAYER_FILL_AMMO( "bolts", 50 );
+		PLAYER_FILL_AMMO( "uranium", 100 );
+	}
+
+	if( cheat_notarget.value > 0 )
+		pev->flags |= FL_NOTARGET;
+	else
+		pev->flags &= ~FL_NOTARGET;
+
+	if( cheat_godmode.value > 0 )
+		pev->flags |= FL_GODMODE;
+	else
+		pev->flags &= ~FL_GODMODE;
+
+	if( cheat_gravity.value >= 0 )
+		pev->gravity = cheat_gravity.value;
+	else
+		pev->gravity = m_flDefaultGravity;
+
 #if CLIENT_WEAPONS
 	// HACK:	This variable is saved/restored in CBaseMonster as a time variable, but we're using it
 	//			as just a counter.  Ideally, this needs its own variable that's saved as a plain float.
@@ -3286,6 +3356,8 @@ int CBasePlayer::Restore( CRestore &restore )
 	if( m_flFlashLightTime == 0.0f )
 		m_flFlashLightTime = 1.0f; */
 	m_fForceFlashBattery = TRUE;
+
+	m_iClientFOV = -1;
 
 	m_nCustomSprayFrames = -1;
 
@@ -3834,10 +3906,14 @@ void CBasePlayer::FlashlightTurnOn( void )
 	{
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, SOUND_FLASHLIGHT_ON, 1.0, ATTN_NORM, 0, PITCH_NORM );
 		SetBits( pev->effects, EF_DIMLIGHT );
-		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
+
+		if( !( pev->flags & FL_FAKECLIENT ) ) // Decay
+		{
+			MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 			WRITE_BYTE( 1 );
 			WRITE_BYTE( m_iFlashBattery );
-		MESSAGE_END();
+			MESSAGE_END();
+		}
 
 		m_flFlashLightTime = FLASH_DRAIN_TIME + gpGlobals->time;
 	}
@@ -3847,10 +3923,14 @@ void CBasePlayer::FlashlightTurnOff( void )
 {
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, SOUND_FLASHLIGHT_OFF, 1.0, ATTN_NORM, 0, PITCH_NORM );
 	ClearBits( pev->effects, EF_DIMLIGHT );
-	MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
+
+	if( !( pev->flags & FL_FAKECLIENT ) ) // Decay
+	{
+		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 		WRITE_BYTE( 0 );
 		WRITE_BYTE( m_iFlashBattery );
-	MESSAGE_END();
+		MESSAGE_END();
+	}
 
 	m_flFlashLightTime = FLASH_CHARGE_TIME + gpGlobals->time;
 }
@@ -3953,6 +4033,10 @@ void CBasePlayer::ImpulseCommands()
 			pCan->Spawn( pev );
 		}
 		break;
+	case 204: // Demo recording, update client dll specific data again.
+		      // Decay
+		ForceClientDllUpdate();
+		break;
 	default:
 		// check all of the cheat impulse commands now
 		CheatImpulseCommands( iImpulse );
@@ -3990,8 +4074,10 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 		}
 		break;
 	case 101:
+		// Decay
 		gEvilImpulse101 = TRUE;
-		GiveNamedItem( "item_suit" );
+		if( !g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatchRules() )
+			GiveNamedItem( "item_suit" );
 		GiveNamedItem( "item_battery" );
 		GiveNamedItem( "weapon_crowbar" );
 		GiveNamedItem( "weapon_9mmhandgun" );
@@ -4003,19 +4089,24 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 		GiveNamedItem( "ammo_ARgrenades" );
 		GiveNamedItem( "weapon_handgrenade" );
 		GiveNamedItem( "weapon_tripmine" );
+		GiveNamedItem( "weapon_islave" );
 #if !OEM_BUILD
 		GiveNamedItem( "weapon_357" );
 		GiveNamedItem( "ammo_357" );
 		GiveNamedItem( "weapon_crossbow" );
 		GiveNamedItem( "ammo_crossbow" );
-		GiveNamedItem( "weapon_egon" );
-		GiveNamedItem( "weapon_gauss" );
-		GiveNamedItem( "ammo_gaussclip" );
+		if( !g_pGameRules->IsMultiplayer() )
+			GiveNamedItem( "weapon_egon" );
+		if( !g_pGameRules->IsMultiplayer() )
+			GiveNamedItem( "weapon_gauss" );
+		if( !g_pGameRules->IsMultiplayer() )
+			GiveNamedItem( "ammo_gaussclip" );
 		GiveNamedItem( "weapon_rpg" );
 		GiveNamedItem( "ammo_rpgclip" );
 		GiveNamedItem( "weapon_satchel" );
 		GiveNamedItem( "weapon_snark" );
-		GiveNamedItem( "weapon_hornetgun" );
+		if( !g_pGameRules->IsMultiplayer() )
+			GiveNamedItem( "weapon_hornetgun" );
 #endif
 		gEvilImpulse101 = FALSE;
 		break;
@@ -4131,6 +4222,18 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 			if( pEntity->pev->takedamage )
 				pEntity->SetThink( &CBaseEntity::SUB_Remove );
 		}
+		break;
+	case 222:
+		/* Decay */
+		m_fInfiniteAmmo = !m_fInfiniteAmmo;
+		ALERT( at_console, "Infinite Ammo.\n" );
+		PLAYER_FILL_AMMO( "9mm", 250 );
+		PLAYER_FILL_AMMO( "ARgrenades", 10 );
+		PLAYER_FILL_AMMO( "buckshot", 125 );
+		PLAYER_FILL_AMMO( "357", 36 );
+		PLAYER_FILL_AMMO( "rockets", 5 );
+		PLAYER_FILL_AMMO( "bolts", 50 );
+		PLAYER_FILL_AMMO( "uranium", 100 );
 		break;
 	}
 #endif	// HLDEMO_BUILD
@@ -4977,7 +5080,7 @@ int CBasePlayer::GetCustomDecalFrames( void )
 //=========================================================
 void CBasePlayer::DropPlayerItem( char *pszItemName )
 {
-	if( !g_pGameRules->IsMultiplayer() || ( weaponstay.value > 0 ) )
+	if( !g_pGameRules->IsDeathmatchRules() || ( weaponstay.value > 0 ) )
 	{
 		// no dropping in single player.
 		return;
@@ -5026,8 +5129,11 @@ void CBasePlayer::DropPlayerItem( char *pszItemName )
 		// item we want to drop and hit a BREAK;  pWeapon is the item.
 		if( pWeapon )
 		{
+			/* Decay 
 			if( !g_pGameRules->GetNextBestWeapon( this, pWeapon ) )
 				return; // can't drop the item they asked for, may be our last item or something we can't holster
+			*/
+			g_pGameRules->GetNextBestWeapon( this, pWeapon ); // Decay FIXME: fix cvar
 
 			UTIL_MakeVectors( pev->angles ); 
 
@@ -5140,7 +5246,7 @@ BOOL CBasePlayer::HasPlayerItemFromID( int nID )
 //=========================================================
 BOOL CBasePlayer::SwitchWeapon( CBasePlayerItem *pWeapon ) 
 {
-	if( !pWeapon->CanDeploy() )
+	if( pWeapon && !pWeapon->CanDeploy() )
 	{
 		return FALSE;
 	}
@@ -5154,9 +5260,22 @@ BOOL CBasePlayer::SwitchWeapon( CBasePlayerItem *pWeapon )
 
 	m_pActiveItem = pWeapon;
 
-	pWeapon->pev->oldbuttons = 1;
-	pWeapon->Deploy();
-	pWeapon->pev->oldbuttons = 0;
+	/* Decay */
+	if( pWeapon )
+	{
+		pWeapon->pev->oldbuttons = 1;
+		pWeapon->Deploy();
+		pWeapon->pev->oldbuttons = 0;
+	}
+	else
+	{
+		pev->viewmodel = 0;
+		pev->weaponmodel = 0;
+		m_szAnimExtention[0] = 0;
+	}
+
+	if( pev->flags & FL_FAKECLIENT )
+		AISwitchWeapon( pWeapon );
 
 	return TRUE;
 }

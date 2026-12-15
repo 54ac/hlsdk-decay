@@ -364,6 +364,7 @@ public:
 	EHANDLE m_hLastUseableItem;
 	float m_flNextUseableCheck;
 	BOOL m_fForceFlashBattery;
+	float m_flDefaultGravity;
 
 	// AI trail
 	Vector m_vecAITrail[6];

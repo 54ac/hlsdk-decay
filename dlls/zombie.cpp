@@ -18,11 +18,12 @@
 
 // UNDONE: Don't flinch every time you get hit
 
-#include	"extdll.h"
-#include	"util.h"
-#include	"cbase.h"
-#include	"monsters.h"
-#include	"schedule.h"
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "monsters.h"
+#include "schedule.h"
+#include "gamerules.h"
 
 //=========================================================
 // Monster's Anim Events Go Here
@@ -61,6 +62,10 @@ public:
 	BOOL CheckRangeAttack1( float flDot, float flDist ) { return FALSE; }
 	BOOL CheckRangeAttack2( float flDot, float flDist ) { return FALSE; }
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
+
+	/* Decay */
+	static const char *pAlertSoundsShort[];
+	static const char *pAttackHitSoundsShort[];
 };
 
 LINK_ENTITY_TO_CLASS( monster_zombie, CZombie )
@@ -103,6 +108,17 @@ const char *CZombie::pPainSounds[] =
 {
 	"zombie/zo_pain1.wav",
 	"zombie/zo_pain2.wav",
+};
+
+/* Decay */
+const char *CZombie::pAttackHitSoundsShort[] = {
+	"zombie/claw_strike1.wav",
+	"zombie/claw_strike3.wav",
+};
+
+const char *CZombie::pAlertSoundsShort[] = {
+	"zombie/zo_alert10.wav",
+	"zombie/zo_alert30.wav",
 };
 
 //=========================================================
@@ -161,7 +177,10 @@ void CZombie::AlertSound( void )
 {
 	int pitch = 95 + RANDOM_LONG( 0, 9 );
 
-	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAlertSounds ), 1.0, ATTN_NORM, 0, pitch );
+	if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAlertSoundsShort ), 1.0, ATTN_NORM, 0, pitch );
+	else
+		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAlertSounds ), 1.0, ATTN_NORM, 0, pitch );
 }
 
 void CZombie::IdleSound( void )
@@ -202,8 +221,11 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->velocity = pHurt->pev->velocity - gpGlobals->v_right * 100;
 				}
 				// Play a random attack hit sound
-				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5 , 5 ) );
-			}
+			    if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+				    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSoundsShort ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+			    else
+				    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+		    }
 			else // Play a random attack miss sound
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackMissSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 
@@ -224,9 +246,12 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5;
 					pHurt->pev->velocity = pHurt->pev->velocity + gpGlobals->v_right * 100;
 				}
-				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
-			}
-			else
+			    if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+				    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSoundsShort ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+			    else
+				    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+		    }
+		    else
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackMissSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 
 			if( RANDOM_LONG( 0, 1 ) )
@@ -244,10 +269,13 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5;
 					pHurt->pev->velocity = pHurt->pev->velocity + gpGlobals->v_forward * -100;
 				}
-				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
-			}
-			else
-				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackMissSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+			    if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+				    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSoundsShort ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+			    else
+				    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackHitSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
+		    }
+		    else
+			    EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pAttackMissSounds ), 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 
 			if( RANDOM_LONG( 0, 1 ) )
 				AttackSound();
@@ -288,11 +316,17 @@ void CZombie::Precache()
 {
 	PRECACHE_MODEL( "models/zombie.mdl" );
 
-	PRECACHE_SOUND_ARRAY( pAttackHitSounds );
+	if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		PRECACHE_SOUND_ARRAY( pAttackHitSoundsShort )
+	else
+		PRECACHE_SOUND_ARRAY( pAttackHitSounds )
 	PRECACHE_SOUND_ARRAY( pAttackMissSounds );
 	PRECACHE_SOUND_ARRAY( pAttackSounds );
 	PRECACHE_SOUND_ARRAY( pIdleSounds );
-	PRECACHE_SOUND_ARRAY( pAlertSounds );
+	if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		PRECACHE_SOUND_ARRAY( pAlertSoundsShort )
+	else
+		PRECACHE_SOUND_ARRAY( pAlertSounds )
 	PRECACHE_SOUND_ARRAY( pPainSounds );
 }
 

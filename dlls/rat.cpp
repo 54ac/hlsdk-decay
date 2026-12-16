@@ -84,6 +84,7 @@ void CRat::Spawn()
 	m_MonsterState = MONSTERSTATE_NONE;
 
 	MonsterInit();
+	pev->takedamage = DAMAGE_YES; // Decay
 }
 
 //=========================================================

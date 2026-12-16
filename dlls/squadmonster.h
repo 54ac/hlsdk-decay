@@ -118,5 +118,8 @@ public:
 
 	MONSTERSTATE GetIdealState( void );
 	Schedule_t *GetScheduleOfType( int iType );
+
+	/* Decay */
+	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 };
 #endif // SQUADMONSTER_H

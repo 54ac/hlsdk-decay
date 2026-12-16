@@ -71,6 +71,9 @@ class CTripmineGrenade : public CGrenade
 	Vector m_posOwner;
 	Vector m_angleOwner;
 	edict_t *m_pRealOwner;// tracelines don't hit PEV->OWNER, which means a player couldn't detonate his own trip mine, so we store the owner here.
+
+	/* Decay */
+	void Touch( CBaseEntity *pOther );
 };
 
 LINK_ENTITY_TO_CLASS( monster_tripmine, CTripmineGrenade )
@@ -124,7 +127,7 @@ void CTripmineGrenade::Spawn( void )
 	SetThink( &CTripmineGrenade::PowerupThink );
 	pev->nextthink = gpGlobals->time + 0.2f;
 
-	pev->takedamage = DAMAGE_YES;
+	pev->takedamage = DAMAGE_AIM; // Decay
 	pev->dmg = gSkillData.plrDmgTripmine;
 	pev->health = 1; // don't let die normally
 
@@ -368,6 +371,32 @@ void CTripmineGrenade::DelayDeathThink( void )
 
 	Explode( &tr, DMG_BLAST );
 }
+
+/* Decay */
+
+void CTripmineGrenade::Touch( CBaseEntity *pOther )
+{
+	if( pOther && pOther->IsPlayer() && pev->origin.z < pOther->pev->origin.z + pOther->pev->mins.z )
+	{
+		pev->owner = m_pRealOwner;
+		pev->health = 0;
+		Killed( VARS( pev->owner ), GIB_NORMAL );
+	}
+
+	CBaseEntity::Touch( pOther );
+}
+
+BOOL TripmineNearby( Vector vecPos )
+{
+	CBaseEntity *pMine = NULL;
+
+	while( ( pMine = UTIL_FindEntityByClassname( pMine, "monster_tripmine" ) ) != NULL )
+	{
+		if( ( vecPos - pMine->pev->origin ).Length() < 16 )
+			return TRUE;
+	}
+	return FALSE;
+}
 #endif
 
 LINK_ENTITY_TO_CLASS( weapon_tripmine, CTripmine )
@@ -395,7 +424,7 @@ void CTripmine::Spawn()
 #if CLIENT_DLL
 	if( !bIsMultiplayer() )
 #else
-	if( !g_pGameRules->IsDeathmatch() )
+	if( !g_pGameRules->IsDeathmatchRules() )
 #endif
 	{
 		UTIL_SetSize( pev, Vector( -16.0f, -16.0f, 0.0f ), Vector( 16.0f, 16.0f, 28.0f ) ); 
@@ -462,20 +491,24 @@ void CTripmine::PrimaryAttack( void )
 
 	UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 128.0f, dont_ignore_monsters, ENT( m_pPlayer->pev ), &tr );
 
-	int flags;
-#if CLIENT_WEAPONS
-	flags = FEV_NOTHOST;
-#else
-	flags = 0;
-#endif
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usTripFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, 0, 0, m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] == 1, 0 );
-
 	if( tr.flFraction < 1.0f )
 	{
 		CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
-		if( pEntity && !( pEntity->pev->flags & FL_CONVEYOR ) )
+		if( pEntity && !( pEntity->pev->flags & FL_CONVEYOR )
+#if !CLIENT_DLL
+		    && !TripmineNearby( tr.vecEndPos )
+#endif
+		)
 		{
 			Vector angles = UTIL_VecToAngles( tr.vecPlaneNormal );
+
+			int flags;
+#if CLIENT_WEAPONS
+			flags = FEV_NOTHOST;
+#else
+			flags = 0;
+#endif
+			PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usTripFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, 0, 0, m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] == 1, 0 );
 
 			CBaseEntity::Create( "monster_tripmine", tr.vecEndPos + tr.vecPlaneNormal * 8.0f, angles, m_pPlayer->edict() );
 
@@ -507,6 +540,7 @@ void CTripmine::PrimaryAttack( void )
 
 void CTripmine::WeaponIdle( void )
 {
+	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
 	pev->body = 0;
 
 	if( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )

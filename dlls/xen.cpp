@@ -318,10 +318,15 @@ void CXenTree::Precache( void )
 
 void CXenTree::Touch( CBaseEntity *pOther )
 {
+	if( !pOther )
+		return;
+
 	if( !pOther->IsPlayer() && FClassnameIs( pOther->pev, "monster_bigmomma" ) )
 		return;
 
-	Attack();
+	/* Decay */
+	if( pOther->MyMonsterPointer() )
+		Attack();
 }
 
 void CXenTree::Attack( void )

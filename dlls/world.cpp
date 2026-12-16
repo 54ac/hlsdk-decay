@@ -226,6 +226,7 @@ static void InitBodyQue( void )
 //
 void CopyToBodyQue( entvars_t *pev ) 
 {
+	/* Decay FIXME: empty on PS2
 	if( ( pev->effects & EF_NODRAW ) || !pev->modelindex )
 		return;
 
@@ -254,6 +255,7 @@ void CopyToBodyQue( entvars_t *pev )
 	UTIL_SetOrigin( pevHead, pev->origin );
 	UTIL_SetSize( pevHead, pev->mins, pev->maxs );
 	g_pBodyQueueHead = pevHead->owner;
+	*/
 }
 
 CGlobalState::CGlobalState( void )
@@ -618,7 +620,7 @@ void CWorld::Precache( void )
 		CVAR_SET_FLOAT( "sv_zmax", 4096 );
 
 	// g-cont. moved here to right restore global WaveHeight on save\restore level
-	CVAR_SET_FLOAT( "sv_wateramp", pev->scale );
+	// CVAR_SET_FLOAT( "sv_wateramp", pev->scale ); // Decay FIXME: fix cvar
 
 	if( pev->netname )
 	{
@@ -639,14 +641,16 @@ void CWorld::Precache( void )
 	else
 		CVAR_SET_FLOAT( "v_dark", 0.0f );
 
-	pev->spawnflags &= ~SF_WORLD_DARK;		// g-cont. don't apply fade after save\restore
+	// Decay FIXME: fix cvar
+	// pev->spawnflags &= ~SF_WORLD_DARK;		// g-cont. don't apply fade after save\restore
 
 	if( pev->spawnflags & SF_WORLD_TITLE )
 		gDisplayTitle = TRUE;		// display the game title if this key is set
 	else
 		gDisplayTitle = FALSE;
 
-	pev->spawnflags &= ~SF_WORLD_TITLE;		// g-cont. don't show logo after save\restore
+	// Decay FIXME: fix cvar
+	// pev->spawnflags &= ~SF_WORLD_TITLE;		// g-cont. don't show logo after save\restore
 
 	if( pev->spawnflags & SF_WORLD_FORCETEAM )
 	{
@@ -694,6 +698,7 @@ void CWorld::KeyValue( KeyValueData *pkvd )
 		// Sent over net now.
 		pev->scale = atof( pkvd->szValue ) * ( 1.0f / 8.0f );
 		pkvd->fHandled = TRUE;
+		CVAR_SET_FLOAT( "sv_wateramp", pev->scale ); // Decay FIXME: fix cvar - move to precache
 	}
 	else if( FStrEq( pkvd->szKeyName, "MaxRange" ) )
 	{

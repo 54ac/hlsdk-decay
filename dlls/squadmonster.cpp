@@ -167,7 +167,7 @@ void CSquadMonster::SquadRemove( CSquadMonster *pRemove )
 		{
 			for( int i = 0; i < MAX_SQUAD_MEMBERS - 1; i++ )
 			{
-				if( pSquadLeader->m_hSquadMember[i] == pRemove )
+				if( pSquadLeader->m_hSquadMember[i] == this ) // Decay FIXME: fix cvar == pRemove
 				{
 					pSquadLeader->m_hSquadMember[i] = NULL;
 					break;
@@ -256,10 +256,12 @@ void CSquadMonster::SquadMakeEnemy( CBaseEntity *pEnemy )
 		if( pMember )
 		{
 			// reset members who aren't activly engaged in fighting
-			if( pMember->m_hEnemy != pEnemy && !pMember->HasConditions( bits_COND_SEE_ENEMY )
+			if( pMember->m_hEnemy != pEnemy && !pMember->HasConditions( bits_COND_SEE_ENEMY ) )
+			/* Decay FIXME: fix cvar
 					&& ( pMember->m_pSchedule && (pMember->m_pSchedule->iInterruptMask & bits_COND_NEW_ENEMY) )
 					// My enemy might be not an enemy for member of my squad, e.g. if I was provoked by player.
 					&& pMember->IRelationship(pEnemy) >= R_DL )
+			*/
 			{
 				if( pMember->m_hEnemy != 0 )
 				{
@@ -613,4 +615,41 @@ Schedule_t *CSquadMonster::GetScheduleOfType( int iType )
 	default:
 		return CBaseMonster::GetScheduleOfType( iType );
 	}
+}
+
+/* Decay */
+int CSquadMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+{
+	if( pevAttacker && flDamage >= pev->max_health )
+	{
+		CSquadMonster *pSquadLeader = MySquadLeader();
+		if( pSquadLeader )
+		{
+			for( int i = 0; i < MAX_SQUAD_MEMBERS; i++ )
+			{
+				CSquadMonster *pMember = pSquadLeader->MySquadMember( i );
+				if( pMember && pMember->m_hEnemy == NULL )
+				{
+					Vector vecDir;
+					TraceResult tr;
+
+					vecDir = ( pevAttacker->origin + pevAttacker->view_ofs ) - ( pMember->pev->origin + pMember->pev->view_ofs );
+					g_vecAttackDir = vecDir.Normalize();
+					UTIL_TraceLineNoStudio( pMember->pev->origin + pMember->pev->view_ofs, pevAttacker->origin + pevAttacker->view_ofs + g_vecAttackDir * m_flDistLook, dont_ignore_monsters, pMember->edict(), &tr );
+					if( tr.flFraction != 1.0f )
+					{
+						pMember->m_hEnemy = Instance( tr.pHit );
+						pMember->m_vecEnemyLKP = pevAttacker->origin;
+						pMember->SetConditions( bits_COND_NEW_ENEMY );
+					}
+					else
+					{
+						m_IdealMonsterState = MONSTERSTATE_HUNT;
+					}
+				}
+			}
+		}
+	}
+
+	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
 }

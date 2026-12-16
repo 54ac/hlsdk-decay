@@ -57,6 +57,10 @@
 #define SF_MONSTER_TURRET_AUTOACTIVATE	32
 #define SF_MONSTER_TURRET_STARTINACTIVE	64
 #define SF_MONSTER_WAIT_UNTIL_PROVOKED	64 // don't attack the player unless provoked
+/* Decay */
+#define SF_MONSTER_SCRIPTKILLABLE 0x4000
+#define SF_MONSTER_NOFOLLOW       0x10000
+#define SF_MONSTER_NOAUTOAIM      0x80000
 
 // MoveToOrigin stuff
 #define MOVE_START_TURN_DIST		64 // when this far away from moveGoal, start turning to face next goal
@@ -140,6 +144,7 @@ enum
 class CGib : public CBaseEntity
 {
 public:
+	using CBaseEntity::Spawn;
 	void Spawn( const char *szGibModel );
 	void EXPORT BounceGibTouch( CBaseEntity *pOther );
 	void EXPORT StickyGibTouch( CBaseEntity *pOther );
@@ -148,7 +153,7 @@ public:
 
 	virtual int ObjectCaps( void ) { return ( CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION ) | FCAP_DONT_SAVE; }
 	static void SpawnHeadGib( entvars_t *pevVictim );
-	static void SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human );
+	static void SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human, int fBig = 0 ); // Decay
 	static void SpawnStickyGibs( entvars_t *pevVictim, Vector vecOrigin, int cGibs );
 
 	int m_bloodColor;

@@ -151,6 +151,9 @@ TYPEDESCRIPTION CBasePlayer::m_playerSaveData[] = {
 	DEFINE_FIELD( CBasePlayer, m_hLastUseableItem, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_flNextUseableCheck, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayer, m_flDefaultGravity, FIELD_FLOAT ),
+	DEFINE_FIELD( CBasePlayer, m_hTargetedEnemy, FIELD_EHANDLE ),
+	DEFINE_FIELD( CBasePlayer, m_hAutoAimTarget, FIELD_EHANDLE ),
+	DEFINE_FIELD( CBasePlayer, m_vecLastTargetPos, FIELD_VECTOR ),
 };
 
 int giPrecacheGrunt = 0;
@@ -710,9 +713,14 @@ void CBasePlayer::PackDeadPlayerItems( void )
 {
 	int iWeaponRules;
 	int iAmmoRules;
-	int i, j;
-	CBasePlayerWeapon *rgpPackWeapons[MAX_WEAPONS] = {0,};
-	int iPackAmmo[MAX_AMMO_SLOTS];
+	int i;
+	/* Decay */
+	// int j;
+	CBasePlayerWeapon *rgpPackWeapons[MAX_WEAPONS + 1] = {
+		0,
+	};
+	int iPackAmmo[MAX_AMMO_SLOTS + 1];
+
 	int iPW = 0;// index into packweapons array
 	int iPA = 0;// index into packammo array
 
@@ -757,12 +765,13 @@ void CBasePlayer::PackDeadPlayerItems( void )
 
 				if( rgpPackWeapons[iPW] )
 				{
+					/* Decay // FIXME: fix cvar
 					// complete the reload.
 					j = Q_min( rgpPackWeapons[iPW]->iMaxClip() - rgpPackWeapons[iPW]->m_iClip, m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] );
 
 					// Add them to the clip
 					rgpPackWeapons[iPW]->m_iClip += j;
-					m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] -= j;
+					m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] -= j; */
 					iPW++;
 				}
 				pPlayerItem = pPlayerItem->m_pNext;
@@ -814,58 +823,38 @@ void CBasePlayer::PackDeadPlayerItems( void )
 	iPA = 0;
 	iPW = 0;
 
-	if( g_pGameRules->IsBustingGame())
+	bool bPackItems = true;
+	/* Decay FIXME: fix cvar
+	if ( iAmmoRules == GR_PLR_DROP_AMMO_ACTIVE && iWeaponRules == GR_PLR_DROP_GUN_ACTIVE )
 	{
+		if ( rgpPackWeapons[0] == NULL
+			|| ( FClassnameIs( rgpPackWeapons[0]->pev, "weapon_satchel" ) && ( iPackAmmo[0] == -1 || ( m_rgAmmo[iPackAmmo[0]] == 0 ) ) ) )
+		{
+			bPackItems = false;
+		}
+	} */
+
+	if( bPackItems )
+	{
+		// pack the ammo
+		while( iPackAmmo[iPA] != -1 )
+		{
+			pWeaponBox->PackAmmo( MAKE_STRING( CBasePlayerItem::AmmoInfoArray[iPackAmmo[iPA]].pszName ), m_rgAmmo[iPackAmmo[iPA]] );
+			iPA++;
+		}
+
+		// now pack all of the items in the lists
 		while( rgpPackWeapons[iPW] )
 		{
 			// weapon unhooked from the player. Pack it into der box.
-			if( FClassnameIs( rgpPackWeapons[iPW]->pev, "weapon_egon" ))
-			{
-				pWeaponBox->PackWeapon( rgpPackWeapons[iPW] );
-				SET_MODEL( pWeaponBox->edict(), "models/w_egon.mdl" );
-				pWeaponBox->pev->velocity = g_vecZero;
-				pWeaponBox->pev->renderfx = kRenderFxGlowShell;
-				pWeaponBox->pev->renderamt = 25;
-				pWeaponBox->pev->rendercolor = Vector( 0, 75, 250 );
-				break;
-			}
+			pWeaponBox->PackWeapon( rgpPackWeapons[iPW] );
+
 			iPW++;
 		}
 	}
-	else
-	{
-		bool bPackItems = true;
-		if ( iAmmoRules == GR_PLR_DROP_AMMO_ACTIVE && iWeaponRules == GR_PLR_DROP_GUN_ACTIVE )
-		{
-			if ( rgpPackWeapons[0] == NULL
-				|| ( FClassnameIs( rgpPackWeapons[0]->pev, "weapon_satchel" ) && ( iPackAmmo[0] == -1 || ( m_rgAmmo[iPackAmmo[0]] == 0 ) ) ) )
-			{
-				bPackItems = false;
-			}
-		}
 
-		if ( bPackItems )
-		{
-			// pack the ammo
-			while( iPackAmmo[iPA] != -1 )
-			{
-				pWeaponBox->PackAmmo( MAKE_STRING( CBasePlayerItem::AmmoInfoArray[iPackAmmo[iPA]].pszName ), m_rgAmmo[iPackAmmo[iPA]] );
-				iPA++;
-			}
-
-			// now pack all of the items in the lists
-			while( rgpPackWeapons[iPW] )
-			{
-				// weapon unhooked from the player. Pack it into der box.
-				pWeaponBox->PackWeapon( rgpPackWeapons[iPW] );
-
-				iPW++;
-			}
-		}
-
-		pWeaponBox->pev->velocity = pev->velocity * 1.2f;// weaponbox has player's velocity, then some.
-	}
-	RemoveAllItems( TRUE );// now strip off everything that wasn't handled by the code above.
+	pWeaponBox->pev->velocity = pev->velocity * 1.2f; // weaponbox has player's velocity, then some.
+	RemoveAllItems( TRUE );                           // now strip off everything that wasn't handled by the code above.
 }
 
 void CBasePlayer::RemoveAllItems( BOOL removeSuit )
@@ -1996,6 +1985,48 @@ void CBasePlayer::PreThink( void )
 	if( g_fGameOver )
 		return;         // intermission or finale
 
+	/* Decay */
+	if( !g_pGameRules->IsDeathmatchRules() && !( pev->flags & FL_FAKECLIENT ) )
+	{
+		if( ( buttonsChanged & IN_ALT1 ) && ( m_afButtonPressed & IN_ALT1 ) )
+		{
+			if( !(CBaseEntity *)m_hTargetedEnemy )
+			{
+				if( g_iSkillLevel == 1 )
+					AcquireTarget( GetGunPosition(), 8192, 0.70710677f );
+				else if( g_iSkillLevel == 2 )
+					AcquireTarget( GetGunPosition(), 8192, 0.37460659f );
+				else
+					AcquireTarget( GetGunPosition(), 8192, 0.13052619f );
+			}
+			else
+			{
+				ReleaseTarget();
+			}
+		}
+
+		if( (CBaseEntity *)m_hTargetedEnemy )
+		{
+			if( ( (CBaseEntity *)m_hTargetedEnemy )->pev->deadflag != DEAD_NO ||
+			    ( (CBaseEntity *)m_hTargetedEnemy )->pev->takedamage == DAMAGE_NO )
+				ReleaseTarget();
+		}
+
+		// Decay: PC server tracking with fixangle
+		if( (CBaseEntity *)m_hTargetedEnemy )
+		{
+			Vector vecTargetPos;
+			( (CBaseAnimating *)(CBaseEntity *)m_hTargetedEnemy )->GetLastAttachment( vecTargetPos );
+			TrackTarget( pev->v_angle, vecTargetPos );
+			if( (CBaseEntity *)m_hTargetedEnemy )
+				pev->fixangle = TRUE;
+		}
+		else if( (CBaseEntity *)m_hTargetSpot )
+		{
+			ReleaseTarget();
+		}
+	}
+
 	UTIL_MakeVectors( pev->v_angle );             // is this still used?
 
 	ItemPreFrame();
@@ -3066,7 +3097,7 @@ void CBasePlayer::Spawn( void )
 	pev->classname = MAKE_STRING( "player" );
 	pev->health = 100;
 	pev->armorvalue = 0;
-	pev->takedamage = DAMAGE_AIM;
+	pev->takedamage = DAMAGE_YES; // Decay
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_WALK;
 	pev->max_health = pev->health;
@@ -3163,6 +3194,9 @@ void CBasePlayer::Spawn( void )
 	m_flNextUseableCheck = 0;
 	m_fForceFlashBattery = FALSE;
 	m_flDefaultGravity = 1.0f;
+	m_hTargetedEnemy = NULL;
+	m_afButtonPressed &= ~IN_ALT1;
+	m_afButtonReleased &= ~IN_ALT1;
 
 	SET_VIEW(edict(), edict());
 
@@ -3312,7 +3346,6 @@ int CBasePlayer::Restore( CRestore &restore )
 
 	if( (CBaseEntity *)m_hTargetedEnemy )
 	{
-		( (CBaseEntity *)m_hTargetedEnemy )->pev->effects &= ~256;
 		m_hTargetedEnemy = NULL;
 		UTIL_Remove( m_hTargetSpot );
 		m_hTargetSpot = NULL;
@@ -3778,6 +3811,13 @@ public:
 
 void CSprayCan::Spawn( entvars_t *pevOwner )
 {
+	// Decay FIXME: fix cvar - enable sprays
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		UTIL_Remove( this );
+		return;
+	}
+
 	pev->origin = pevOwner->origin + Vector( 0, 0, 32 );
 	pev->angles = pevOwner->v_angle;
 	pev->owner = ENT( pevOwner );
@@ -4834,36 +4874,56 @@ void CBasePlayer::EnableControl( BOOL fControl )
 #define DOT_20DEGREE  0.9396926207859
 #define DOT_25DEGREE  0.9063077870367
 
+/* Decay */
+
 //=========================================================
 // Autoaim
 // set crosshair position to point to enemey
 //=========================================================
+// Decay: PC replacement for PS2_RELEASE_TARGET()
+void CBasePlayer::ReleaseTarget( void )
+{
+	if( (CBaseEntity *)m_hTargetedEnemy )
+		m_hTargetedEnemy = NULL;
+	if( (CBaseEntity *)m_hTargetSpot )
+	{
+		UTIL_Remove( m_hTargetSpot );
+		m_hTargetSpot = NULL;
+	}
+}
+
 Vector CBasePlayer::GetAutoaimVector( float flDelta )
 {
-	if( g_iSkillLevel == SKILL_HARD )
+	if( g_pGameRules->IsDeathmatchRules() || ( pev->flags & FL_FAKECLIENT ) )
 	{
+		m_vecAutoAim = Vector( 0, 0, 0 );
+		if( m_vecAutoAim.x != m_lastx ||
+		    m_vecAutoAim.y != m_lasty )
+		{
+			SET_CROSSHAIRANGLE( edict(), -m_vecAutoAim.x, m_vecAutoAim.y );
+
+			m_lastx = (int)m_vecAutoAim.x;
+			m_lasty = (int)m_vecAutoAim.y;
+		}
 		UTIL_MakeVectors( pev->v_angle + pev->punchangle );
 		return gpGlobals->v_forward;
 	}
 
-	Vector vecSrc = GetGunPosition();
-	float flDist = 8192.0f;
+	if( g_iSkillLevel == 3 )
+		flDelta *= 0.5f;
+	else if( g_iSkillLevel != 2 )
+		flDelta += flDelta;
 
-	// always use non-sticky autoaim
-	// UNDONE: use sever variable to chose!
-	if( 1 || g_iSkillLevel == SKILL_MEDIUM )
-	{
-		m_vecAutoAim = Vector( 0, 0, 0 );
-		// flDelta *= 0.5;
-	}
+	Vector vecSrc = GetGunPosition();
+	float flDist = 2048;
+
+	m_vecAutoAim = Vector( 0, 0, 0 );
 
 	BOOL m_fOldTargeting = m_fOnTarget;
 	Vector angles = AutoaimDeflection(vecSrc, flDist, flDelta );
 
 	// update ontarget if changed
-	if( !g_pGameRules->AllowAutoTargetCrosshair() )
-		m_fOnTarget = 0;
-	else if( m_fOldTargeting != m_fOnTarget )
+	if( m_pActiveItem && m_fOldTargeting != m_fOnTarget )
 	{
 		m_pActiveItem->UpdateItemInfo();
 	}
@@ -4877,43 +4937,41 @@ Vector CBasePlayer::GetAutoaimVector( float flDelta )
 	if( angles.y < -180 )
 		angles.y += 360;
 
-	if( angles.x > 25 )
-		angles.x = 25;
-	if( angles.x < -25 )
-		angles.x = -25;
-	if( angles.y > 12 )
-		angles.y = 12;
-	if( angles.y < -12 )
-		angles.y = -12;
-
-	// always use non-sticky autoaim
-	// UNDONE: use sever variable to chose!
-	if( 0 || g_iSkillLevel == SKILL_EASY )
+	if( angles.x > 25 || angles.x < -25 )
 	{
-		m_vecAutoAim = m_vecAutoAim * 0.67f + angles * 0.33f;
+		angles = Vector( 0, 0, 0 );
+		m_hAutoAimTarget = NULL;
+		if( !(CBaseEntity *)m_hTargetedEnemy )
+			m_fOnTarget = 1;
+	}
+
+	if( !(CBaseEntity *)m_hTargetedEnemy )
+	{
+		float t = gpGlobals->frametime * 8;
+		if( t > 1 )
+			t = 1;
+		m_vecAutoAim = m_vecAutoAimPrev * ( 1 - t ) + angles * t;
 	}
 	else
 	{
-		m_vecAutoAim = angles * 0.9f;
+		m_vecAutoAim = angles;
 	}
-
-	// m_vecAutoAim = m_vecAutoAim * 0.99;
+	m_vecAutoAimPrev = m_vecAutoAim;
 
 	// Don't send across network if sv_aim is 0
-	if( g_psv_aim->value && g_psv_allow_autoaim && g_psv_allow_autoaim->value )
+	if( g_psv_aim->value != 0 )
 	{
-		if( m_vecAutoAim.x != m_lastx || m_vecAutoAim.y != m_lasty )
+		if( m_vecAutoAim.x != m_lastx ||
+		    m_vecAutoAim.y != m_lasty )
 		{
 			SET_CROSSHAIRANGLE( edict(), -m_vecAutoAim.x, m_vecAutoAim.y );
 
-			m_lastx = (int)m_vecAutoAim.x;
-			m_lasty = (int)m_vecAutoAim.y;
+			m_lastx = m_vecAutoAim.x;
+			m_lasty = m_vecAutoAim.y;
 		}
 	}
 
-	// ALERT( at_console, "%f %f\n", angles.x, angles.y );
-
-	UTIL_MakeVectors( pev->v_angle + pev->punchangle + m_vecAutoAim );
+	UTIL_MakeVectors( pev->v_angle + pev->punchangle );
 	return gpGlobals->v_forward;
 }
 
@@ -4923,35 +4981,74 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 	CBaseEntity *pEntity;
 	float bestdot;
 	Vector bestdir;
+	Vector vecTarget;
 	edict_t *bestent;
 	TraceResult tr;
 
-	if( !( g_psv_aim->value && g_psv_allow_autoaim && g_psv_allow_autoaim->value ))
+	if( g_psv_aim->value == 0 )
 	{
-		m_fOnTarget = FALSE;
+		if( !(CBaseEntity *)m_hTargetedEnemy )
+			m_fOnTarget = TRUE;
 		return g_vecZero;
 	}
 
-	UTIL_MakeVectors( pev->v_angle + pev->punchangle + m_vecAutoAim );
+	if( (CBaseEntity *)m_hTargetedEnemy && !( (CBaseEntity *)m_hTargetedEnemy )->pev->deadflag && ( (CBaseEntity *)m_hTargetedEnemy )->pev->takedamage != DAMAGE_NO && !( ( (CBaseEntity *)m_hTargetedEnemy )->pev->effects & EF_NODRAW ) )
+	{
+		if( ( pev->waterlevel != 3 && ( (CBaseEntity *)m_hTargetedEnemy )->pev->waterlevel == 3 ) || ( pev->waterlevel == 3 && ( (CBaseEntity *)m_hTargetedEnemy )->pev->waterlevel != 3 ) )
+		{
+			ReleaseTarget();
+		}
+		else
+		{
+			( (CBaseAnimating *)(CBaseEntity *)m_hTargetedEnemy )->GetLastAttachment( vecTarget );
+			bestdir = ( vecTarget - vecSrc ).Normalize();
+			bestdir = UTIL_VecToAngles( bestdir );
+			bestdir.x = -bestdir.x;
+			bestdir = bestdir - pev->v_angle;
+
+			if( ( (CBaseEntity *)m_hTargetedEnemy )->MyMonsterPointer() )
+			{
+				m_fOnTarget = 2;
+				if( ( (CBaseMonster *)(CBaseEntity *)m_hTargetedEnemy )->IRelationship( this ) < 0 )
+					m_fOnTarget = 3;
+			}
+			return bestdir;
+		}
+	}
+
+	UTIL_MakeVectors( pev->v_angle + m_vecAutoAim );
 
 	// try all possible entities
 	bestdir = gpGlobals->v_forward;
 	bestdot = flDelta; // +- 10 degrees
 	bestent = NULL;
 
-	m_fOnTarget = FALSE;
+	m_fOnTarget = TRUE;
 
-	UTIL_TraceLine( vecSrc, vecSrc + bestdir * flDist, dont_ignore_monsters, edict(), &tr );
+	UTIL_TraceLineNoStudio( vecSrc, vecSrc + bestdir * flDist, dont_ignore_monsters, edict(), &tr );
 
-	if( tr.pHit && tr.pHit->v.takedamage != DAMAGE_NO )
+	if( tr.pHit && tr.pHit->v.takedamage != DAMAGE_NO && !( tr.pHit->v.effects & EF_NODRAW ) && !( tr.pHit->v.spawnflags & SF_MONSTER_NOAUTOAIM ) )
 	{
 		// don't look through water
 		if( !( ( pev->waterlevel != 3 && tr.pHit->v.waterlevel == 3 ) || ( pev->waterlevel == 3 && tr.pHit->v.waterlevel == 0 ) ) )
 		{
 			if( tr.pHit->v.takedamage == DAMAGE_AIM )
-				m_fOnTarget = TRUE;
+			{
+				m_hAutoAimTarget = Instance( tr.pHit );
+				if( ( (CBaseEntity *)m_hAutoAimTarget )->MyMonsterPointer() )
+				{
+					m_fOnTarget = 2;
+					if( ( (CBaseMonster *)(CBaseEntity *)m_hAutoAimTarget )->IRelationship( this ) < 0 )
+						m_fOnTarget = 3;
+				}
 
-			return m_vecAutoAim;
+				( (CBaseAnimating *)(CBaseEntity *)m_hAutoAimTarget )->GetLastAttachment( vecTarget );
+				bestdir = ( vecTarget - vecSrc ).Normalize();
+				bestdir = UTIL_VecToAngles( bestdir );
+				bestdir.x = -bestdir.x;
+				bestdir = bestdir - pev->v_angle;
+				return bestdir;
+			}
 		}
 	}
 
@@ -4961,16 +5058,16 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 		Vector dir;
 		float dot;
 
-		if( pEdict->free )	// Not in use
+		if( pEdict->free ) // Not in use
 			continue;
 
 		if( pEdict->v.takedamage != DAMAGE_AIM )
 			continue;
 		if( pEdict == edict() )
 			continue;
-		//if( pev->team > 0 && pEdict->v.team == pev->team )
-		//	continue;	// don't aim at teammate
 		if( !g_pGameRules->ShouldAutoAim( this, pEdict ) )
+			continue;
+		if( pEdict->v.effects & EF_NODRAW )
 			continue;
 
 		pEntity = Instance( pEdict );
@@ -4984,7 +5081,12 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 		if( ( pev->waterlevel != 3 && pEntity->pev->waterlevel == 3 ) || ( pev->waterlevel == 3 && pEntity->pev->waterlevel == 0 ) )
 			continue;
 
-		center = pEntity->BodyTarget( vecSrc );
+		if( !pEntity->MyMonsterPointer() )
+			continue;
+		if( pEntity->pev->spawnflags & SF_MONSTER_NOAUTOAIM )
+			continue;
+
+		center = pEntity->Center();
 
 		dir = ( center - vecSrc ).Normalize();
 
@@ -4992,7 +5094,7 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 		if( DotProduct( dir, gpGlobals->v_forward ) < 0 )
 			continue;
 
-		dot = fabs( DotProduct( dir, gpGlobals->v_right ) ) + fabs( DotProduct( dir, gpGlobals->v_up ) ) * 0.5f;
+		dot = fabsf( DotProduct( dir, gpGlobals->v_right ) ) + fabsf( DotProduct( dir, gpGlobals->v_up ) ) * 0.5f;
 
 		// tweek for distance
 		dot *= 1.0f + 0.2f * ( ( center - vecSrc ).Length() / flDist );
@@ -5000,20 +5102,9 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 		if( dot > bestdot )
 			continue;	// to far to turn
 
-		UTIL_TraceLine( vecSrc, center, dont_ignore_monsters, edict(), &tr );
+		UTIL_TraceLineNoStudio( vecSrc, center, dont_ignore_monsters, edict(), &tr );
 		if( tr.flFraction != 1.0f && tr.pHit != pEdict )
-		{
-			// ALERT( at_console, "hit %s, can't see %s\n", STRING( tr.pHit->v.classname ), STRING( pEdict->v.classname ) );
 			continue;
-		}
-
-		// don't shoot at friends
-		if( IRelationship( pEntity ) < 0 )
-		{
-			if( !pEntity->IsPlayer() && !g_pGameRules->IsDeathmatch() )
-				// ALERT( at_console, "friend\n" );
-				continue;
-		}
 
 		// can shoot at this one
 		bestdot = dot;
@@ -5025,14 +5116,19 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 	{
 		bestdir = UTIL_VecToAngles( bestdir );
 		bestdir.x = -bestdir.x;
-		bestdir = bestdir - pev->v_angle - pev->punchangle;
+		bestdir = bestdir - pev->v_angle;
 
-		if( bestent->v.takedamage == DAMAGE_AIM )
-			m_fOnTarget = TRUE;
-
+		m_hAutoAimTarget = Instance( bestent );
+		if( ( (CBaseEntity *)m_hAutoAimTarget )->MyMonsterPointer() )
+		{
+			m_fOnTarget = 2;
+			if( ( (CBaseMonster *)(CBaseEntity *)m_hAutoAimTarget )->IRelationship( this ) < 0 )
+				m_fOnTarget = 3;
+		}
 		return bestdir;
 	}
 
+	m_hAutoAimTarget = NULL;
 	return Vector( 0, 0, 0 );
 }
 
@@ -5041,9 +5137,119 @@ void CBasePlayer::ResetAutoaim()
 	if( m_vecAutoAim.x != 0 || m_vecAutoAim.y != 0 )
 	{
 		m_vecAutoAim = Vector( 0, 0, 0 );
+		m_vecAutoAimPrev = g_vecZero;
 		SET_CROSSHAIRANGLE( edict(), 0, 0 );
 	}
-	m_fOnTarget = FALSE;
+	if( !(CBaseEntity *)m_hTargetedEnemy )
+		m_fOnTarget = TRUE;
+}
+
+void CBasePlayer::TrackTarget( Vector &vecAngles, Vector &vecTargetPos )
+{
+	if( (CBaseEntity *)m_hTargetedEnemy )
+	{
+		if( !IsAlive() || ( (CBaseEntity *)m_hTargetedEnemy )->pev->deadflag != DEAD_NO || ( (CBaseEntity *)m_hTargetedEnemy )->pev->takedamage == DAMAGE_NO || ( ( (CBaseEntity *)m_hTargetedEnemy )->pev->effects & EF_NODRAW ) )
+		{
+			ReleaseTarget();
+			return;
+		}
+
+		Vector vecNew;
+		Vector dir;
+		Vector vecTarget;
+		Vector angles;
+		float flOfs;
+
+		if( STRING( ( (CBaseEntity *)m_hTargetedEnemy )->pev->model ) && ( STRING( ( (CBaseEntity *)m_hTargetedEnemy )->pev->model ) )[0] == '*' )
+			m_vecLastTargetPos = VecBModelOrigin( ( (CBaseEntity *)m_hTargetedEnemy )->pev );
+		else
+			m_vecLastTargetPos = vecTargetPos;
+
+		dir = ( m_vecLastTargetPos - EyePosition() ).Normalize();
+		vecNew = UTIL_VecToAngles( dir );
+		vecNew.x = vecAngles.x;
+		vecNew.z = vecAngles.z;
+
+		vecTarget = m_vecLastTargetPos;
+		if( m_fTargetFirstTrack == 1 || ( !g_pGameRules->IsDeathmatchRules() && !g_pGameRules->IsMultiplayer() && g_iSkillLevel == 1 && ( (CBaseEntity *)m_hTargetedEnemy )->pev->deadflag == DEAD_NO ) )
+		{
+			flOfs = 0;
+			m_fTargetFirstTrack = 0;
+		}
+		else
+		{
+			flOfs = ( ( (CBaseEntity *)m_hTargetedEnemy )->pev->absmax.z - ( (CBaseEntity *)m_hTargetedEnemy )->pev->absmin.z ) * 0.5f;
+		}
+
+		vecTarget.z += flOfs;
+		dir = ( vecTarget - EyePosition() ).Normalize();
+		angles = UTIL_VecToAngles( dir );
+		angles.x = -angles.x;
+		if( angles.x > 180 )
+			angles.x -= 360;
+		else if( angles.x < -180 )
+			angles.x += 360;
+
+		if( UTIL_AngleDiff( vecAngles.x, angles.x ) <= 0 )
+		{
+			vecNew.x = angles.x;
+		}
+		else
+		{
+			vecTarget = m_vecLastTargetPos;
+			vecTarget.z -= flOfs;
+			dir = ( vecTarget - EyePosition() ).Normalize();
+			angles = UTIL_VecToAngles( dir );
+			angles.x = -angles.x;
+			if( angles.x > 180 )
+				angles.x -= 360;
+			else if( angles.x < -180 )
+				angles.x += 360;
+
+			if( UTIL_AngleDiff( vecAngles.x, angles.x ) >= 0 )
+				vecNew.x = angles.x;
+		}
+
+		vecAngles = vecNew;
+	}
+	else if( (CBaseEntity *)m_hTargetSpot )
+	{
+		UTIL_Remove( m_hTargetSpot );
+		m_hTargetSpot = NULL;
+	}
+}
+
+void CBasePlayer::AcquireTarget( Vector vecSrc, float flDist, float flDot )
+{
+	if( g_psv_aim->value == 0 )
+	{
+		m_fOnTarget = TRUE;
+		return;
+	}
+
+	if( !(CBaseEntity *)m_hAutoAimTarget )
+		return;
+
+	m_hTargetedEnemy = m_hAutoAimTarget;
+
+	if( ( (CBaseEntity *)m_hAutoAimTarget )->MyMonsterPointer() )
+	{
+		m_fOnTarget = 2;
+		if( ( (CBaseMonster *)(CBaseEntity *)m_hAutoAimTarget )->IRelationship( this ) <= R_NO )
+			m_fOnTarget = 3;
+	}
+
+	if( !(CBaseEntity *)m_hTargetSpot )
+	{
+		if( IsSlave() )
+			m_hTargetSpot = CTargetSpot::Create( 3 );
+		else
+			m_hTargetSpot = CTargetSpot::Create( m_iTeamNum );
+
+		( (CTargetSpot *)(CBaseEntity *)m_hTargetSpot )->SetTarget( m_hTargetedEnemy );
+	}
+
+	m_fTargetFirstTrack = 1;
 }
 
 /*
@@ -5307,7 +5513,7 @@ void CBasePlayer::FindUseable( void )
 				continue;
 			if( !strcmp( STRING( pObject->pev->classname ), "func_pushable" ) )
 				continue;
-			if( pObject->pev->spawnflags & 0x200 )
+			if( pObject->pev->spawnflags & SF_ITEM_NOHIGHLIGHT )
 				continue;
 
 			Vector vecOrigin = pObject->pev->origin;

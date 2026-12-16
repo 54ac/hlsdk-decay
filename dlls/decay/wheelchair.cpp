@@ -519,7 +519,7 @@ void CWheelchair::Spawn( void )
 
 	MonsterInit();
 
-	if( !( pev->spawnflags & ( SF_MONSTER_PREDISASTER | 0x10000 ) ) )
+	if( !( pev->spawnflags & ( SF_MONSTER_PREDISASTER | SF_MONSTER_NOFOLLOW ) ) )
 		SetUse( &CTalkMonster::FollowerUse );
 	else
 		SetUse( NULL );

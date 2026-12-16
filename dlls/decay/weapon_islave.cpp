@@ -188,7 +188,7 @@ int CWeaponISlave::GetItemInfo( ItemInfo *p )
 
 BOOL CWeaponISlave::Deploy( void )
 {
-	m_pPlayer->m_iFOV = 120;
+	m_pPlayer->m_iFOV = 120; // Decay TODO: dynamic fov support
 	m_pPlayer->m_iHideHUD |= HIDEHUD_ALIEN;
 	m_pPlayer->m_iHideHUD |= HIDEHUD_HEALTH;
 	m_iHudState = 0;

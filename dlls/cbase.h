@@ -360,6 +360,10 @@ public:
 
 	enum EGON_FIRESTATE { FIRE_OFF, FIRE_CHARGE };
 	int m_fireState;
+
+	/* Decay */
+	void EXPORT SUB_StartFadeOutLater( void );
+	void EXPORT SUB_FadeOutFast( void );
 };
 
 // Ugly technique to override base member functions
@@ -497,12 +501,15 @@ public:
 
 	/* Decay */
 	int GetLastAttachmentIndex( void );
+	int GetLastAttachment( Vector &origin );
 };
 
 //
 // generic Toggle entity.
 //
-#define	SF_ITEM_USE_ONLY	256 //  ITEM_USE_ONLY = BUTTON_USE_ONLY = DOOR_USE_ONLY!!! 
+#define	SF_ITEM_USE_ONLY	256 //  ITEM_USE_ONLY = BUTTON_USE_ONLY = DOOR_USE_ONLY!!!
+/* Decay */
+#define SF_ITEM_NOHIGHLIGHT 0x200
 
 class CBaseToggle : public CBaseAnimating
 {

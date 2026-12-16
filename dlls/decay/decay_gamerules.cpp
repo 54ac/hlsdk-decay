@@ -384,7 +384,6 @@ void CHalfLifeDecay::CoopSwitch( void )
 	pPlayer->pev->flags &= ~FL_FAKECLIENT;
 	if( (CBaseEntity *)pPlayer->m_hTargetedEnemy )
 	{
-		( (CBaseEntity *)pPlayer->m_hTargetedEnemy )->pev->effects &= ~256;
 		pPlayer->m_hTargetedEnemy = NULL;
 		UTIL_Remove( pPlayer->m_hTargetSpot );
 		pPlayer->m_hTargetSpot = NULL;
@@ -417,7 +416,6 @@ void CHalfLifeDecay::CoopSwitch( void )
 		pOther->m_hAIUser = NULL;
 		if( (CBaseEntity *)pOther->m_hTargetedEnemy )
 		{
-			( (CBaseEntity *)pOther->m_hTargetedEnemy )->pev->effects &= ~256;
 			pOther->m_hTargetedEnemy = NULL;
 			UTIL_Remove( pOther->m_hTargetSpot );
 			pOther->m_hTargetSpot = NULL;

@@ -30,12 +30,17 @@
 #include "weapons.h"
 #include "func_break.h"
 #include "game.h"
+#include "gamerules.h"
+#include "player.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 extern DLL_GLOBAL int			g_iSkillLevel;
 
 extern Vector VecBModelOrigin( entvars_t *pevBModel );
 extern entvars_t *g_pevLastInflictor;
+
+/* Decay */
+extern int gmsgScoreInfo;
 
 #define GERMAN_GIB_COUNT		4
 #define	HUMAN_GIB_COUNT			6
@@ -165,7 +170,7 @@ void CGib::SpawnHeadGib( entvars_t *pevVictim )
 	pGib->LimitVelocity();
 }
 
-void CGib::SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
+void CGib::SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human, int fBig )
 {
 	int cSplat;
 
@@ -224,6 +229,13 @@ void CGib::SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 
 			pGib->pev->solid = SOLID_BBOX;
 			UTIL_SetSize( pGib->pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+
+			/* Decay */
+			if( fBig )
+			{
+				pGib->SetTouch( &CGib::BounceGibTouch );
+				pGib->pev->scale = 3.0f;
+			}
 		}
 		pGib->LimitVelocity();
 	}
@@ -643,6 +655,37 @@ void CBaseEntity::SUB_FadeOut( void )
 	}
 }
 
+/* Decay */
+void CBaseEntity::SUB_StartFadeOutLater( void ) // Decay FIXME: disable fast fade in fix cvar
+{
+	if( pev->rendermode == kRenderNormal )
+	{
+		pev->renderamt = 255;
+		pev->rendermode = kRenderTransTexture;
+	}
+
+	pev->solid = SOLID_NOT;
+	pev->avelocity = g_vecZero;
+
+	pev->nextthink = gpGlobals->time + 5.0f;
+	SetThink( &CBaseEntity::SUB_FadeOutFast );
+}
+
+void CBaseEntity::SUB_FadeOutFast( void ) // Decay FIXME: disable fast fade in fix cvar
+{
+	if( pev->renderamt > 21 )
+	{
+		pev->renderamt -= 21;
+		pev->nextthink = gpGlobals->time + 0.1f;
+	}
+	else
+	{
+		pev->renderamt = 0;
+		pev->nextthink = gpGlobals->time + 0.2f;
+		SetThink( &CBaseEntity::SUB_Remove );
+	}
+}
+
 //=========================================================
 // WaitTillLand - in order to emit their meaty scent from
 // the proper location, gibs should wait until they stop 
@@ -694,6 +737,10 @@ void CGib::BounceGibTouch( CBaseEntity *pOther )
 		pev->angles.z = 0.0f;
 		pev->avelocity.x = 0.0f;
 		pev->avelocity.z = 0.0f;
+
+		/* Decay */
+		if( pOther && pOther->IsPlayer() )
+			UTIL_Remove( this );
 	}
 	else
 	{
@@ -716,6 +763,10 @@ void CGib::BounceGibTouch( CBaseEntity *pOther )
 
 			CBreakable::MaterialSoundRandom( edict(), (Materials)m_material, volume );
 		}
+
+		/* Decay */
+		if( pOther && pOther->IsPlayer() )
+			UTIL_Remove( this );
 	}
 }
 
@@ -730,7 +781,7 @@ void CGib::StickyGibTouch( CBaseEntity *pOther )
 	SetThink( &CBaseEntity::SUB_Remove );
 	pev->nextthink = gpGlobals->time + 10.0f;
 
-	if( !FClassnameIs( pOther->pev, "worldspawn" ) )
+	if( pOther && !FClassnameIs( pOther->pev, "worldspawn" ) )
 	{
 		pev->nextthink = gpGlobals->time;
 		return;
@@ -745,6 +796,10 @@ void CGib::StickyGibTouch( CBaseEntity *pOther )
 	pev->velocity = g_vecZero;
 	pev->avelocity = g_vecZero;
 	pev->movetype = MOVETYPE_NONE;
+
+	// Decay
+	if( pOther && pOther->IsPlayer() )
+		UTIL_Remove( this );
 }
 
 //
@@ -868,7 +923,7 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 	pev->health -= flTake;
 
 	// HACKHACK Don't kill monsters in a script.  Let them break their scripts first
-	if( m_MonsterState == MONSTERSTATE_SCRIPT )
+	if( m_MonsterState == MONSTERSTATE_SCRIPT && !( pev->spawnflags & SF_MONSTER_SCRIPTKILLABLE ) )
 	{
 		SetConditions( bits_COND_LIGHT_DAMAGE );
 		return 0;
@@ -877,6 +932,10 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 	if( pev->health <= 0 )
 	{
 		g_pevLastInflictor = pevInflictor;
+
+		/* Decay */
+		if( pev->deadflag == DEAD_NO )
+			g_pGameRules->MonsterKilled( this, pevAttacker, pevInflictor );
 
 		if( bitsDamageType & DMG_ALWAYSGIB )
 		{
@@ -892,6 +951,10 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 		}
 
 		g_pevLastInflictor = NULL;
+
+		// Decay
+		if( m_MonsterState == MONSTERSTATE_SCRIPT )
+			FCheckAITrigger();
 
 		return 0;
 	}
@@ -1037,7 +1100,7 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 
 			vecSpot = pEntity->BodyTarget( vecSrc );
 
-			UTIL_TraceLine( vecSrc, vecSpot, dont_ignore_monsters, ENT( pevInflictor ), &tr );
+			UTIL_TraceLineNoStudio( vecSrc, vecSpot, dont_ignore_monsters, ENT( pevInflictor ), &tr ); // Decay
 
 			if( tr.flFraction == 1.0f || tr.pHit == pEntity->edict() )
 			{
@@ -1204,6 +1267,14 @@ BOOL CBaseEntity::FVisible( CBaseEntity *pEntity )
 
 	UTIL_TraceLine( vecLookerOrigin, vecTargetOrigin, ignore_monsters, ignore_glass, ENT( pev )/*pentIgnore*/, &tr );
 
+	/* Decay */
+	if( !FNullEnt( tr.pHit ) )
+	{
+		CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
+		if( pHit && !strncmp( STRING( pHit->pev->classname ), "func_wall", 9 ) && ( pHit->pev->spawnflags & 4 ) )
+			UTIL_TraceLine( tr.vecEndPos, vecTargetOrigin, ignore_monsters, ignore_glass, ENT( pHit->pev ), &tr );
+	}
+
 	if( tr.flFraction != 1.0f )
 	{
 		return FALSE;// Line of sight is not established
@@ -1226,6 +1297,14 @@ BOOL CBaseEntity::FVisible( const Vector &vecOrigin )
 	vecLookerOrigin = EyePosition();//look through the caller's 'eyes'
 
 	UTIL_TraceLine( vecLookerOrigin, vecOrigin, ignore_monsters, ignore_glass, ENT( pev )/*pentIgnore*/, &tr );
+
+	/* Decay */
+	if( !FNullEnt( tr.pHit ) )
+	{
+		CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
+		if( pHit && !strncmp( STRING( pHit->pev->classname ), "func_wall", 9 ) && ( pHit->pev->spawnflags & 4 ) )
+			UTIL_TraceLine( tr.vecEndPos, vecOrigin, ignore_monsters, ignore_glass, ENT( pHit->pev ), &tr );
+	}
 
 	if( tr.flFraction != 1.0f )
 	{
@@ -1345,6 +1424,23 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 		pevAttacker = pev;  // the default attacker is ourselves
 
 	ClearMultiDamage();
+
+	// Decay: track player shot/hit accuracy for ScoreInfo
+
+	CBasePlayer *pPlayer = NULL;
+
+	int iHit = 0;
+
+	if( pevAttacker && !FNullEnt( pevAttacker ) )
+	{
+		CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
+		if( pAttacker && pAttacker->IsPlayer() )
+		{
+			pPlayer = (CBasePlayer *)pAttacker;
+			pPlayer->m_iShotsFired++;
+		}
+	}
+
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
 	for( ULONG iShot = 1; iShot <= cShots; iShot++ )
@@ -1364,6 +1460,14 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 
 		vecEnd = vecSrc + vecDir * flDistance;
 		UTIL_TraceLine( vecSrc, vecEnd, dont_ignore_monsters, ENT( pev )/*pentIgnore*/, &tr );
+
+		// Decay: 4/5 chance bullets pass through func_wall grates/glass (spawnflags & 4)
+		if( RANDOM_LONG( 0, 4 ) != 0 && !FNullEnt( tr.pHit ) )
+		{
+			CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
+			if( pHit && !strncmp( STRING( pHit->pev->classname ), "func_wall", 9 ) && ( pHit->pev->spawnflags & 4 ) )
+				UTIL_TraceLine( tr.vecEndPos, vecEnd, dont_ignore_monsters, ENT( pHit->pev ), &tr );
+		}
 
 		tracer = 0;
 		if( iTracerFreq != 0 && ( tracerCount++ % iTracerFreq ) == 0 )
@@ -1437,6 +1541,32 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 					DecalGunshot( &tr, iBulletType );
 				}
 				break;
+
+			/* Decay */
+			case BULLET_PLAYER_9MM:
+				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmg9MM, vecDir, &tr, DMG_BULLET );
+				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
+				DecalGunshot( &tr, iBulletType );
+				break;
+			case BULLET_PLAYER_MP5:
+				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgMP5, vecDir, &tr, DMG_BULLET );
+				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
+				DecalGunshot( &tr, iBulletType );
+				break;
+			case BULLET_PLAYER_BUCKSHOT:
+				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgBuckshot, vecDir, &tr, DMG_BULLET );
+				if( !tracer )
+				{
+					TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
+					DecalGunshot( &tr, iBulletType );
+				}
+				break;
+			case BULLET_PLAYER_357:
+				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmg357, vecDir, &tr, DMG_BULLET );
+				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
+				DecalGunshot( &tr, iBulletType );
+				break;
+
 			case BULLET_NONE: // FIX
 				pEntity->TraceAttack( pevAttacker, 50, vecDir, &tr, DMG_CLUB );
 				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
@@ -1448,10 +1578,45 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 
 				break;
 			}
+
+			// Decay: count monster hits, refund shots on breakables/buttons
+			if( pPlayer )
+			{
+				if( pEntity->MyMonsterPointer() && g_pGameRules->FPlayerCanTakeDamage( pPlayer, pEntity ) )
+					iHit = 1;
+				else if( pEntity->pev->takedamage != DAMAGE_NO && g_pGameRules->FPlayerCanTakeDamage( pPlayer, pEntity ) )
+					iHit = 2;
+			}
 		}
 		// make bullet trails
 		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (int)( ( flDistance * tr.flFraction ) / 64.0f ) );
 	}
+
+	/* Decay */
+	if( pPlayer )
+	{
+		if( iHit != 0 )
+		{
+			if( iHit == 2 )
+				pPlayer->m_iShotsFired--;
+			else
+				pPlayer->m_iShotsHit++;
+		}
+
+		// Decay: broadcast ScoreInfo
+		if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+		{
+			MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+			WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );
+			WRITE_SHORT( (short)pPlayer->pev->frags );
+			WRITE_SHORT( pPlayer->m_iDeaths );
+			WRITE_SHORT( pPlayer->m_iDamageTaken );
+			WRITE_SHORT( pPlayer->m_iShotsFired );
+			WRITE_SHORT( pPlayer->m_iShotsHit );
+			MESSAGE_END();
+		}
+	}
+
 	ApplyMultiDamage( pev, pevAttacker );
 }
 
@@ -1466,7 +1631,7 @@ This version is used by Players, uses the random seed generator to sync client a
 */
 Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDirShooting, Vector vecSpread, float flDistance, int iBulletType, int iTracerFreq, int iDamage, entvars_t *pevAttacker, int shared_rand )
 {
-	static int tracerCount;
+	//static int tracerCount;
 	TraceResult tr;
 	Vector vecRight = gpGlobals->v_right;
 	Vector vecUp = gpGlobals->v_up;
@@ -1477,6 +1642,23 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 		pevAttacker = pev;  // the default attacker is ourselves
 
 	ClearMultiDamage();
+
+	/* Decay */
+
+	CBasePlayer *pPlayer = NULL;
+
+	int iHit = 0;
+
+	if( pevAttacker && !FNullEnt( pevAttacker ) )
+	{
+		CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
+		if( pAttacker && pAttacker->IsPlayer() )
+		{
+			pPlayer = (CBasePlayer *)pAttacker;
+			pPlayer->m_iShotsFired++;
+		}
+	}
+
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
 	for( ULONG iShot = 1; iShot <= cShots; iShot++ )
@@ -1494,6 +1676,14 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 
 		vecEnd = vecSrc + vecDir * flDistance;
 		UTIL_TraceLine( vecSrc, vecEnd, dont_ignore_monsters, ENT( pev )/*pentIgnore*/, &tr );
+
+		/* Decay */
+		if( RANDOM_LONG( 0, 4 ) != 0 && !FNullEnt( tr.pHit ) )
+		{
+			CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
+			if( pHit && !strncmp( STRING( pHit->pev->classname ), "func_wall", 9 ) && ( pHit->pev->spawnflags & 4 ) )
+				UTIL_TraceLine( tr.vecEndPos, vecEnd, dont_ignore_monsters, ENT( pHit->pev ), &tr );
+		}
 
 		// do damage, paint decals
 		if( tr.flFraction != 1.0f )
@@ -1536,10 +1726,44 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 
 				break;
 			}
+
+			/* Decay */
+			if( pPlayer )
+			{
+				if( pEntity->MyMonsterPointer() && g_pGameRules->FPlayerCanTakeDamage( pPlayer, pEntity ) )
+					iHit = 1;
+				else if( pEntity->pev->takedamage != DAMAGE_NO && g_pGameRules->FPlayerCanTakeDamage( pPlayer, pEntity ) )
+					iHit = 2;
+			}
 		}
 		// make bullet trails
 		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (int)( ( flDistance * tr.flFraction ) / 64.0f ) );
 	}
+
+	/* Decay */
+	if( pPlayer )
+	{
+		if( iHit != 0 )
+		{
+			if( iHit == 2 )
+				pPlayer->m_iShotsFired--;
+			else
+				pPlayer->m_iShotsHit++;
+		}
+
+		if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+		{
+			MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+			WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );
+			WRITE_SHORT( (short)pPlayer->pev->frags );
+			WRITE_SHORT( pPlayer->m_iDeaths );
+			WRITE_SHORT( pPlayer->m_iDamageTaken );
+			WRITE_SHORT( pPlayer->m_iShotsFired );
+			WRITE_SHORT( pPlayer->m_iShotsHit );
+			MESSAGE_END();
+		}
+	}
+
 	ApplyMultiDamage( pev, pevAttacker );
 
 	return Vector( x * vecSpread.x, y * vecSpread.y, 0.0 );

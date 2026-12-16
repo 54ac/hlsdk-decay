@@ -350,7 +350,10 @@ public:
 		if( m_iHideHUD & HIDEHUD_ALIEN )
 			return BLOOD_COLOR_YELLOW;
 		return m_bloodColor;
-	}
+	};
+	void AcquireTarget( Vector vecSrc, float flDist, float flDot );
+	void TrackTarget( Vector &vecAngles, Vector &vecTargetPos );
+	void ReleaseTarget( void );
 
 	int m_iTeamNum;
 	int m_iDamageTaken;
@@ -365,6 +368,10 @@ public:
 	float m_flNextUseableCheck;
 	BOOL m_fForceFlashBattery;
 	float m_flDefaultGravity;
+	EHANDLE m_hAutoAimTarget;
+	Vector m_vecAutoAimPrev;
+	Vector m_vecLastTargetPos;
+	BOOL m_fTargetFirstTrack;
 
 	// AI trail
 	Vector m_vecAITrail[6];

@@ -366,7 +366,6 @@ void CResetGeneric::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 
 	if( pPlayer && (CBaseEntity *)pPlayer->m_hTargetedEnemy )
 	{
-		( (CBaseEntity *)pPlayer->m_hTargetedEnemy )->pev->effects &= ~256;
 		pPlayer->m_hTargetedEnemy = NULL;
 		UTIL_Remove( pPlayer->m_hTargetSpot );
 		pPlayer->m_hTargetSpot = NULL;

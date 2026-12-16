@@ -311,6 +311,7 @@ void CBaseAnimating::SetSequenceBox( void )
 }
 
 /* Decay */
+
 int CBaseAnimating::GetLastAttachmentIndex( void )
 {
 
@@ -318,4 +319,24 @@ int CBaseAnimating::GetLastAttachmentIndex( void )
 		return 0;
 
 	return GetMaxAttachment( GET_MODEL_PTR( ENT( pev ) ) );
+}
+
+int CBaseAnimating::GetLastAttachment( Vector &origin )
+{
+	Vector angles;
+
+	if( STRING( pev->model ) && ( STRING( pev->model ) )[0] == '*' )
+	{
+		origin = VecBModelOrigin( pev );
+		return 0;
+	}
+
+	int iAttachment = GetMaxAttachment( GET_MODEL_PTR( ENT( pev ) ) );
+
+	if( iAttachment >= 0 )
+		GET_ATTACHMENT( ENT( pev ), iAttachment, origin, angles );
+	else
+		GET_ATTACHMENT( ENT( pev ), 0, origin, angles );
+
+	return iAttachment;
 }

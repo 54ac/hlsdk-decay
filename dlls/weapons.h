@@ -433,12 +433,13 @@ extern MULTIDAMAGE gMultiDamage;
 //=========================================================
 class CWeaponBox : public CBaseEntity
 {
+	using CBaseEntity::GiveAmmo;
 	void Precache( void );
 	void Spawn( void );
 	void Touch( CBaseEntity *pOther );
 	void KeyValue( KeyValueData *pkvd );
 	BOOL IsEmpty( void );
-	int  GiveAmmo( int iCount, const char *szName, int iMax, int *pIndex = NULL );
+	int GiveAmmo( int iCount, const char *szName, int iMax, int *pIndex );
 	void SetObjectCollisionBox( void );
 
 public:
@@ -717,6 +718,10 @@ public:
 #endif
 	}
 
+	/* Decay */
+	int m_fSpotVisible;
+	float m_flNextEmptySound;
+
 private:
 	unsigned short m_usRpg;
 };
@@ -739,6 +744,9 @@ public:
 	int m_iTrail;
 	float m_flIgniteTime;
 	EHANDLE m_hLauncher; // handle back to the launcher that fired me.
+
+	/* Decay */
+	void EXPORT Smoke( void );
 };
 
 class CGauss : public CBasePlayerWeapon
@@ -803,7 +811,6 @@ public:
 	int AddToPlayer( CBasePlayer *pPlayer );
 
 	BOOL Deploy( void );
-	BOOL CanHolster( void );
 	void Holster( int skiplocal = 0 );
 
 	void UpdateEffect( const Vector &startPoint, const Vector &endPoint, float timeBlend );
@@ -842,6 +849,9 @@ public:
 	}
 
 	unsigned short m_usEgonStop;
+
+	/* Decay */
+	void SecondaryAttack( void );
 
 private:
 #if !CLIENT_DLL

@@ -184,8 +184,11 @@ void CMultiSource::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		return;	
 	}
 
-	// CONSIDER: a Use input to the multisource always toggles.  Could check useType for ON/OFF/TOGGLE
-	m_rgTriggered[i - 1] ^= 1;
+	/* Decay */
+	if( pev->spawnflags & 2 )
+		m_rgTriggered[i - 1] = 1;
+	else
+		m_rgTriggered[i - 1] ^= 1;
 
 	// 
 	if( IsTriggered( pActivator ) )
@@ -481,6 +484,14 @@ void CBaseButton::Spawn()
 
 	SetMovedir( pev );
 
+	/* Decay */
+	if( fabs( pev->movedir.x ) < 0.001f )
+		pev->movedir.x = 0.0f;
+	if( fabs( pev->movedir.y ) < 0.001f )
+		pev->movedir.y = 0.0f;
+	if( fabs( pev->movedir.z ) < 0.001f )
+		pev->movedir.z = 0.0f;
+
 	pev->movetype = MOVETYPE_PUSH;
 	pev->solid = SOLID_BSP;
 	SET_MODEL( ENT( pev ), STRING( pev->model ) );
@@ -637,9 +648,11 @@ void DoSpark( entvars_t *pev, const Vector &location )
 void CBaseButton::ButtonSpark( void )
 {
 	SetThink( &CBaseButton::ButtonSpark );
-	pev->nextthink = pev->ltime + 0.1f + RANDOM_FLOAT( 0.0f, 1.5f );// spark again at random interval
 
-	DoSpark( pev, pev->absmin );
+	// Decay FIXME: fix cvar for ltime and absmin
+	pev->nextthink = gpGlobals->time + ( 0.1f + RANDOM_FLOAT( 0, 1.5f ) ); // spark again at random interval
+
+	DoSpark( pev, pev->mins );
 }
 
 //
@@ -930,6 +943,7 @@ void CRotButton::Spawn( void )
 // rotating buttons were made SOLID_NOT by default since their were some
 // collision problems with them...
 #define SF_MOMENTARY_DOOR		0x0001
+#define SF_MOMENTARY_LOCK_AT_END 0x10000 // Decay
 
 class CMomentaryRotButton : public CBaseToggle
 {
@@ -964,16 +978,23 @@ public:
 	vec3_t m_start;
 	vec3_t m_end;
 	int m_sounds;
+
+	/* Decay */
+	BOOL m_fInactive;
+	string_t m_iszEndLockTarget;
 };
 
-TYPEDESCRIPTION CMomentaryRotButton::m_SaveData[] =
-{
+TYPEDESCRIPTION CMomentaryRotButton::m_SaveData[] = {
 	DEFINE_FIELD( CMomentaryRotButton, m_lastUsed, FIELD_INTEGER ),
 	DEFINE_FIELD( CMomentaryRotButton, m_direction, FIELD_INTEGER ),
 	DEFINE_FIELD( CMomentaryRotButton, m_returnSpeed, FIELD_FLOAT ),
 	DEFINE_FIELD( CMomentaryRotButton, m_start, FIELD_VECTOR ),
 	DEFINE_FIELD( CMomentaryRotButton, m_end, FIELD_VECTOR ),
 	DEFINE_FIELD( CMomentaryRotButton, m_sounds, FIELD_INTEGER ),
+
+	/* Decay */
+	DEFINE_FIELD( CMomentaryRotButton, m_fInactive, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CMomentaryRotButton, m_iszEndLockTarget, FIELD_STRING ),
 };
 
 IMPLEMENT_SAVERESTORE( CMomentaryRotButton, CBaseToggle )
@@ -1014,6 +1035,9 @@ void CMomentaryRotButton::Spawn( void )
 	PRECACHE_SOUND( pszSound );
 	pev->noise = MAKE_STRING( pszSound );
 	m_lastUsed = 0;
+
+	/* Decay */
+	m_fInactive = FALSE;
 }
 
 void CMomentaryRotButton::KeyValue( KeyValueData *pkvd )
@@ -1026,6 +1050,15 @@ void CMomentaryRotButton::KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( pkvd->szKeyName, "sounds" ) )
 	{
 		m_sounds = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "endlocktarget" ) )
+	{
+		/* Decay */
+		if( pkvd->szValue && *pkvd->szValue )
+			m_iszEndLockTarget = ALLOC_STRING( pkvd->szValue );
+		else
+			m_iszEndLockTarget = 0;
 		pkvd->fHandled = TRUE;
 	}
 	else
@@ -1042,14 +1075,21 @@ void CMomentaryRotButton::PlaySound( void )
 // current, not future position.
 void CMomentaryRotButton::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if( m_fInactive ) // Decay
+		return;
+
 	pev->ideal_yaw = CBaseToggle::AxisDelta( pev->spawnflags, pev->angles, m_start ) / m_flMoveDistance;
 
 	UpdateAllButtons( pev->ideal_yaw, 1 );
 
+	/* Decay FIXME: fix cvar
 	// Calculate destination angle and use it to predict value, this prevents sending target in wrong direction on retriggering
 	Vector dest = pev->angles + pev->avelocity * ( pev->nextthink - pev->ltime );
 	float value1 = CBaseToggle::AxisDelta( pev->spawnflags, dest, m_start ) / m_flMoveDistance;
 	UpdateTarget( value1 );
+ */
+
+	UpdateTarget( pev->ideal_yaw );
 }
 
 void CMomentaryRotButton::UpdateAllButtons( float value, int start )
@@ -1092,6 +1132,15 @@ void CMomentaryRotButton::UpdateSelf( float value )
 	{
 		pev->avelocity = g_vecZero;
 		pev->angles = m_end;
+
+		/* Decay */
+		if( pev->spawnflags & SF_MOMENTARY_LOCK_AT_END )
+		{
+			if( m_iszEndLockTarget )
+				FireTargets( STRING( m_iszEndLockTarget ), this, this, USE_TOGGLE, 0 );
+			m_fInactive = TRUE;
+		}
+
 		return;
 	}
 	else if( m_direction < 0 && value <= 0.0f )
@@ -1149,6 +1198,9 @@ void CMomentaryRotButton::Off( void )
 
 void CMomentaryRotButton::Return( void )
 {
+	if( m_fInactive ) // Decay
+		return;
+
 	float value = CBaseToggle::AxisDelta( pev->spawnflags, pev->angles, m_start ) / m_flMoveDistance;
 
 	UpdateAllButtons( value, 0 );	// This will end up calling UpdateSelfReturn() n times, but it still works right
@@ -1328,3 +1380,35 @@ int CButtonTarget::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 
 	return 1;
 }
+
+/* Decay */
+
+class CButtonToggleIndicator : public CBaseEntity
+{
+public:
+	void Spawn( void );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+};
+
+void CButtonToggleIndicator::Spawn( void )
+{
+	pev->movetype = MOVETYPE_NONE;
+	pev->solid = SOLID_NOT;
+	pev->takedamage = DAMAGE_NO;
+	pev->effects = EF_NODRAW;
+}
+
+void CButtonToggleIndicator::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	CBaseEntity *pTarget = UTIL_FindEntityByTargetname( NULL, STRING( pev->target ) );
+
+	if( pTarget )
+	{
+		if( pTarget->pev->spawnflags & SF_ITEM_NOHIGHLIGHT )
+			pTarget->pev->spawnflags &= ~SF_ITEM_NOHIGHLIGHT;
+		else
+			pTarget->pev->spawnflags |= SF_ITEM_NOHIGHLIGHT;
+	}
+}
+
+LINK_ENTITY_TO_CLASS( button_toggle_indicator, CButtonToggleIndicator );

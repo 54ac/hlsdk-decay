@@ -176,7 +176,7 @@ void CLight::SendELight( void )
 	WRITE_BYTE( m_color[0] );
 	WRITE_BYTE( m_color[1] );
 	WRITE_BYTE( m_color[2] );
-	WRITE_BYTE( 255 );
+	WRITE_BYTE( 15 ); // 1.5 sec with 1s refresh
 	WRITE_COORD( 0 );
 	MESSAGE_END();
 }
@@ -184,7 +184,8 @@ void CLight::SendELight( void )
 void CLight::ELightThink( void )
 {
 	// on PS2 die == 0 doesn't expire elights - 1s keepalive so they don't expire here
-	SendELight();
+	if( !FBitSet( pev->spawnflags, SF_LIGHT_START_OFF ) )
+		SendELight();
 	pev->nextthink = gpGlobals->time + 1.0f;
 }
 

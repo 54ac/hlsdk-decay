@@ -22,6 +22,8 @@
 #include "nodes.h"
 #include "player.h"
 #include "gamerules.h"
+#include "soundent.h"
+#include "decals.h"
 
 enum rpg_e
 {
@@ -116,18 +118,102 @@ CRpgRocket *CRpgRocket::CreateRpgRocket( Vector vecOrigin, Vector vecAngles, CBa
 	return pRocket;
 }
 
+/* Decay */
+
 void CRpgRocket::Explode( TraceResult *pTrace, int bitsDamageType )
 {
-	if( CRpg *pLauncher = GetLauncher())
+	// DECAY FIXME: fix cvar - add HL25 fixes
+	float flRndSound;         // sound randomizer
+
+	pev->model = iStringNull; //invisible
+	pev->solid = SOLID_NOT;   // intangible
+
+	pev->takedamage = DAMAGE_NO;
+
+	int iContents = UTIL_PointContents( pev->origin );
+
+	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+	WRITE_BYTE( TE_EXPLOSION );   // This makes a dynamic light and the explosion sprites/sound
+	WRITE_COORD( pev->origin.x ); // Send to PAS because of the sound
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z );
+	if( iContents != CONTENTS_WATER )
 	{
-		// my launcher is still around, tell it I'm dead.
-		pLauncher->m_cActiveRockets--;
-		m_hLauncher = 0;
+		WRITE_SHORT( g_sModelIndexFireball );
+	}
+	else
+	{
+		WRITE_SHORT( g_sModelIndexWExplosion );
+	}
+	WRITE_BYTE( (BYTE)( ( pev->dmg - 50 ) * .60f ) ); // scale * 10
+	WRITE_BYTE( 15 );                                 // framerate
+	WRITE_BYTE( TE_EXPLFLAG_NONE );
+	MESSAGE_END();
+
+	CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, NORMAL_EXPLOSION_VOLUME, 3.0 );
+	entvars_t *pevOwner = VARS( pev->owner );
+
+	pev->owner = NULL; // can't traceline attack owner if this is set
+
+	RadiusDamage( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+
+	if( RANDOM_FLOAT( 0, 1 ) < 0.5f )
+	{
+		UTIL_DecalTrace( pTrace, DECAL_SCORCH1 );
+	}
+	else
+	{
+		UTIL_DecalTrace( pTrace, DECAL_SCORCH2 );
 	}
 
-	STOP_SOUND( edict(), CHAN_VOICE, "weapons/rocket1.wav" );
+	flRndSound = RANDOM_FLOAT( 0, 1 );
 
-	CGrenade::Explode( pTrace, bitsDamageType );
+	switch( RANDOM_LONG( 0, 2 ) )
+	{
+	case 0:
+		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "weapons/debris1.wav", 0.55f, ATTN_NORM );
+		break;
+	case 1:
+		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "weapons/debris2.wav", 0.55f, ATTN_NORM );
+		break;
+	case 2:
+		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "weapons/debris3.wav", 0.55f, ATTN_NORM );
+		break;
+	}
+
+	pev->effects |= EF_NODRAW;
+	SetThink( &CRpgRocket::Smoke );
+	pev->velocity = g_vecZero;
+	pev->nextthink = gpGlobals->time + 0.3f;
+
+	if( iContents != CONTENTS_WATER )
+	{
+		int sparkCount = RANDOM_LONG( 0, 3 );
+		for( int i = 0; i < sparkCount; i++ )
+			Create( "spark_shower", pev->origin, pTrace->vecPlaneNormal, NULL );
+	}
+}
+
+void CRpgRocket::Smoke( void )
+{
+	if( UTIL_PointContents( pev->origin ) == CONTENTS_WATER )
+	{
+		UTIL_Bubbles( pev->origin - Vector( 64, 64, 64 ), pev->origin + Vector( 64, 64, 64 ), 100 );
+	}
+	else
+	{
+		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
+		WRITE_BYTE( TE_SMOKE );
+		WRITE_COORD( pev->origin.x );
+		WRITE_COORD( pev->origin.y );
+		WRITE_COORD( pev->origin.z );
+		WRITE_SHORT( g_sModelIndexSmoke );
+		WRITE_BYTE( (BYTE)( ( pev->dmg - 50 ) * 0.80f ) ); // scale * 10
+		WRITE_BYTE( 12 );                                  // framerate
+		MESSAGE_END();
+	}
+	SetThink( &CBaseEntity::SUB_Remove );
+	pev->nextthink = gpGlobals->time + 10;
 }
 
 CRpg *CRpgRocket::GetLauncher( void )
@@ -173,7 +259,7 @@ void CRpgRocket::RocketTouch( CBaseEntity *pOther )
 	{
 		// my launcher is still around, tell it I'm dead.
 		pLauncher->m_cActiveRockets--;
-		m_hLauncher = 0;
+		// m_hLauncher = 0; // Decay FIXME: fix cvar
 	}
 
 	STOP_SOUND( edict(), CHAN_VOICE, "weapons/rocket1.wav" );
@@ -283,11 +369,20 @@ void CRpgRocket::FollowThink( void )
 			STOP_SOUND( ENT( pev ), CHAN_VOICE, "weapons/rocket1.wav" );
 		}
 		pev->velocity = pev->velocity * 0.2f + vecTarget * flSpeed * 0.798f;
-		if( pev->waterlevel == 0 && pev->velocity.Length() < 1500.0f )
+		if( pev->waterlevel == 0 && pev->velocity.Length() < 1500 )
+		{
+			/* Decay */
 			Detonate();
+			if( CRpg *pLauncher = GetLauncher() )
+			{
+				// my launcher is still around, tell it I'm dead.
+				pLauncher->m_cActiveRockets--;
+			}
+		}
 	}
 	// ALERT( at_console, "%.0f\n", flSpeed );
 
+	/* Decay FIXME: fix cvar
 	if( CRpg *pLauncher = GetLauncher())
 	{
 		if( ( pev->origin - pLauncher->pev->origin ).Length() > 8192 || gpGlobals->time - m_flIgniteTime > 6.0f )
@@ -300,6 +395,7 @@ void CRpgRocket::FollowThink( void )
 
 	if( UTIL_PointContents( pev->origin ) == CONTENTS_SKY )
 		Detonate();
+    */
 
 	pev->nextthink = gpGlobals->time + 0.1f;
 }
@@ -310,7 +406,8 @@ void CRpg::Reload( void )
 	int iResult = 0;
 
 	// don't bother with any of this if don't need to reload.
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == RPG_MAX_CLIP )
+	// if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == RPG_MAX_CLIP ) // Decay FIXME: fix cvar
+	if( m_iClip == RPG_MAX_CLIP )
 		return;
 
 	// because the RPG waits to autoreload when no missiles are active while  the LTD is on, the
@@ -354,11 +451,12 @@ void CRpg::Spawn()
 
 	SET_MODEL( ENT( pev ), "models/w_rpg.mdl" );
 	m_fSpotActive = 1;
+	m_flNextEmptySound = 0; // Decay
 
 #if CLIENT_DLL
 	if( bIsMultiplayer() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		// more default ammo in multiplay. 
@@ -400,7 +498,8 @@ int CRpg::GetItemInfo( ItemInfo *p )
 	p->iSlot = 3;
 	p->iPosition = 0;
 	p->iId = m_iId = WEAPON_RPG;
-	p->iFlags = ITEM_FLAG_NOAUTOSWITCHTO;
+	// p->iFlags = ITEM_FLAG_NOAUTOSWITCHTO; // Decay FIXME: fix cvar
+	p->iFlags = 0;
 	p->iWeight = RPG_WEIGHT;
 
 	return 1;
@@ -420,6 +519,8 @@ int CRpg::AddToPlayer( CBasePlayer *pPlayer )
 
 BOOL CRpg::Deploy()
 {
+	m_fSpotVisible = 1; // Decay
+
 	if( m_iClip == 0 )
 	{
 		return DefaultDeploy( "models/v_rpg.mdl", "models/p_rpg.mdl", RPG_DRAW_UL, "rpg" );
@@ -450,8 +551,11 @@ void CRpg::Holster( int skiplocal /* = 0 */ )
 #if !CLIENT_DLL
 	if( m_pSpot )
 	{
+		/* Decay */
+		m_pSpot->pev->effects |= EF_NODRAW;
 		m_pSpot->Killed( NULL, GIB_NEVER );
 		m_pSpot = NULL;
+		m_fSpotVisible = 0;
 	}
 #endif
 }
@@ -492,12 +596,13 @@ void CRpg::PrimaryAttack()
 		m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f );
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.5f;
 
-		ResetEmptySound();
+		//ResetEmptySound(); // Decay
 	}
-	else
+	else if( m_flNextEmptySound <= gpGlobals->time )
 	{
+		/* Decay */
+		m_flNextEmptySound = gpGlobals->time + 1.5f;
 		PlayEmptySound();
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.2f;
 	}
 	UpdateSpot();
 }
@@ -518,14 +623,18 @@ void CRpg::SecondaryAttack()
 
 void CRpg::WeaponIdle( void )
 {
+	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES ); // Decay
+
 	UpdateSpot();
+
+	ResetEmptySound(); // Decay
 
 	if( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
 	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
 	{
-		ResetEmptySound();
+		//ResetEmptySound();
 
 		int iAnim;
 		float flRand = UTIL_SharedRandomFloat( m_pPlayer->random_seed, 0.0f, 1.0f );
@@ -562,10 +671,12 @@ void CRpg::WeaponIdle( void )
 void CRpg::UpdateSpot( void )
 {
 #if !CLIENT_DLL
-	if( m_fSpotActive )
+	if( m_fSpotActive && m_fSpotVisible ) // Decay
 	{
+		/* Decay FIXME: fix cvar
 		if (m_pPlayer->pev->viewmodel == 0)
 			return;
+		*/
 
 		if( !m_pSpot )
 		{
@@ -603,7 +714,7 @@ class CRpgAmmo : public CBasePlayerAmmo
 #if CLIENT_DLL
 	if( bIsMultiplayer() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+		if( g_pGameRules->IsDeathmatch() )
 #endif
 		{
 			// hand out more ammo per rocket in multiplayer.

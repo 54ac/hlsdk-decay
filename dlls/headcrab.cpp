@@ -492,6 +492,12 @@ public:
 	Schedule_t *GetScheduleOfType ( int Type );
 	virtual int GetVoicePitch( void ) { return PITCH_NORM + RANDOM_LONG( 40, 50 ); }
 	virtual float GetSoundVolue( void ) { return 0.8f; }
+
+	/* Decay */
+	virtual int ObjectCaps( void ) { return m_iCaps; }
+	virtual int Restore( CRestore &restore );
+
+	int m_iCaps;
 };
 
 LINK_ENTITY_TO_CLASS( monster_babycrab, CBabyCrab )
@@ -505,6 +511,12 @@ void CBabyCrab::Spawn( void )
 	UTIL_SetSize( pev, Vector( -12, -12, 0 ), Vector( 12, 12, 24 ) );
 	
 	pev->health = gSkillData.headcrabHealth * 0.25f;	// less health than full grown
+
+	/* Decay */
+	if( !strcmp( STRING( gpGlobals->mapname ), "c4a2b" ) )
+		m_iCaps = 0;
+	else
+		m_iCaps = FCAP_ACROSS_TRANSITION;
 }
 
 void CBabyCrab::Precache( void )
@@ -549,4 +561,15 @@ Schedule_t *CBabyCrab::GetScheduleOfType( int Type )
 	}
 
 	return CHeadCrab::GetScheduleOfType( Type );
+}
+
+/* Decay */
+int CBabyCrab::Restore( CRestore &restore )
+{
+	if( !strcmp( STRING( gpGlobals->mapname ), "c4a2b" ) )
+		m_iCaps = 0;
+	else
+		m_iCaps = FCAP_ACROSS_TRANSITION;
+
+	return CBaseMonster::Restore( restore );
 }

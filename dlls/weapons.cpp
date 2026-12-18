@@ -1518,7 +1518,7 @@ BOOL CWeaponBox::PackAmmo( int iszName, int iCount )
 	if( iMaxCarry != -1 && iCount > 0 )
 	{
 		//ALERT( at_console, "Packed %d rounds of %s\n", iCount, STRING( iszName ) );
-		GiveAmmo( iCount, STRING( iszName ), iMaxCarry );
+		GiveAmmo( iCount, STRING( iszName ), iMaxCarry, NULL );
 		return TRUE;
 	}
 
@@ -1633,10 +1633,13 @@ void CBasePlayerWeapon::PrintState( void )
 	ALERT( at_console, "m_iclip:  %i\n", m_iClip );
 }
 
-TYPEDESCRIPTION	CRpg::m_SaveData[] =
-{
+TYPEDESCRIPTION CRpg::m_SaveData[] = {
 	DEFINE_FIELD( CRpg, m_fSpotActive, FIELD_INTEGER ),
 	DEFINE_FIELD( CRpg, m_cActiveRockets, FIELD_INTEGER ),
+
+	/* Decay */
+	DEFINE_FIELD( CRpg, m_flNextEmptySound, FIELD_TIME ),
+	DEFINE_FIELD( CRpg, m_fSpotVisible, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CRpg, CBasePlayerWeapon )

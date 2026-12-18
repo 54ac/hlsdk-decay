@@ -797,7 +797,7 @@ void CGib::StickyGibTouch( CBaseEntity *pOther )
 	pev->avelocity = g_vecZero;
 	pev->movetype = MOVETYPE_NONE;
 
-	// Decay
+	/* Decay */
 	if( pOther && pOther->IsPlayer() )
 		UTIL_Remove( this );
 }
@@ -952,7 +952,7 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 
 		g_pevLastInflictor = NULL;
 
-		// Decay
+		/* Decay */
 		if( m_MonsterState == MONSTERSTATE_SCRIPT )
 			FCheckAITrigger();
 

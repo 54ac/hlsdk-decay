@@ -108,7 +108,8 @@ void CEgon::Holster( int skiplocal /* = 0 */ )
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5f;
 	SendWeaponAnim( EGON_HOLSTER );
 
-	EndAttack();
+	if( m_fireState != FIRE_OFF ) // Decay
+		EndAttack();
 }
 
 int CEgon::GetItemInfo( ItemInfo *p )
@@ -151,10 +152,16 @@ BOOL CEgon::HasAmmo( void )
 
 void CEgon::UseAmmo( int count )
 {
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] >= count )
-		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= count;
-	else
-		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] = 0;
+	/* Decay */
+#if !CLIENT_DLL
+	if( !m_pPlayer->m_fInfiniteAmmo )
+#endif
+	{
+		if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] >= count )
+			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= count;
+		else
+			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] = 0;
+	}
 }
 
 void CEgon::Attack( void )
@@ -236,6 +243,12 @@ void CEgon::PrimaryAttack( void )
 	Attack();
 }
 
+/* Decay */
+void CEgon::SecondaryAttack( void )
+{
+	WeaponIdle();
+}
+
 void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
 {
 	Vector vecDest = vecOrigSrc + vecDir * 2048.0f;
@@ -258,7 +271,7 @@ void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
 	if( pEntity == NULL )
 		return;
 
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		if( m_pSprite && pEntity->pev->takedamage )
 		{
@@ -286,13 +299,12 @@ void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
 			}
 			ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
 
-			if( g_pGameRules->IsMultiplayer() )
+			if( g_pGameRules->IsDeathmatch() )
 			{
 				// multiplayer uses 1 ammo every 1/10th second
 				if( gpGlobals->time >= m_flAmmoUseTime )
 				{
-					if( !g_pGameRules->IsBustingGame())
-						UseAmmo( 1 );
+					UseAmmo( 1 );
 					m_flAmmoUseTime = gpGlobals->time + 0.1f;
 				}
 			}
@@ -323,7 +335,7 @@ void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
 			}
 			ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
 
-			if( g_pGameRules->IsMultiplayer() )
+			if( g_pGameRules->IsDeathmatch() )
 			{
 				// radius damage a little more potent in multiplayer.
 				::RadiusDamage( tr.vecEndPos, pev, m_pPlayer->pev, gSkillData.plrDmgEgonWide * 0.25f, 128, CLASS_NONE, DMG_ENERGYBEAM | DMG_BLAST | DMG_ALWAYSGIB );
@@ -332,13 +344,12 @@ void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
 			if( !m_pPlayer->IsAlive() )
 				return;
 
-			if( g_pGameRules->IsMultiplayer() )
+			if( g_pGameRules->IsDeathmatch() )
 			{
 				//multiplayer uses 5 ammo/second
 				if( gpGlobals->time >= m_flAmmoUseTime )
 				{
-					if( !g_pGameRules->IsBustingGame())
-						UseAmmo( 1 );
+					UseAmmo( 1 );
 					m_flAmmoUseTime = gpGlobals->time + 0.2f;
 				}
 			}
@@ -474,6 +485,8 @@ void CEgon::WeaponIdle( void )
 {
 	ResetEmptySound();
 
+	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES ); // Decay
+
 	if( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
@@ -497,15 +510,6 @@ void CEgon::WeaponIdle( void )
 
 	SendWeaponAnim( iAnim );
 	m_deployed = TRUE;
-}
-
-BOOL CEgon::CanHolster( void )
-{
-#if CLIENT_DLL
-	return TRUE;
-#else
-	return !g_pGameRules->IsBustingGame();
-#endif
 }
 
 void CEgon::EndAttack( void )

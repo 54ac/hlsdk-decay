@@ -26,6 +26,7 @@
 #include "nodes.h"
 #include "defaultai.h"
 #include "soundent.h"
+#include "gamerules.h"
 
 extern CGraph WorldGraph;
 
@@ -463,13 +464,18 @@ void CBaseMonster::RunTask( Task_t *pTask )
 				else // !!!HACKHACK - put monster in a thin, wide bounding box until we fix the solid type/bounding volume problem
 					UTIL_SetSize( pev, Vector( pev->mins.x, pev->mins.y, pev->mins.z ), Vector( pev->maxs.x, pev->maxs.y, pev->mins.z + 1 ) );
 
-				if( ShouldFadeOnDeath() )
-				{
-					// this monster was created by a monstermaker... fade the corpse out.
-					SUB_StartFadeOut();
-				}
-				else
-				{
+			    if( g_pGameRules->IsMultiplayer() || ( Classify() >= CLASS_ALIEN_MILITARY && Classify() < CLASS_INSECT ) )
+			    {
+				    // Decay FIXME: fix cvar
+				    SUB_StartFadeOutLater();
+			    }
+			    else if( ShouldFadeOnDeath() )
+			    {
+				    // this monster was created by a monstermaker... fade the corpse out.
+				    SUB_StartFadeOut();
+			    }
+			    else
+			    {
 					// body is gonna be around for a while, so have it stink for a bit.
 					CSoundEnt::InsertSound( bits_SOUND_CARCASS, pev->origin, 384, 30 );
 				}

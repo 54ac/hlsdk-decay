@@ -104,7 +104,7 @@ public:
 #define RPG_WEIGHT			20
 #define GAUSS_WEIGHT		20
 #define EGON_WEIGHT			20
-#define HORNETGUN_WEIGHT	15
+#define HORNETGUN_WEIGHT    10 // Decay
 #define HANDGRENADE_WEIGHT	5
 #define SNARK_WEIGHT		5
 #define SATCHEL_WEIGHT		-10
@@ -282,6 +282,11 @@ public:
 
 	// int		m_iIdPrimary;										// Unique Id for primary ammo
 	// int		m_iIdSecondary;										// Unique Id for secondary ammo
+
+	/* Decay */
+	virtual void KeyValue( KeyValueData *pkvd );
+
+	int m_nPlayerIdx;
 };
 
 // inventory items that 

@@ -1560,18 +1560,19 @@ enum hgun_e
 
 void EV_HornetGunFire( event_args_t *args )
 {
-	int idx; //, iFireMode;
+	int idx, iFireMode;
 	vec3_t origin, angles; //, vecSrc, forward, right, up;
 
 	idx = args->entindex;
 	VectorCopy( args->origin, origin );
 	VectorCopy( args->angles, angles );
-	//iFireMode = args->iparam1;
+	iFireMode = args->iparam1;
 
 	//Only play the weapon anims if I shot it.
 	if( EV_IsLocal( idx ) )
 	{
-		V_PunchAxis( 0, gEngfuncs.pfnRandomLong( 0, 2 ) );
+		if( iFireMode ) // Decay
+			V_PunchAxis( 0, gEngfuncs.pfnRandomFloat( 0.0f, 2.0f ) );
 		gEngfuncs.pEventAPI->EV_WeaponAnimation( HGUN_SHOOT, 0 );
 	}
 

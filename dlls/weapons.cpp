@@ -424,17 +424,31 @@ void W_Precache( string_t *piszWeapons, string_t *piszAmmo, int iCount )
 	UTIL_PrecacheOther( "useable_graphic" );
 }
 
-TYPEDESCRIPTION	CBasePlayerItem::m_SaveData[] =
-{
+TYPEDESCRIPTION CBasePlayerItem::m_SaveData[] = {
 	DEFINE_FIELD( CBasePlayerItem, m_pPlayer, FIELD_CLASSPTR ),
 	DEFINE_FIELD( CBasePlayerItem, m_pNext, FIELD_CLASSPTR ),
 	//DEFINE_FIELD( CBasePlayerItem, m_fKnown, FIELD_INTEGER ),Reset to zero on load
 	DEFINE_FIELD( CBasePlayerItem, m_iId, FIELD_INTEGER ),
 	// DEFINE_FIELD( CBasePlayerItem, m_iIdPrimary, FIELD_INTEGER ),
 	// DEFINE_FIELD( CBasePlayerItem, m_iIdSecondary, FIELD_INTEGER ),
+
+	/* Decay */
+	DEFINE_FIELD( CBasePlayerItem, m_nPlayerIdx, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CBasePlayerItem, CBaseAnimating )
+
+/* Decay */
+void CBasePlayerItem::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "player_index" ) )
+	{
+		m_nPlayerIdx = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		CBaseAnimating::KeyValue( pkvd );
+}
 
 TYPEDESCRIPTION	CBasePlayerWeapon::m_SaveData[] =
 {
@@ -475,7 +489,15 @@ void CBasePlayerItem::FallInit( void )
 	UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );//pointsize until it lands on the ground.
 
 	SetTouch( &CBasePlayerItem::DefaultTouch );
-	SetThink( &CBasePlayerItem::FallThink );
+
+	/* Decay */
+	if( !( pev->spawnflags & 1 ) )
+		SetThink( &CBasePlayerItem::FallThink );
+	else
+	{
+		SetThink( &CBasePlayerItem::Materialize );
+		pev->movetype = MOVETYPE_NONE;
+	}
 
 	pev->nextthink = gpGlobals->time + 0.1f;
 }
@@ -510,15 +532,6 @@ void CBasePlayerItem::FallThink( void )
 	else if( m_pPlayer )
 	{
 		SetThink( NULL );
-	}
-
-	if( g_pGameRules->IsBustingGame())
-	{
-		if( !FNullEnt( pev->owner ))
-			return;
-
-		if( FClassnameIs( pev, "weapon_egon" ))
-			UTIL_Remove( this );
 	}
 }
 
@@ -592,7 +605,8 @@ CBaseEntity* CBasePlayerItem::Respawn( void )
 		pNewWeapon->SetTouch( NULL );// no touch
 		pNewWeapon->SetThink( &CBasePlayerItem::AttemptToMaterialize );
 
-		DROP_TO_FLOOR( ENT( pev ) );
+		if( !( pev->spawnflags & 1 ) ) // Decay
+			DROP_TO_FLOOR( ENT( pev ) );
 
 		// not a typo! We want to know when the weapon the player just picked up should respawn! This new entity we created is the replacement,
 		// but when it should respawn is based on conditions belonging to the weapon that was taken.

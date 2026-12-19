@@ -373,3 +373,4 @@ CBaseEntity *CBasePlayer::BestVisibleEnemy( void )
 {
 	return NULL;
 }
+void CBasePlayerItem::KeyValue( struct KeyValueData_s * ) {}

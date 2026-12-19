@@ -75,7 +75,7 @@ int CHgun::AddToPlayer( CBasePlayer *pPlayer )
 	if( CBasePlayerWeapon::AddToPlayer( pPlayer ) )
 	{
 #if !CLIENT_DLL
-		if( g_pGameRules->IsMultiplayer() )
+		if( g_pGameRules->IsDeathmatchRules() )
 		{
 			// in multiplayer, all hivehands come full. 
 			pPlayer->m_rgAmmo[PrimaryAmmoIndex()] = HORNET_MAX_CARRY;
@@ -139,8 +139,10 @@ void CHgun::PrimaryAttack()
 
 	float flRechargeTimePause = 0.5f;
 
+	/* Decay
 	if( g_pGameRules->IsMultiplayer() )
 		flRechargeTimePause = 0.3f;
+	*/
 
 	m_flRechargeTime = gpGlobals->time + flRechargeTimePause;
 #endif
@@ -155,7 +157,7 @@ void CHgun::PrimaryAttack()
 #else
 	flags = 0;
 #endif
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usHornetFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, 0, 0, 0, 0 );
+	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usHornetFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, FIREMODE_TRACK, 0, 0, 0 );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -230,8 +232,10 @@ void CHgun::SecondaryAttack( void )
 
 	float flRechargeTimePause = 0.5f;
 
+	/* Decay
 	if( g_pGameRules->IsMultiplayer() )
 		flRechargeTimePause = 0.3f;
+	*/
 
 	m_flRechargeTime = gpGlobals->time + flRechargeTimePause;
 #endif
@@ -242,7 +246,7 @@ void CHgun::SecondaryAttack( void )
 #else
 	flags = 0;
 #endif
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usHornetFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, 0, 0, 0, 0 );
+	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usHornetFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, FIREMODE_FAST, 0, 0, 0 );
 
 	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 	m_pPlayer->m_iWeaponVolume = NORMAL_GUN_VOLUME;
@@ -263,12 +267,15 @@ void CHgun::Reload( void )
 	while( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] < HORNET_MAX_CARRY && m_flRechargeTime < gpGlobals->time )
 	{
 		float flRechargeTimePause = 0.5f;
+
+		/* Decay
 #if CLIENT_DLL
 		if( bIsMultiplayer() )
 #else
 		if( g_pGameRules->IsMultiplayer() )
 #endif
 			flRechargeTimePause = 0.3f;
+		*/
 
 		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]++;
 		m_flRechargeTime += flRechargeTimePause;
@@ -277,6 +284,8 @@ void CHgun::Reload( void )
 
 void CHgun::WeaponIdle( void )
 {
+	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES ); // Decay
+
 	Reload();
 
 	if( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )

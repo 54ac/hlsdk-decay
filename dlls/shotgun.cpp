@@ -153,9 +153,9 @@ void CShotgun::PrimaryAttack()
 	Vector vecDir;
 
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatchRules() )
 #endif
 	{
 		vecDir = m_pPlayer->FireBulletsPlayer( 4, vecSrc, vecAiming, VECTOR_CONE_DM_SHOTGUN, 2048, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed );
@@ -168,11 +168,11 @@ void CShotgun::PrimaryAttack()
 
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usSingleFire, 0.0, g_vecZero, g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
 
-	if( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if( !m_iClip && !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) // Decay
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	//if( m_iClip != 0 )
+	if( m_iClip != 0 )
 		m_flPumpTime = gpGlobals->time + 0.5f;
 
 	m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f );
@@ -223,9 +223,9 @@ void CShotgun::SecondaryAttack( void )
 	Vector vecDir;
 
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatchRules() )
 #endif
 	{
 		// tuned for deathmatch
@@ -239,11 +239,11 @@ void CShotgun::SecondaryAttack( void )
 
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usDoubleFire, 0.0f, g_vecZero, g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
 
-	if( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if( !m_iClip && !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) // Decay
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	//if( m_iClip != 0 )
+	if( m_iClip != 0 )
 		m_flPumpTime = gpGlobals->time + 0.95f;
 
 	m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f );
@@ -258,7 +258,7 @@ void CShotgun::SecondaryAttack( void )
 
 void CShotgun::Reload( void )
 {
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == SHOTGUN_MAX_CLIP )
+	if( ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) || m_iClip == SHOTGUN_MAX_CLIP ) // Decay
 		return;
 
 	// don't reload until recoil is done
@@ -297,7 +297,10 @@ void CShotgun::Reload( void )
 	{
 		// Add them to the clip
 		m_iClip += 1;
-		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= 1;
+
+		if( !m_pPlayer->m_fInfiniteAmmo ) // Decay
+			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= 1;
+
 		m_fInSpecialReload = 1;
 	}
 }
@@ -322,13 +325,13 @@ void CShotgun::WeaponIdle( void )
 
 	if( m_flTimeWeaponIdle <  UTIL_WeaponTimeBase() )
 	{
-		if( m_iClip == 0 && m_fInSpecialReload == 0 && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+		if( m_iClip == 0 && m_fInSpecialReload == 0 && ( m_pPlayer->m_fInfiniteAmmo || m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] ) )
 		{
 			Reload();
 		}
 		else if( m_fInSpecialReload != 0 )
 		{
-			if( m_iClip != SHOTGUN_MAX_CLIP && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
+			if( m_iClip != SHOTGUN_MAX_CLIP && ( m_pPlayer->m_fInfiniteAmmo || m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] ) )
 			{
 				Reload();
 			}

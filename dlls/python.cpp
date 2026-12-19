@@ -98,9 +98,9 @@ void CPython::Precache( void )
 BOOL CPython::Deploy()
 {
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		// enable laser sight geometry.
@@ -131,9 +131,9 @@ void CPython::Holster( int skiplocal /* = 0 */ )
 void CPython::SecondaryAttack( void )
 {
 #if CLIENT_DLL
-	if( !bIsMultiplayer() )
+	if( !bIsDeathmatch() )
 #else
-	if( !g_pGameRules->IsMultiplayer() )
+	if( !g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		return;
@@ -202,11 +202,11 @@ void CPython::PrimaryAttack()
 #endif
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usFirePython, 0.0, g_vecZero, g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
 
-	if( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if( !m_iClip && !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) // Decay
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	m_flNextPrimaryAttack = 0.75f;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.75f; // Decay
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10.0f, 15.0f );
 }
 
@@ -223,13 +223,13 @@ void CPython::Reload( void )
 
 	int bUseScope = FALSE;
 #if CLIENT_DLL
-	bUseScope = bIsMultiplayer();
+	bUseScope = bIsDeathmatch();
 #else
-	bUseScope = g_pGameRules->IsMultiplayer();
+	bUseScope = g_pGameRules->IsDeathmatch();
 #endif
 	if( DefaultReload( PYTHON_MAX_CLIP, PYTHON_RELOAD, 2.0f, bUseScope ) )
 	{
-		m_flSoundDelay = 1.5f;
+		m_flSoundDelay = UTIL_WeaponTimeBase() + 1.5f; // Decay
 	}
 }
 
@@ -274,9 +274,9 @@ void CPython::WeaponIdle( void )
 	
 	int bUseScope = FALSE;
 #if CLIENT_DLL
-	bUseScope = bIsMultiplayer();
+	bUseScope = bIsDeathmatch();
 #else
-	bUseScope = g_pGameRules->IsMultiplayer();
+	bUseScope = g_pGameRules->IsDeathmatch();
 #endif
 	SendWeaponAnim( iAnim, UseDecrement() ? 1 : 0, bUseScope );
 }

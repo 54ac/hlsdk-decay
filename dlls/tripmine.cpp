@@ -422,7 +422,7 @@ void CTripmine::Spawn()
 	m_iDefaultAmmo = TRIPMINE_DEFAULT_GIVE;
 
 #if CLIENT_DLL
-	if( !bIsMultiplayer() )
+	if( !bIsDeathmatch() )
 #else
 	if( !g_pGameRules->IsDeathmatchRules() )
 #endif

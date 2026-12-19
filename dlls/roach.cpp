@@ -122,7 +122,7 @@ void CRoach::Spawn()
 	Precache();
 
 	SET_MODEL( ENT( pev ), "models/roach.mdl" );
-	UTIL_SetSize( pev, Vector( -1, -1, 0 ), Vector( 1, 1, 2 ) );
+	UTIL_SetSize( pev, Vector( -1, -1, 0 ), Vector( 1, 1, 1 ) ); // Decay
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
@@ -262,7 +262,7 @@ void CRoach::MonsterThink( void )
 					pSound = CSoundEnt::SoundPointerForIndex( m_iAudibleList );
 
 					// roach smells food and is just standing around. Go to food unless food isn't on same z-plane.
-					if( pSound && fabs( pSound->m_vecOrigin.z - pev->origin.z ) <= 3.0f )
+				    if( pSound && abs( (int)( pSound->m_vecOrigin.z - pev->origin.z ) ) <= 3 ) // Decay
 					{
 						PickNewDest( ROACH_SMELL_FOOD );
 						SetActivity( ACT_WALK );

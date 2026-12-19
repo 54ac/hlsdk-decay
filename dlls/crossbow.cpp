@@ -27,6 +27,8 @@
 #define BOLT_AIR_VELOCITY	2000
 #define BOLT_WATER_VELOCITY	1000
 
+extern int gmsgScoreInfo; // Decay
+
 // UNDONE: Save/restore this?  Don't forget to set classname and LINK_ENTITY_TO_CLASS()
 // 
 // OVERLOADS SOME ENTVARS:
@@ -98,6 +100,11 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 	SetTouch( NULL );
 	SetThink( NULL );
 
+	/* Decay */
+	CBasePlayer *pPlayer = (CBasePlayer *)CBaseEntity::Instance( pev->owner );
+	if( !pPlayer || !pPlayer->IsPlayer() )
+		pPlayer = NULL;
+
 	if( pOther->pev->takedamage )
 	{
 		TraceResult tr = UTIL_GetGlobalTrace();
@@ -131,10 +138,14 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 			break;
 		}
 
-		if( !g_pGameRules->IsMultiplayer() )
+		if( !g_pGameRules->IsDeathmatch() )
 		{
 			Killed( pev, GIB_NEVER );
 		}
+
+		/* Decay */
+		if( pPlayer && pOther->MyMonsterPointer() && g_pGameRules->FPlayerCanTakeDamage( pPlayer, pOther ) )
+			pPlayer->m_iShotsHit++;
 	}
 	else
 	{
@@ -156,6 +167,8 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 			pev->angles.z = RANDOM_LONG( 0, 360 );
 			pev->nextthink = gpGlobals->time + 10.0f;
 		}
+
+		/* Decay FIXME: fix cvar
 		else if( g_fIsXash3D && (pOther->pev->movetype == MOVETYPE_PUSH || pOther->pev->movetype == MOVETYPE_PUSHSTEP) )
 		{
 			Vector vecDir = pev->velocity.Normalize();
@@ -170,7 +183,7 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 			// g-cont. Setup movewith feature
 			pev->movetype = MOVETYPE_COMPOUND;	// set movewith type
 			pev->aiment = ENT( pOther->pev );	// set parent
-		}
+		} */
 
 		if( UTIL_PointContents( pev->origin ) != CONTENTS_WATER )
 		{
@@ -178,10 +191,23 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 		}
 	}
 
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		SetThink( &CCrossbowBolt::ExplodeThink );
 		pev->nextthink = gpGlobals->time + 0.1f;
+	}
+
+	/* Decay */
+	if( pPlayer && ( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() ) )
+	{
+		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );
+		WRITE_SHORT( (short)pPlayer->pev->frags );
+		WRITE_SHORT( pPlayer->m_iDeaths );
+		WRITE_SHORT( pPlayer->m_iDamageTaken );
+		WRITE_SHORT( pPlayer->m_iShotsFired );
+		WRITE_SHORT( pPlayer->m_iShotsHit );
+		MESSAGE_END();
 	}
 }
 
@@ -333,10 +359,15 @@ void CCrossbow::Holster( int skiplocal /* = 0 */ )
 
 void CCrossbow::PrimaryAttack( void )
 {
+/* Decay */
+#if !CLIENT_DLL
+	m_pPlayer->m_iShotsFired++;
+#endif
+
 #if CLIENT_DLL
-	if( m_fInZoom && bIsMultiplayer() )
+	if( m_fInZoom && bIsDeathmatch() )
 #else
-	if( m_fInZoom && g_pGameRules->IsMultiplayer() )
+	if( m_fInZoom && g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		FireSniperBolt();
@@ -382,11 +413,29 @@ void CCrossbow::FireSniperBolt()
 	UTIL_TraceLine( vecSrc, vecSrc + vecDir * 8192, dont_ignore_monsters, m_pPlayer->edict(), &tr );
 
 #if !CLIENT_DLL
+	/* Decay */
+
 	if( tr.pHit->v.takedamage )
 	{
 		ClearMultiDamage();
-		CBaseEntity::Instance( tr.pHit )->TraceAttack( m_pPlayer->pev, 120, vecDir, &tr, DMG_BULLET | DMG_NEVERGIB ); 
+		CBaseEntity::Instance( tr.pHit )->TraceAttack( m_pPlayer->pev, 120, vecDir, &tr, DMG_BULLET | DMG_NEVERGIB );
 		ApplyMultiDamage( pev, m_pPlayer->pev );
+
+		CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
+		if( pHit && pHit->MyMonsterPointer() && g_pGameRules->FPlayerCanTakeDamage( m_pPlayer, pHit ) )
+			m_pPlayer->m_iShotsHit++;
+	}
+
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
+	{
+		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		WRITE_BYTE( ENTINDEX( m_pPlayer->edict() ) );
+		WRITE_SHORT( (short)m_pPlayer->pev->frags );
+		WRITE_SHORT( m_pPlayer->m_iDeaths );
+		WRITE_SHORT( m_pPlayer->m_iDamageTaken );
+		WRITE_SHORT( m_pPlayer->m_iShotsFired );
+		WRITE_SHORT( m_pPlayer->m_iShotsHit );
+		MESSAGE_END();
 	}
 #endif
 }
@@ -444,7 +493,7 @@ void CCrossbow::FireBolt()
 	pBolt->pev->avelocity.z = 10.0f;
 #endif
 
-	if( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if( !m_iClip && !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 

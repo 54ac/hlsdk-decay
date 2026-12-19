@@ -54,12 +54,14 @@ void CMP5::Spawn()
 
 	m_iDefaultAmmo = MP5_DEFAULT_GIVE;
 
+	/* Decay
 #if CLIENT_DLL
 	if( bIsMultiplayer() )
 #else
 	if( g_pGameRules->IsMultiplayer() )
 #endif
 		m_iDefaultAmmo = MP5_DEFAULT_GIVE_MP;
+	*/
 
 	FallInit();// get ready to fall down.
 }
@@ -158,9 +160,9 @@ void CMP5::PrimaryAttack()
 	Vector vecAiming = m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
 	Vector vecDir;
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatchRules() )
 #endif
 	{
 		// optimized multiplayer. Widened to make it easier to hit a moving player
@@ -180,7 +182,7 @@ void CMP5::PrimaryAttack()
 #endif
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usMP5, 0.0f, g_vecZero, g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
 
-	if( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if( !m_iClip && !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) // Decay
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
@@ -198,7 +200,7 @@ void CMP5::SecondaryAttack( void )
 	if( m_pPlayer->pev->waterlevel == 3 )
 	{
 		PlayEmptySound( );
-		m_flNextPrimaryAttack = 0.15f;
+		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15f; // Decay
 		return;
 	}
 
@@ -214,7 +216,8 @@ void CMP5::SecondaryAttack( void )
 	m_pPlayer->m_iExtraSoundTypes = bits_SOUND_DANGER;
 	m_pPlayer->m_flStopExtraSoundTime = UTIL_WeaponTimeBase() + 0.2f;
 
-	m_pPlayer->m_rgAmmo[m_iSecondaryAmmoType]--;
+	if( !m_pPlayer->m_fInfiniteAmmo ) // Decay
+		m_pPlayer->m_rgAmmo[m_iSecondaryAmmoType]--;
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -274,7 +277,7 @@ void CMP5::WeaponIdle( void )
 
 	SendWeaponAnim( iAnim );
 
-	m_flTimeWeaponIdle = UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 ); // how long till we do this again.
+	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 ); // Decay
 }
 
 class CMP5AmmoClip : public CBasePlayerAmmo

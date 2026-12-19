@@ -702,7 +702,10 @@ void CBreakable::Die( void )
 		WRITE_SHORT( m_idShard );	//model id#
 
 		// # of shards
-		WRITE_BYTE( 0 );	// let client decide
+	    if( m_iszSpawnObject ) // Decay
+		    WRITE_BYTE( 10 );
+	    else
+		    WRITE_BYTE( 0 ); // let client decide
 
 		// duration
 		WRITE_BYTE( 25 );// 2.5 seconds
@@ -1048,8 +1051,12 @@ int CPushable::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 
 int CPushable::DamageDecal(int bitsDamageType)
 {
+	/* Decay FIXME: fix cvar
 	if (FBitSet(pev->spawnflags, SF_PUSH_BREAKABLE))
 		return CBreakable::DamageDecal(bitsDamageType);
 
 	return CBaseEntity::DamageDecal(bitsDamageType);
+	*/
+
+	return CBreakable::DamageDecal(bitsDamageType);
 }

@@ -454,7 +454,7 @@ void CRpg::Spawn()
 	m_flNextEmptySound = 0; // Decay
 
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
 	if( g_pGameRules->IsDeathmatch() )
 #endif
@@ -712,7 +712,7 @@ class CRpgAmmo : public CBasePlayerAmmo
 	{ 
 		int iGive;
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+		if( bIsDeathmatch() )
 #else
 		if( g_pGameRules->IsDeathmatch() )
 #endif

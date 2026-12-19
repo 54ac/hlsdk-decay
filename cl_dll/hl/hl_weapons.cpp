@@ -95,6 +95,12 @@ bool bIsMultiplayer( void )
 	return gEngfuncs.GetMaxClients() == 1 ? 0 : 1;
 }
 
+// TODO DECAY: sync IsDeathmatch through usermsg for online coop
+bool bIsDeathmatch( void )
+{
+	return ( gEngfuncs.GetMaxClients() > 1 && gEngfuncs.pfnGetCvarFloat( "coop" ) == 0 );
+}
+
 //Just loads a v_ model.
 void LoadVModel( const char *szViewModel, CBasePlayer *m_pPlayer )
 {
@@ -910,8 +916,8 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 		int body = 0;
 
 		//Show laser sight/scope combo
-		if( pWeapon == &g_Python && bIsMultiplayer() )
-			 body = 1;
+		if( pWeapon == &g_Python && bIsDeathmatch() )
+			body = 1;
 
 		// Force a fixed anim down to viewmodel
 		HUD_SendWeaponAnim( to->client.weaponanim, body, 1 );

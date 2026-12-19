@@ -209,7 +209,7 @@ void CWeaponISlave::Holster( int skiplocal )
 		m_pPlayer->m_iFOV = 90;
 	}
 
-	m_pPlayer->m_flNextAttack = gpGlobals->time + 0.5f;
+	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5f;
 	ClearBeams();
 	m_flZapTime = 0;
 	m_iHudState = 0;

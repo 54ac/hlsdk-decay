@@ -47,6 +47,9 @@ void VectorAngles( const float *forward, float *angles );
 
 extern cvar_t *cl_lw;
 
+/* Decay */
+extern bool bIsDeathmatch( void );
+
 extern "C"
 {
 // HLDM
@@ -568,7 +571,7 @@ void EV_FireShotGunDouble( event_args_t *args )
 	EV_GetGunPosition( args, vecSrc, origin );
 	VectorCopy( forward, vecAiming );
 
-	if( gEngfuncs.GetMaxClients() > 1 )
+	if( bIsDeathmatch() )
 	{
 		EV_HLDM_FireBullets( idx, forward, right, up, 8, vecSrc, vecAiming, 2048, BULLET_PLAYER_BUCKSHOT, 0, &g_tracerCount[idx - 1], 0.17365, 0.04362 );
 	}
@@ -620,7 +623,7 @@ void EV_FireShotGunSingle( event_args_t *args )
 	EV_GetGunPosition( args, vecSrc, origin );
 	VectorCopy( forward, vecAiming );
 
-	if( gEngfuncs.GetMaxClients() > 1 )
+	if( bIsDeathmatch() ) // Decay
 	{
 		EV_HLDM_FireBullets( idx, forward, right, up, 4, vecSrc, vecAiming, 2048, BULLET_PLAYER_BUCKSHOT, 0, &g_tracerCount[idx - 1], 0.08716, 0.04362 );
 	}
@@ -743,7 +746,7 @@ void EV_FirePython( event_args_t *args )
 	if( EV_IsLocal( idx ) )
 	{
 		// Python uses different body in multiplayer versus single player
-		int multiplayer = gEngfuncs.GetMaxClients() == 1 ? 0 : 1;
+		int multiplayer = bIsDeathmatch() ? 1 : 0;
 
 		// Add muzzle flash to current weapon model
 		EV_MuzzleFlash();

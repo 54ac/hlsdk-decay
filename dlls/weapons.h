@@ -463,6 +463,10 @@ public:
 #if CLIENT_DLL
 bool bIsMultiplayer ( void );
 void LoadVModel ( const char *szViewModel, CBasePlayer *m_pPlayer );
+
+/* Decay */
+bool bIsMultiplayer( void );
+bool bIsDeathmatch( void );
 #endif
 
 class CGlock : public CBasePlayerWeapon

@@ -1201,7 +1201,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 		UTIL_UnsetGroupTrace();
 	}
 
-	*state = {};
+	memset( state, 0, sizeof( *state ) );
 
 	// Assign index so we can track this entity from frame to frame and
 	//  delta from it.

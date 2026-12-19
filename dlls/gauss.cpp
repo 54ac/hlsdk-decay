@@ -26,6 +26,8 @@
 #include "gamerules.h"
 #include "game.h"
 
+extern int gmsgScoreInfo;              // Decay
+
 #define	GAUSS_PRIMARY_CHARGE_VOLUME	256// how loud gauss is while charging
 #define GAUSS_PRIMARY_FIRE_VOLUME	450// how loud gauss is when discharged
 
@@ -47,9 +49,9 @@ LINK_ENTITY_TO_CLASS( weapon_gauss, CGauss )
 float CGauss::GetFullChargeTime( void )
 {
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatchRules() )
 #endif
 	{
 		return 1.5f;
@@ -160,7 +162,8 @@ void CGauss::PrimaryAttack()
 	m_pPlayer->m_iWeaponVolume = GAUSS_PRIMARY_FIRE_VOLUME;
 	m_fPrimaryFire = TRUE;
 
-	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= 2;
+	if( !m_pPlayer->m_fInfiniteAmmo ) // Decay
+		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= 2;
 
 	StartFire();
 	m_fInAttack = 0;
@@ -170,6 +173,8 @@ void CGauss::PrimaryAttack()
 
 void CGauss::SecondaryAttack()
 {
+	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES ); // Decay
+
 	if( m_pPlayer->m_flStartCharge > gpGlobals->time )
 		m_pPlayer->m_flStartCharge = gpGlobals->time;
 	// don't fire underwater
@@ -201,7 +206,8 @@ void CGauss::SecondaryAttack()
 
 		m_fPrimaryFire = FALSE;
 
-		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;// take one ammo just to start the spin
+		if( !m_pPlayer->m_fInfiniteAmmo )              // Decay
+			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--; // take one ammo just to start the spin
 		m_pPlayer->m_flNextAmmoBurn = UTIL_WeaponTimeBase();
 
 		// spin up
@@ -227,25 +233,6 @@ void CGauss::SecondaryAttack()
 	}
 	else
 	{
-		// during the charging process, eat one bit of ammo every once in a while
-		if( UTIL_WeaponTimeBase() >= m_pPlayer->m_flNextAmmoBurn && m_pPlayer->m_flNextAmmoBurn != 1000 )
-		{
-#if CLIENT_DLL
-			if( bIsMultiplayer() )
-#else
-			if( g_pGameRules->IsMultiplayer() )
-#endif
-			{
-				m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
-				m_pPlayer->m_flNextAmmoBurn = UTIL_WeaponTimeBase() + 0.1f;
-			}
-			else
-			{
-				m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
-				m_pPlayer->m_flNextAmmoBurn = UTIL_WeaponTimeBase() + 0.3f;
-			}
-		}
-
 		if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 		{
 			// out of ammo! force the gun to fire
@@ -254,6 +241,27 @@ void CGauss::SecondaryAttack()
 			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
 			m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1;
 			return;
+		}
+
+		// during the charging process, eat one bit of ammo every once in a while
+		if( UTIL_WeaponTimeBase() >= m_pPlayer->m_flNextAmmoBurn && m_pPlayer->m_flNextAmmoBurn != 1000 )
+		{
+#if CLIENT_DLL
+			if( bIsDeathmatch() )
+#else
+			if( g_pGameRules->IsDeathmatchRules() )
+#endif
+			{
+				if( !m_pPlayer->m_fInfiniteAmmo ) // Decay
+					m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
+				m_pPlayer->m_flNextAmmoBurn = UTIL_WeaponTimeBase() + 0.1f;
+			}
+			else
+			{
+				if( !m_pPlayer->m_fInfiniteAmmo ) // Decay
+					m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
+				m_pPlayer->m_flNextAmmoBurn = UTIL_WeaponTimeBase() + 0.3f;
+			}
 		}
 
 		if( UTIL_WeaponTimeBase() >= m_pPlayer->m_flAmmoStartCharge )
@@ -353,7 +361,7 @@ void CGauss::StartFire( void )
 			m_pPlayer->pev->velocity = m_pPlayer->pev->velocity - gpGlobals->v_forward * flDamage * 5.0f;
 		}
 
-		if( !g_pGameRules->IsMultiplayer() )
+		if( !g_pGameRules->IsDeathmatch() )
 		{
 			// in deathmatch, gauss can pop you up into the air. Not in single play.
 			m_pPlayer->pev->velocity.z = flZVel;
@@ -384,10 +392,11 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 	int nMaxHits = 10;
 
 	pentIgnore = ENT( m_pPlayer->pev );
+	m_pPlayer->m_iShotsFired++; // Decay
 #else
 	if( m_fPrimaryFire == false )
 		 g_irunninggausspred = true;
-#endif	
+#endif
 	// The main firing event is sent unreliably so it won't be delayed.
 	PLAYBACK_EVENT_FULL( FEV_NOTHOST, m_pPlayer->edict(), m_usGaussFire, 0.0f, m_pPlayer->pev->origin, m_pPlayer->pev->angles, flDamage, 0.0, 0, 0, m_fPrimaryFire ? 1 : 0, 0 );
 
@@ -430,10 +439,18 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 		if( pEntity->pev->takedamage )
 		{
 			ClearMultiDamage();
+
+			/* Decay FIXME: fix cvar
 			if( pEntity->pev == m_pPlayer->pev )
 				tr.iHitgroup = 0;
+			*/
+
 			pEntity->TraceAttack( m_pPlayer->pev, flDamage, vecDir, &tr, DMG_BULLET );
 			ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
+
+			/* Decay */
+			if( g_pGameRules->FPlayerCanTakeDamage( m_pPlayer, pEntity ) )
+				m_pPlayer->m_iShotsHit++;
 		}
 
 		if( pEntity->ReflectGauss() )
@@ -498,7 +515,7 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 							//m_pPlayer->RadiusDamage( beam_tr.vecEndPos + vecDir * 8, pev, m_pPlayer->pev, flDamage, CLASS_NONE, DMG_BLAST );
 							float damage_radius;
 
-							if( g_pGameRules->IsMultiplayer() )
+							if( g_pGameRules->IsDeathmatch() )
 							{
 								damage_radius = flDamage * 1.75f;  // Old code == 2.5
 							}
@@ -541,6 +558,20 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 			pentIgnore = ENT( pEntity->pev );
 		}
 	}
+
+	/* Decay */
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+	{
+		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
+		WRITE_BYTE( ENTINDEX( m_pPlayer->edict() ) );
+		WRITE_SHORT( (short)m_pPlayer->pev->frags );
+		WRITE_SHORT( m_pPlayer->m_iDeaths );
+		WRITE_SHORT( m_pPlayer->m_iDamageTaken );
+		WRITE_SHORT( m_pPlayer->m_iShotsFired );
+		WRITE_SHORT( m_pPlayer->m_iShotsHit );
+		MESSAGE_END();
+	}
+
 #endif
 	// ALERT( at_console, "%d bytes\n", nTotal );
 }
@@ -548,6 +579,8 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 void CGauss::WeaponIdle( void )
 {
 	ResetEmptySound();
+
+	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES ); // Decay
 
 	// play aftershock static discharge
 	if( m_pPlayer->m_flPlayAftershock && m_pPlayer->m_flPlayAftershock < gpGlobals->time )
@@ -597,9 +630,11 @@ void CGauss::WeaponIdle( void )
 			iAnim = GAUSS_FIDGET;
 			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;
 		}
+		/* Decay FIXME: fix cvar
 #if !CLIENT_DLL
 		SendWeaponAnim( iAnim );
 #endif
+		*/
 	}
 }
 

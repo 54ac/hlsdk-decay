@@ -1055,8 +1055,14 @@ void _DLLEXPORT HUD_PostRunCmd( struct local_state_s *from, struct local_state_s
 	if( g_irunninggausspred == 1 )
 	{
 		Vector forward;
+		float flZVel = to->client.velocity.z; // Decay
 		gEngfuncs.pfnAngleVectors( v_angles, forward, NULL, NULL );
-		to->client.velocity = to->client.velocity - forward * g_flApplyVel * 5; 
+		to->client.velocity = to->client.velocity - forward * g_flApplyVel * 5;
+
+		/* Decay */
+		if( !bIsDeathmatch() )
+			to->client.velocity.z = flZVel;
+
 		g_irunninggausspred = false;
 	}
 

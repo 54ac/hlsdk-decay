@@ -867,7 +867,9 @@ void EV_FireGauss( event_args_t *args )
 
 	if( EV_IsLocal( idx ) )
 	{
-		V_PunchAxis( 0.0f, -2.0f );
+		if( m_fPrimaryFire ) // Decay
+			V_PunchAxis( 0.0f, -2.0f );
+
 		gEngfuncs.pEventAPI->EV_WeaponAnimation( GAUSS_FIRE2, 0 );
 
 		if( m_fPrimaryFire == false )

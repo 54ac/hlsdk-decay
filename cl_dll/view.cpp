@@ -1596,6 +1596,12 @@ void V_PunchAxis( int axis, float punch )
 	g_ev_punchangle[axis] = punch;
 }
 
+/* Decay */
+void V_AddPunchAxis( int axis, float punch )
+{
+	g_ev_punchangle[axis] += punch;
+}
+
 /*
 =============
 V_Init

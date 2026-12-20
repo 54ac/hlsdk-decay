@@ -231,7 +231,7 @@ void CWeaponISlave::StartZap( void )
 
 	Vector vecSrc = m_pPlayer->GetGunPosition();
 
-	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, vecSrc );
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSrc );
 	WRITE_BYTE( TE_DLIGHT );
 	WRITE_COORD( vecSrc.x );
 	WRITE_COORD( vecSrc.y );
@@ -747,7 +747,7 @@ void CWeaponISlave::WeaponIdle( void )
 
 void CWeaponISlave::Smack( void )
 {
-	DecalGunshot( &m_trHit, BULLET_PLAYER_CROWBAR );
+	// DecalGunshot( &m_trHit, BULLET_PLAYER_CROWBAR );
 }
 
 class CTriggerPlayerISlave : public CBaseEntity

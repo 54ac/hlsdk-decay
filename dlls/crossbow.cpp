@@ -131,10 +131,10 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 		switch( RANDOM_LONG( 0, 1 ) )
 		{
 		case 0:
-			EMIT_SOUND( ENT( pev ), CHAN_BODY, "weapons/xbow_hitbod1.wav", 1, ATTN_NORM );
+			EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "weapons/xbow_hitbod1.wav", 1, ATTN_NORM );
 			break;
 		case 1:
-			EMIT_SOUND( ENT( pev ), CHAN_BODY, "weapons/xbow_hitbod2.wav", 1, ATTN_NORM );
+			EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "weapons/xbow_hitbod2.wav", 1, ATTN_NORM );
 			break;
 		}
 
@@ -149,7 +149,7 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 	}
 	else
 	{
-		EMIT_SOUND_DYN( ENT( pev ), CHAN_BODY, "weapons/xbow_hit1.wav", RANDOM_FLOAT( 0.95f, 1.0f ), ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 7 ) );
+		EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "weapons/xbow_hit1.wav", RANDOM_FLOAT( 0.95f, 1.0f ), ATTN_NORM, 0, 98 + RANDOM_LONG( 0, 7 ) );
 
 		SetThink( &CBaseEntity::SUB_Remove );
 		pev->nextthink = gpGlobals->time;// this will get changed below if the bolt is allowed to stick in what it hit.
@@ -380,7 +380,8 @@ void CCrossbow::PrimaryAttack( void )
 // this function only gets called in multiplayer
 void CCrossbow::FireSniperBolt()
 {
-	m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f );
+	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f ); // Decay FIXME: fix cvar
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.75f;
 
 	if( m_iClip == 0 )
 	{
@@ -400,7 +401,9 @@ void CCrossbow::FireSniperBolt()
 	flags = 0;
 #endif
 
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usCrossbow2, 0.0f, g_vecZero, g_vecZero, 0, 0, m_iClip, 0, 0, 0 );
+	/* Decay */
+	int bNoReserve = ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] == 0 ) ? 1 : 0;
+	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usCrossbow2, 0.0f, g_vecZero, g_vecZero, 0, 0, m_iClip, 0, bNoReserve, 0 );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -461,7 +464,9 @@ void CCrossbow::FireBolt()
 	flags = 0;
 #endif
 
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usCrossbow, 0.0f, g_vecZero, g_vecZero, 0, 0, m_iClip, 0, 0, 0 );
+	/* Decay */
+	int bNoReserve = ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] == 0 ) ? 1 : 0;
+	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usCrossbow, 0.0f, g_vecZero, g_vecZero, 0, 0, m_iClip, 0, bNoReserve, 0 );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -497,14 +502,16 @@ void CCrossbow::FireBolt()
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f );
+	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f ); // Decay FIXME: fix cvar
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.75f;
 
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.75f;
 
 	if( m_iClip != 0 )
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 5.0f;
 	else
-		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.75f;
+		// m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.75f; // Decay FIXME: fix cvar
+		m_flTimeWeaponIdle = 0.75f;
 }
 
 void CCrossbow::SecondaryAttack()
@@ -526,7 +533,7 @@ void CCrossbow::SecondaryAttack()
 
 void CCrossbow::Reload( void )
 {
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == CROSSBOW_MAX_CLIP )
+	if( ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) || m_iClip == CROSSBOW_MAX_CLIP ) // Decay
 		return;
 
 	if( m_pPlayer->pev->fov != 0 )
@@ -573,7 +580,7 @@ void CCrossbow::WeaponIdle( void )
 				SendWeaponAnim( CROSSBOW_FIDGET2 );
 				m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 80.0f / 30.0f;
 			}
-			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
+			// m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 ); // Decay
 		}
 	}
 }

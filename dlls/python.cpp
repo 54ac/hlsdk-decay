@@ -169,7 +169,8 @@ void CPython::PrimaryAttack()
 			Reload();
 		else
 		{
-			PlayEmptySound();
+			// PlayEmptySound(); // Decay FIXME: fix cvar
+			EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8f, ATTN_NORM );
 			m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15f;
 		}
 
@@ -212,7 +213,7 @@ void CPython::PrimaryAttack()
 
 void CPython::Reload( void )
 {
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == PYTHON_MAX_CLIP )
+	if( ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) || m_iClip == PYTHON_MAX_CLIP ) // Decay
 		return;
 
 	if( m_pPlayer->pev->fov != 0 )

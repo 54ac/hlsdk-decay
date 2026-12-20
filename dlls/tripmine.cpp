@@ -467,11 +467,17 @@ void CTripmine::Holster( int skiplocal /* = 0 */ )
 {
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5f;
 
+	/* Decay */
 	if( !m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
 	{
 		// out of mines
 		m_pPlayer->pev->weapons &= ~( 1 << WEAPON_TRIPMINE );
+#if !CLIENT_DLL
+		SetThink( &CTripmine::DestroyItem );
+		pev->nextthink = gpGlobals->time + 0.1f;
+#else
 		DestroyItem();
+#endif
 	}
 
 	SendWeaponAnim( TRIPMINE_HOLSTER );
@@ -534,7 +540,9 @@ void CTripmine::PrimaryAttack( void )
 
 	}*/
 
-	m_flNextPrimaryAttack = GetNextAttackDelay( 0.3 );
+	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.3 ); // Decay
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.3f;
+
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 }
 

@@ -37,12 +37,32 @@ extern int gmsgMOTD;
 int g_teamplay = 0;
 
 /* Decay */
+
+extern int gmsgGameMode;
+
 CGameRules::CGameRules( void )
 {
 	m_flSlowmoEnd = 0;
 	m_flNextSlowmo = 0;
 	m_fInfiniteAmmo = FALSE;
 	m_fAllowSuitUpdates = TRUE;
+}
+
+void CGameRules::UpdateGameMode( CBasePlayer *pPlayer )
+{
+	// send game mode to client (for prediction)
+	int iMode = 0;
+
+	if( IsTeamplay() )
+		iMode |= 1;
+	if( IsDeathmatch() )
+		iMode |= 2;
+	if( IsMultiplayer() )
+		iMode |= 4;
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgGameMode, NULL, pPlayer->edict() );
+	WRITE_BYTE( iMode );
+	MESSAGE_END();
 }
 
 //=========================================================

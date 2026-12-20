@@ -92,13 +92,13 @@ void AlertMessage( ALERT_TYPE atype, const char *szFmt, ... )
 //Mostly used by the client side weapons.
 bool bIsMultiplayer( void )
 {
-	return gEngfuncs.GetMaxClients() == 1 ? 0 : 1;
+	return ( g_iGameMode & 4 ) != 0; // Decay
 }
 
 // TODO DECAY: sync IsDeathmatch through usermsg for online coop
 bool bIsDeathmatch( void )
 {
-	return ( gEngfuncs.GetMaxClients() > 1 && gEngfuncs.pfnGetCvarFloat( "coop" ) == 0 );
+	return ( g_iGameMode & 2 ) != 0; // Decay
 }
 
 //Just loads a v_ model.

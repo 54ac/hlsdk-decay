@@ -380,8 +380,7 @@ void CCrossbow::PrimaryAttack( void )
 // this function only gets called in multiplayer
 void CCrossbow::FireSniperBolt()
 {
-	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f ); // Decay FIXME: fix cvar
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.75f;
+	m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f );
 
 	if( m_iClip == 0 )
 	{
@@ -401,9 +400,7 @@ void CCrossbow::FireSniperBolt()
 	flags = 0;
 #endif
 
-	/* Decay */
-	int bNoReserve = ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] == 0 ) ? 1 : 0;
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usCrossbow2, 0.0f, g_vecZero, g_vecZero, 0, 0, m_iClip, 0, bNoReserve, 0 );
+	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usCrossbow2, 0.0f, g_vecZero, g_vecZero, 0, 0, m_iClip, 0, 0, 0 );
 
 	// player "shoot" animation
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
@@ -416,29 +413,11 @@ void CCrossbow::FireSniperBolt()
 	UTIL_TraceLine( vecSrc, vecSrc + vecDir * 8192, dont_ignore_monsters, m_pPlayer->edict(), &tr );
 
 #if !CLIENT_DLL
-	/* Decay */
-
 	if( tr.pHit->v.takedamage )
 	{
 		ClearMultiDamage();
-		CBaseEntity::Instance( tr.pHit )->TraceAttack( m_pPlayer->pev, 120, vecDir, &tr, DMG_BULLET | DMG_NEVERGIB );
+		CBaseEntity::Instance( tr.pHit )->TraceAttack( m_pPlayer->pev, 120, vecDir, &tr, DMG_BULLET | DMG_NEVERGIB ); 
 		ApplyMultiDamage( pev, m_pPlayer->pev );
-
-		CBaseEntity *pHit = CBaseEntity::Instance( tr.pHit );
-		if( pHit && pHit->MyMonsterPointer() && g_pGameRules->FPlayerCanTakeDamage( m_pPlayer, pHit ) )
-			m_pPlayer->m_iShotsHit++;
-	}
-
-	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
-	{
-		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
-		WRITE_BYTE( ENTINDEX( m_pPlayer->edict() ) );
-		WRITE_SHORT( (short)m_pPlayer->pev->frags );
-		WRITE_SHORT( m_pPlayer->m_iDeaths );
-		WRITE_SHORT( m_pPlayer->m_iDamageTaken );
-		WRITE_SHORT( m_pPlayer->m_iShotsFired );
-		WRITE_SHORT( m_pPlayer->m_iShotsHit );
-		MESSAGE_END();
 	}
 #endif
 }

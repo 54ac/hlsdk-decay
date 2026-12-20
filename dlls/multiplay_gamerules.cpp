@@ -355,9 +355,7 @@ extern int gmsgGameMode;
 
 void CHalfLifeMultiplay::UpdateGameMode( CBasePlayer *pPlayer )
 {
-	MESSAGE_BEGIN( MSG_ONE, gmsgGameMode, NULL, pPlayer->edict() );
-		WRITE_BYTE( 0 );  // game mode none
-	MESSAGE_END();
+	CGameRules::UpdateGameMode( pPlayer ); // Decay
 }
 
 void CHalfLifeMultiplay::InitHUD( CBasePlayer *pl )

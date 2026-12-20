@@ -166,9 +166,7 @@ extern int gmsgScoreInfo;
 
 void CHalfLifeTeamplay::UpdateGameMode( CBasePlayer *pPlayer )
 {
-	MESSAGE_BEGIN( MSG_ONE, gmsgGameMode, NULL, pPlayer->edict() );
-		WRITE_BYTE( 1 );  // game mode teamplay
-	MESSAGE_END();
+	CGameRules::UpdateGameMode( pPlayer ); // Decay
 }
 
 const char *CHalfLifeTeamplay::SetDefaultPlayerTeam( CBasePlayer *pPlayer )

@@ -674,9 +674,7 @@ void CHalfLifeDecay::ClientDisconnected( edict_t *pClient )
 
 void CHalfLifeDecay::UpdateGameMode( CBasePlayer *pPlayer )
 {
-	MESSAGE_BEGIN( MSG_ONE, gmsgGameMode, NULL, pPlayer->edict() );
-	WRITE_BYTE( 1 );
-	MESSAGE_END();
+	CGameRules::UpdateGameMode( pPlayer );
 }
 
 void CHalfLifeDecay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )

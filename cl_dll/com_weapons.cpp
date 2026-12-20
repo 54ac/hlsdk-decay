@@ -34,6 +34,9 @@ int g_runfuncs = 0;
 //  reset it to NULL as appropriate
 struct local_state_s *g_finalstate = NULL;
 
+/* Decay */
+int g_iGameMode = 0;
+
 /*
 ====================
 COM_Log

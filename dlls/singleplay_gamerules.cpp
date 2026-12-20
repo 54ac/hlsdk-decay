@@ -184,6 +184,7 @@ BOOL CHalfLifeRules::ClientConnected( edict_t *pEntity, const char *pszName, con
 
 void CHalfLifeRules::InitHUD( CBasePlayer *pl )
 {
+	UpdateGameMode( pl ); // Decay: clear client g_iGameMode on SP load/restore
 }
 
 //=========================================================

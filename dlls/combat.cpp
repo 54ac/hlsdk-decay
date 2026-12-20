@@ -959,6 +959,9 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 		return 0;
 	}
 
+	if( m_MonsterState == MONSTERSTATE_SCRIPT ) // Decay
+		FCheckAITrigger();
+
 	// react to the damage (get mad)
 	if( ( pev->flags & FL_MONSTER ) && !FNullEnt( pevAttacker ) )
 	{
@@ -1509,7 +1512,7 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 
-			vecDir = vecDir.Normalize();
+			// vecDir = vecDir.Normalize(); // Decay FIXME: fix cvar
 
 			if( iDamage )
 			{
@@ -1520,7 +1523,6 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 			} 
 			else switch( iBulletType )
 			{
-			default:
 			case BULLET_MONSTER_9MM:
 				pEntity->TraceAttack( pevAttacker, gSkillData.monDmg9MM, vecDir, &tr, DMG_BULLET );
 
@@ -1543,28 +1545,37 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 				break;
 
 			/* Decay */
+			default:
 			case BULLET_PLAYER_9MM:
 				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmg9MM, vecDir, &tr, DMG_BULLET );
-				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
-				DecalGunshot( &tr, iBulletType );
-				break;
-			case BULLET_PLAYER_MP5:
-				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgMP5, vecDir, &tr, DMG_BULLET );
-				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
-				DecalGunshot( &tr, iBulletType );
-				break;
-			case BULLET_PLAYER_BUCKSHOT:
-				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgBuckshot, vecDir, &tr, DMG_BULLET );
 				if( !tracer )
 				{
 					TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
 					DecalGunshot( &tr, iBulletType );
 				}
 				break;
+			case BULLET_PLAYER_MP5:
+				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgMP5, vecDir, &tr, DMG_BULLET );
+				if( !tracer )
+				{
+					TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
+					DecalGunshot( &tr, iBulletType );
+				}
+				break;
+			case BULLET_PLAYER_BUCKSHOT:
+				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgBuckshot, vecDir, &tr, DMG_BULLET );
+				if( !tracer )
+				{
+					DecalGunshot( &tr, iBulletType );
+				}
+				break;
 			case BULLET_PLAYER_357:
 				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmg357, vecDir, &tr, DMG_BULLET );
-				TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
-				DecalGunshot( &tr, iBulletType );
+				if( !tracer )
+				{
+					TEXTURETYPE_PlaySound( &tr, vecSrc, vecEnd, iBulletType );
+					DecalGunshot( &tr, iBulletType );
+				}
 				break;
 
 			case BULLET_NONE: // FIX
@@ -1690,7 +1701,7 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 
-			vecDir = vecDir.Normalize();
+			// vecDir = vecDir.Normalize(); // Decay FIXME: fix cvar
 
 			if( iDamage )
 			{

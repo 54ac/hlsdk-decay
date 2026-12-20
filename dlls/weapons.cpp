@@ -450,16 +450,17 @@ void CBasePlayerItem::KeyValue( KeyValueData *pkvd )
 		CBaseAnimating::KeyValue( pkvd );
 }
 
-TYPEDESCRIPTION	CBasePlayerWeapon::m_SaveData[] =
-{
+TYPEDESCRIPTION CBasePlayerWeapon::m_SaveData[] = {
 #if CLIENT_WEAPONS
 	DEFINE_FIELD( CBasePlayerWeapon, m_flNextPrimaryAttack, FIELD_FLOAT ),
 	DEFINE_FIELD( CBasePlayerWeapon, m_flNextSecondaryAttack, FIELD_FLOAT ),
 	DEFINE_FIELD( CBasePlayerWeapon, m_flTimeWeaponIdle, FIELD_FLOAT ),
+	DEFINE_FIELD( CBasePlayerWeapon, m_flNextReload, FIELD_FLOAT ), // Decay
 #else	// CLIENT_WEAPONS
 	DEFINE_FIELD( CBasePlayerWeapon, m_flNextPrimaryAttack, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayerWeapon, m_flNextSecondaryAttack, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayerWeapon, m_flTimeWeaponIdle, FIELD_TIME ),
+	DEFINE_FIELD( CBasePlayerWeapon, m_flNextReload, FIELD_TIME ), // Decay
 #endif	// CLIENT_WEAPONS
 	DEFINE_FIELD( CBasePlayerWeapon, m_iPrimaryAmmoType, FIELD_INTEGER ),
 	DEFINE_FIELD( CBasePlayerWeapon, m_iSecondaryAmmoType, FIELD_INTEGER ),
@@ -1666,9 +1667,8 @@ TYPEDESCRIPTION	CRpgRocket::m_SaveData[] =
 
 IMPLEMENT_SAVERESTORE( CRpgRocket, CGrenade )
 
-TYPEDESCRIPTION	CShotgun::m_SaveData[] =
-{
-	DEFINE_FIELD( CShotgun, m_flNextReload, FIELD_TIME ),
+TYPEDESCRIPTION CShotgun::m_SaveData[] = {
+	// DEFINE_FIELD( CShotgun, m_flNextReload, FIELD_TIME ), // Decay
 	DEFINE_FIELD( CShotgun, m_fInSpecialReload, FIELD_INTEGER ),
 	// DEFINE_FIELD( CShotgun, m_iShell, FIELD_INTEGER ),
 	DEFINE_FIELD( CShotgun, m_flPumpTime, FIELD_TIME ),

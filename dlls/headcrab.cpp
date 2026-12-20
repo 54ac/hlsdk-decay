@@ -16,12 +16,13 @@
 // headcrab.cpp - tiny, jumpy alien parasite
 //=========================================================
 
-#include	"extdll.h"
-#include	"util.h"
-#include	"cbase.h"
-#include	"monsters.h"
-#include	"schedule.h"
-#include	"game.h"
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "monsters.h"
+#include "schedule.h"
+#include "game.h"
+#include "gamerules.h"
 
 //=========================================================
 // Monster's Anim Events Go Here
@@ -105,6 +106,10 @@ public:
 	static const char *pAttackSounds[];
 	static const char *pDeathSounds[];
 	static const char *pBiteSounds[];
+
+	/* Decay */
+	static const char *pIdleSoundsMP[];
+	static const char *pPainSoundsMP[];
 };
 
 LINK_ENTITY_TO_CLASS( monster_headcrab, CHeadCrab )
@@ -152,6 +157,18 @@ const char *CHeadCrab::pDeathSounds[] =
 const char *CHeadCrab::pBiteSounds[] =
 {
 	"headcrab/hc_headbite.wav",
+};
+
+/* Decay */
+
+const char *CHeadCrab::pIdleSoundsMP[] = {
+	"headcrab/hc_idle1.wav",
+	"headcrab/hc_idle2.wav",
+};
+
+const char *CHeadCrab::pPainSoundsMP[] = {
+	"headcrab/hc_pain1.wav",
+	"headcrab/hc_pain3.wav",
 };
 
 //=========================================================
@@ -302,9 +319,24 @@ void CHeadCrab::Spawn()
 //=========================================================
 void CHeadCrab::Precache()
 {
-	PRECACHE_SOUND_ARRAY( pIdleSounds );
-	PRECACHE_SOUND_ARRAY( pAlertSounds );
-	PRECACHE_SOUND_ARRAY( pPainSounds );
+	/* Decay FIXME: fix cvar */
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		PRECACHE_SOUND_ARRAY( pIdleSoundsMP );
+	}
+	else
+		PRECACHE_SOUND_ARRAY( pIdleSounds );
+
+	if( !g_pGameRules->IsMultiplayer() )
+		PRECACHE_SOUND_ARRAY( pAlertSounds );
+
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		PRECACHE_SOUND_ARRAY( pPainSoundsMP );
+	}
+	else
+		PRECACHE_SOUND_ARRAY( pPainSounds );
+
 	PRECACHE_SOUND_ARRAY( pAttackSounds );
 	PRECACHE_SOUND_ARRAY( pDeathSounds );
 	PRECACHE_SOUND_ARRAY( pBiteSounds );
@@ -435,12 +467,17 @@ int CHeadCrab::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 
 #define CRAB_ATTN_IDLE (float)1.5
 
+/* Decay FIXME: fix cvar */
+
 //=========================================================
 // IdleSound
 //=========================================================
 void CHeadCrab::IdleSound( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pIdleSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	if( g_pGameRules->IsMultiplayer() )
+		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pIdleSoundsMP ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	else
+		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pIdleSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
 }
 
 //=========================================================
@@ -448,7 +485,8 @@ void CHeadCrab::IdleSound( void )
 //=========================================================
 void CHeadCrab::AlertSound( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAlertSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	if( !g_pGameRules->IsMultiplayer() )
+		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAlertSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
 }
 
 //=========================================================
@@ -456,7 +494,10 @@ void CHeadCrab::AlertSound( void )
 //=========================================================
 void CHeadCrab::PainSound( void )
 {
-	EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	if( g_pGameRules->IsMultiplayer() )
+		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSoundsMP ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	else
+		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
 }
 
 //=========================================================

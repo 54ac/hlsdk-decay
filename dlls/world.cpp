@@ -675,6 +675,8 @@ void CWorld::Precache( void )
 			PRECACHE_MODEL( "models/player/ginacol/ginacol.mdl" );
 		}
 	}
+
+	SERVER_COMMAND( "host_framerate 0\n" ); // Decay
 }
 
 //

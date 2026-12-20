@@ -154,6 +154,8 @@ TYPEDESCRIPTION CBasePlayer::m_playerSaveData[] = {
 	DEFINE_FIELD( CBasePlayer, m_hTargetedEnemy, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_hAutoAimTarget, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBasePlayer, m_vecLastTargetPos, FIELD_VECTOR ),
+	DEFINE_FIELD( CBasePlayer, m_iTeamNum, FIELD_INTEGER ),
+	DEFINE_FIELD( CBasePlayer, m_fInfiniteAmmo, FIELD_BOOLEAN ),
 };
 
 int giPrecacheGrunt = 0;
@@ -945,7 +947,10 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	g_pGameRules->PlayerKilled( this, pevAttacker, g_pevLastInflictor );
 
 	if( m_pTank != 0 )
+	{
 		m_pTank->Use( this, this, USE_OFF, 0 );
+		m_pTank = NULL; // Decay
+	}
 
 	// this client isn't going to be thinking for a while, so reset the sound until they respawn
 	pSound = CSoundEnt::SoundPointerForIndex( CSoundEnt::ClientSoundIndex( edict() ) );
@@ -1424,10 +1429,12 @@ void CBasePlayer::PlayerDeathThink( void )
 		pev->deadflag = DEAD_DEAD;
 	}
 
+	/* Decay FIXME: fix cvar
 	// once we're done animating our death and we're on the ground, we want to set movetype to None so our dead body won't do collisions and stuff anymore
 	// this prevents a bug where the dead body would go to a player's head if he walked over it while the dead player was clicking their button to respawn
 	if( pev->movetype != MOVETYPE_NONE && FBitSet( pev->flags, FL_ONGROUND ) )
 		pev->movetype = MOVETYPE_NONE;
+	*/
 
 	StopAnimation();
 
@@ -1625,6 +1632,7 @@ void CBasePlayer::PlayerUse( void )
 			// Stop controlling the tank
 			// TODO: Send HUD Update
 			m_pTank->Use( this, this, USE_OFF, 0 );
+			m_pTank = NULL; // Decay
 			return;
 		}
 		else
@@ -2873,14 +2881,16 @@ void CBasePlayer::PostThink()
 	CheckPowerups( pev );
 
 	UpdatePlayerSound();
+
+	// Track button info so we can detect 'pressed' and 'released' buttons next frame
+	m_afButtonLast = pev->button;
 pt_end:
+	/* Decay FIXME: fix cvar
 	if( pev->deadflag == DEAD_NO )
 		m_vecLastViewAngles = pev->angles;
 	else
 		pev->angles = m_vecLastViewAngles;
-
-	// Track button info so we can detect 'pressed' and 'released' buttons next frame
-	m_afButtonLast = pev->button;
+	*/
 
 #if CLIENT_WEAPONS
 	// Decay timers on weapons
@@ -2901,6 +2911,8 @@ pt_end:
 				{
 					gun->m_flNextPrimaryAttack = Q_max( gun->m_flNextPrimaryAttack - gpGlobals->frametime, -1.0f );
 					gun->m_flNextSecondaryAttack = Q_max( gun->m_flNextSecondaryAttack - gpGlobals->frametime, -0.001f );
+
+					gun->m_flNextReload = Q_max( gun->m_flNextReload - gpGlobals->frametime, -0.001f ); // Decay
 
 					if( gun->m_flTimeWeaponIdle != 1000.0f )
 					{
@@ -3146,9 +3158,19 @@ void CBasePlayer::Spawn( void )
 	g_pGameRules->SetDefaultPlayerTeam( this );
 	g_pGameRules->GetPlayerSpawnSpot( this );
 
-	SET_MODEL( ENT( pev ), "models/player.mdl" );
+	/* Decay */
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		if( coopslave.value > 0 )
+			SET_MODEL( ENT( pev ), "models/player/dm_slave/dm_slave.mdl" );
+		else
+			SET_MODEL( ENT( pev ), "models/player/ginacol/ginacol.mdl" );
+	}
+	else
+		SET_MODEL( ENT( pev ), "models/player.mdl" );
+
 	g_ulModelIndexPlayer = pev->modelindex;
-	pev->sequence = LookupActivity( ACT_IDLE );
+	// pev->sequence = LookupActivity( ACT_IDLE ); // Decay FIXME: fix cvar
 
 	if( FBitSet( pev->flags, FL_DUCKING ) ) 
 		UTIL_SetSize( pev, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX );
@@ -3250,9 +3272,10 @@ void CBasePlayer::Precache( void )
 
 	m_iClientBattery = -1;
 
+	/* Decay */
 	// m_flFlashLightTime = 1; // Decay FIXME: restore flashlight timer sync under fix cvar
-
-	m_iTrain |= TRAIN_NEW;
+	m_bitsDamageType = 0;
+	m_iTrain = TRAIN_NEW;
 
 	// Make sure any necessary user messages have been registered
 	LinkUserMessages();
@@ -4635,7 +4658,7 @@ void CBasePlayer::UpdateClientData( void )
 		m_iClientHealth = (int)pev->health;
 	}
 
-	if( (int)pev->armorvalue != m_iClientBattery )
+	if( pev->armorvalue != (float)m_iClientBattery )
 	{
 		m_iClientBattery = (int)pev->armorvalue;
 

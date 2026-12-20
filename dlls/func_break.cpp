@@ -156,12 +156,13 @@ void CBreakable::Spawn( void )
 	m_angle = pev->angles.y;
 	pev->angles.y = 0;
 
+	/* Decay FIXME: fix cvar
 	// HACK:  matGlass can receive decals, we need the client to know about this
 	//  so use class to store the material flag
 	if( m_Material == matGlass )
 	{
 		pev->playerclass = 1;
-	}
+	} */
 
 	SET_MODEL( ENT( pev ), STRING( pev->model ) );//set size and link into world.
 

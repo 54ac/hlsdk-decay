@@ -29,7 +29,7 @@ cvar_t timeleft		= { "mp_timeleft","0" , FCVAR_SERVER | FCVAR_UNLOGGED };	  // "
 
 // multiplayer server rules
 cvar_t teamplay		= { "mp_teamplay","0", FCVAR_SERVER };
-cvar_t fraglimit	= { "mp_fraglimit","0", FCVAR_SERVER };
+cvar_t fraglimit = { "mp_fraglimit", "50", FCVAR_SERVER };
 cvar_t timelimit	= { "mp_timelimit","0", FCVAR_SERVER };
 cvar_t friendlyfire	= { "mp_friendlyfire","0", FCVAR_SERVER };
 cvar_t falldamage	= { "mp_falldamage","0", FCVAR_SERVER };
@@ -38,7 +38,7 @@ cvar_t selfgauss = { "selfgauss", "1", FCVAR_SERVER }; // Decay FIXME: fix cvar
 cvar_t chargerfix	= { "chargerfix", "0", FCVAR_SERVER };
 cvar_t satchelfix = { "satchelfix", "0", FCVAR_SERVER };
 cvar_t explosionfix	= { "explosionfix", "0", FCVAR_SERVER };
-cvar_t monsteryawspeedfix	= { "monsteryawspeedfix", "1", FCVAR_SERVER };
+cvar_t monsteryawspeedfix = { "monsteryawspeedfix", "0", FCVAR_SERVER }; // Decay FIXME: fix cvar
 cvar_t corpsephysics = { "corpsephysics", "0", FCVAR_SERVER };
 cvar_t pushablemode = { "pushablemode", "-1", FCVAR_SERVER }; //Decay FIXME: fix cvar
 cvar_t forcerespawn	= { "mp_forcerespawn","1", FCVAR_SERVER };

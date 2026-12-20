@@ -186,7 +186,8 @@ void CMP5::PrimaryAttack()
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	m_flNextPrimaryAttack = GetNextAttackDelay( 0.1f );
+	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.1f ); // Decay FIXME: fix cvar
+	m_flNextPrimaryAttack = m_flNextPrimaryAttack + 0.1f;
 
 	if( m_flNextPrimaryAttack < UTIL_WeaponTimeBase() )
 		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.1f;
@@ -237,7 +238,9 @@ void CMP5::SecondaryAttack( void )
 #endif
 	PLAYBACK_EVENT( flags, m_pPlayer->edict(), m_usMP52 );
 
-	m_flNextPrimaryAttack = GetNextAttackDelay( 1.0f );
+	// m_flNextPrimaryAttack = GetNextAttackDelay( 1.0f ); // Decay FIXME: fix cvar
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.0f;
+
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.0f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 5.0f;// idle pretty soon after shooting.
 
@@ -248,7 +251,7 @@ void CMP5::SecondaryAttack( void )
 
 void CMP5::Reload( void )
 {
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == MP5_MAX_CLIP )
+	if( ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) || m_iClip == MP5_MAX_CLIP ) // Decay
 		return;
 
 	DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 1.5f );

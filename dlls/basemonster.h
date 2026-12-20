@@ -337,6 +337,7 @@ public:
 	/* Decay */
 	EHANDLE m_hAIEvent;
 	EHANDLE m_hAIEventTarget;
+	float m_flPathCheckTime;
 
 	virtual void CheckAIEvent( void );
 };

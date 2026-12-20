@@ -542,6 +542,41 @@ void CBaseMonster::RunTask( Task_t *pTask )
 			}
 			break;
 		}
+	    case TASK_WALK_TO_TARGET:
+	    case TASK_RUN_TO_TARGET:
+	    {
+		    /* Decay */
+		    if( m_flPathCheckTime + 3 > gpGlobals->time )
+		    {
+			    Activity newActivity;
+
+			    if( ( m_hTargetEnt->pev->origin - pev->origin ).Length() < 1 )
+				    TaskComplete();
+			    else
+			    {
+				    if( pTask->iTask == TASK_WALK_TO_TARGET )
+					    newActivity = ACT_WALK;
+				    else
+					    newActivity = ACT_RUN;
+				    if( LookupActivity( newActivity ) == ACTIVITY_NOT_AVAILABLE )
+					    TaskComplete();
+				    else if( m_hTargetEnt == NULL || !MoveToTarget( newActivity, 2 ) )
+				    {
+					    if( !m_pCine )
+					    {
+						    TaskFail();
+						    ALERT( at_aiconsole, "%s Failed to reach target!!!\n", STRING( pev->classname ) );
+						    RouteClear();
+					    }
+					    else
+						    m_flPathCheckTime = gpGlobals->time;
+				    }
+				    else
+					    TaskComplete();
+			    }
+		    }
+		    break;
+	    }
 	}
 }
 
@@ -894,33 +929,39 @@ void CBaseMonster::StartTask( Task_t *pTask )
 	case TASK_RUN_TO_TARGET:
 	case TASK_WALK_TO_TARGET:
 		{
-			Activity newActivity;
+		    /* Decay */
+		    Activity newActivity;
 
-			if( ( m_hTargetEnt->pev->origin - pev->origin ).Length() < 1 )
-				TaskComplete();
-			else
-			{
-				if( pTask->iTask == TASK_WALK_TO_TARGET )
-					newActivity = ACT_WALK;
-				else
-					newActivity = ACT_RUN;
+		    if( ( m_hTargetEnt->pev->origin - pev->origin ).Length() < 1 )
+			    TaskComplete();
+		    else
+		    {
+			    if( pTask->iTask == TASK_WALK_TO_TARGET )
+				    newActivity = ACT_WALK;
+			    else
+				    newActivity = ACT_RUN;
 
 				// This monster can't do this!
-				if( LookupActivity( newActivity ) == ACTIVITY_NOT_AVAILABLE )
-					TaskComplete();
-				else 
-				{
-					if( m_hTargetEnt == 0 || !MoveToTarget( newActivity, 2 ) )
-					{
-						TaskFail();
-						ALERT( at_aiconsole, "%s Failed to reach target!!!\n", STRING( pev->classname ) );
-						RouteClear();
-					}
-				}
-			}
-			TaskComplete();
-			break;
-		}
+			    if( LookupActivity( newActivity ) == ACTIVITY_NOT_AVAILABLE )
+			    {
+				    TaskComplete();
+			    }
+			    else if( m_hTargetEnt == 0 || !MoveToTarget( newActivity, 2 ) )
+			    {
+				    if( !m_pCine )
+				    {
+					    TaskFail();
+					    ALERT( at_aiconsole, "%s Failed to reach target!!!\n", STRING( pev->classname ) );
+					    RouteClear();
+				    }
+				    else
+					    m_flPathCheckTime = gpGlobals->time;
+			    }
+			    else
+				    TaskComplete();
+		    }
+		    break;
+	    }
 	case TASK_CLEAR_MOVE_WAIT:
 		{
 			m_flMoveWaitFinished = gpGlobals->time;
@@ -975,48 +1016,62 @@ void CBaseMonster::StartTask( Task_t *pTask )
 		}
 	case TASK_GET_PATH_TO_ENEMY_LKP:
 		{
-			if( BuildRoute( m_vecEnemyLKP, bits_MF_TO_LOCATION, NULL ) )
-			{
-				TaskComplete();
-			}
-			else if( BuildNearestRoute( m_vecEnemyLKP, pev->view_ofs, 0, ( m_vecEnemyLKP - pev->origin ).Length() ) )
-			{
-				TaskComplete();
-			}
-			else
-			{
-				// no way to get there =(
-				ALERT( at_aiconsole, "GetPathToEnemyLKP failed!!\n" );
-				TaskFail();
-			}
-			break;
-		}
+		    /* Decay */
+		    if( m_flPathCheckTime + 3 > gpGlobals->time )
+		    {
+			    ALERT( at_aiconsole, "GetPathToEnemy: Not enough time since last check\n" );
+			    TaskFail();
+		    }
+		    else if( BuildRoute( m_vecEnemyLKP, bits_MF_TO_LOCATION, NULL ) )
+		    {
+			    TaskComplete();
+		    }
+		    else if( BuildNearestRoute( m_vecEnemyLKP, pev->view_ofs, 0, ( m_vecEnemyLKP - pev->origin ).Length() ) )
+		    {
+			    TaskComplete();
+		    }
+		    else
+		    {
+			    // no way to get there =(
+			    m_flPathCheckTime = gpGlobals->time;
+			    ALERT( at_aiconsole, "GetPathToEnemyLKP failed!!\n" );
+			    TaskFail();
+		    }
+		    break;
+	    }
 	case TASK_GET_PATH_TO_ENEMY:
 		{
-			CBaseEntity *pEnemy = m_hEnemy;
+		    /* Decay */
+		    CBaseEntity *pEnemy = m_hEnemy;
 
-			if( pEnemy == NULL )
-			{
-				TaskFail();
-				return;
-			}
+		    if( pEnemy == NULL )
+		    {
+			    TaskFail();
+			    return;
+		    }
 
-			if( BuildRoute( pEnemy->pev->origin, bits_MF_TO_ENEMY, pEnemy ) )
-			{
-				TaskComplete();
-			}
-			else if( BuildNearestRoute( pEnemy->pev->origin, pEnemy->pev->view_ofs, 0, ( pEnemy->pev->origin - pev->origin ).Length() ) )
-			{
-				TaskComplete();
-			}
-			else
-			{
-				// no way to get there =(
-				ALERT( at_aiconsole, "GetPathToEnemy failed!!\n" );
-				TaskFail();
-			}
-			break;
-		}
+		    if( m_flPathCheckTime + 3 > gpGlobals->time )
+		    {
+			    ALERT( at_aiconsole, "GetPathToEnemy: Not enough time since last check\n" );
+			    TaskFail();
+		    }
+		    else if( BuildRoute( pEnemy->pev->origin, bits_MF_TO_ENEMY, pEnemy ) )
+		    {
+			    TaskComplete();
+		    }
+		    else if( BuildNearestRoute( pEnemy->pev->origin, pEnemy->pev->view_ofs, 0, ( pEnemy->pev->origin - pev->origin ).Length() ) )
+		    {
+			    TaskComplete();
+		    }
+		    else
+		    {
+			    // no way to get there =(
+			    m_flPathCheckTime = gpGlobals->time;
+			    ALERT( at_aiconsole, "GetPathToEnemy failed!!\n" );
+			    TaskFail();
+		    }
+		    break;
+	    }
 	case TASK_GET_PATH_TO_ENEMY_CORPSE:
 		{
 			UTIL_MakeVectors( pev->angles );

@@ -363,6 +363,9 @@ public:
 	// hle time creep vars
 	float	m_flPrevPrimaryAttack;
 	float	m_flLastFireTime;
+
+	/* Decay */
+	float m_flNextReload; // prediction
 };
 
 class CBasePlayerAmmo : public CBaseEntity
@@ -523,6 +526,8 @@ public:
 	void Holster( int skiplocal = 0 );
 #if CROWBAR_IDLE_ANIM
 	void WeaponIdle();
+#else
+	void WeaponIdle( void ); // Decay
 #endif
 	int m_iSwing;
 	TraceResult m_trHit;
@@ -655,9 +660,9 @@ public:
 	BOOL Deploy( );
 	void Reload( void );
 	void WeaponIdle( void );
-	void ItemPostFrame( void );
+	// void ItemPostFrame( void ); // Decay FIXME: fix cvar
 	int m_fInReload;
-	float m_flNextReload;
+	// float m_flNextReload; // Decay
 	int m_iShell;
 
 	virtual BOOL UseDecrement( void )

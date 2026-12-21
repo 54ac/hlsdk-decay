@@ -319,29 +319,24 @@ void CHeadCrab::Spawn()
 //=========================================================
 void CHeadCrab::Precache()
 {
-	/* Decay FIXME: fix cvar */
-	if( g_pGameRules->IsMultiplayer() )
-	{
-		PRECACHE_SOUND_ARRAY( pIdleSoundsMP );
-	}
-	else
-		PRECACHE_SOUND_ARRAY( pIdleSounds );
-
-	if( !g_pGameRules->IsMultiplayer() )
-		PRECACHE_SOUND_ARRAY( pAlertSounds );
-
-	if( g_pGameRules->IsMultiplayer() )
-	{
-		PRECACHE_SOUND_ARRAY( pPainSoundsMP );
-	}
-	else
-		PRECACHE_SOUND_ARRAY( pPainSounds );
+	PRECACHE_MODEL( "models/headcrab.mdl" );
 
 	PRECACHE_SOUND_ARRAY( pAttackSounds );
 	PRECACHE_SOUND_ARRAY( pDeathSounds );
 	PRECACHE_SOUND_ARRAY( pBiteSounds );
 
-	PRECACHE_MODEL( "models/headcrab.mdl" );
+	/* Decay FIXME: fix cvar */
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		PRECACHE_SOUND_ARRAY( pIdleSoundsMP );
+		PRECACHE_SOUND_ARRAY( pPainSoundsMP );
+	}
+	else
+	{
+		PRECACHE_SOUND_ARRAY( pIdleSounds );
+		PRECACHE_SOUND_ARRAY( pAlertSounds );
+		PRECACHE_SOUND_ARRAY( pPainSounds );
+	}
 }
 
 //=========================================================

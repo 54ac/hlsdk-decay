@@ -59,7 +59,6 @@ typedef struct
 } ai_ammo_t;
 
 extern ai_ammo_t g_AIAmmo[];
-void UTIL_TraceLineNoStudio( const Vector &vecStart, const Vector &vecEnd, int igmon, edict_t *pentIgnore, TraceResult *ptr );
 Vector VecBModelOrigin( entvars_t *pevBModel );
 int UTIL_PointContents( const Vector &vec );
 Vector VecCheckToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float flGravityAdj );

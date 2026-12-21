@@ -466,6 +466,10 @@ public:
 	int	m_rgAmmo[MAX_AMMO_SLOTS];// ammo quantities
 
 	int m_cAmmoTypes;// how many ammo types packed into this box (if packed by a level designer)
+
+	/* Decay */
+	int m_nPlayerIdx;
+	int m_iNumBatteries;
 };
 
 #if CLIENT_DLL

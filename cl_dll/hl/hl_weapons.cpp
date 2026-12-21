@@ -95,7 +95,6 @@ bool bIsMultiplayer( void )
 	return ( g_iGameMode & 4 ) != 0; // Decay
 }
 
-// TODO DECAY: sync IsDeathmatch through usermsg for online coop
 bool bIsDeathmatch( void )
 {
 	return ( g_iGameMode & 2 ) != 0; // Decay

@@ -266,6 +266,9 @@ public:
 	// Teamplay stuff	
 	virtual const char *GetTeamID( CBaseEntity *pEntity ) {return "";};
 	virtual int PlayerRelationship( CBaseEntity *pPlayer, CBaseEntity *pTarget );
+
+	/* Decay */
+	virtual BOOL ClientCommand( CBasePlayer *pPlayer, const char *pcmd );
 };
 
 //=========================================================

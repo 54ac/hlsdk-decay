@@ -184,8 +184,7 @@ void CLight::SendELight( void )
 void CLight::ELightThink( void )
 {
 	// on PS2 die == 0 doesn't expire elights - 1s keepalive so they don't expire here
-	if( !FBitSet( pev->spawnflags, SF_LIGHT_START_OFF ) )
-		SendELight();
+	SendELight();
 	pev->nextthink = gpGlobals->time + 1.0f;
 }
 

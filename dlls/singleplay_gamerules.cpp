@@ -16,14 +16,15 @@
 // teamplay_gamerules.cpp
 //
 
-#include	"extdll.h"
-#include	"util.h"
-#include	"cbase.h"
-#include	"player.h"
-#include	"weapons.h"
-#include	"gamerules.h"
-#include	"skill.h"
-#include	"items.h"
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "player.h"
+#include "weapons.h"
+#include "gamerules.h"
+#include "skill.h"
+#include "items.h"
+#include "game.h"
 
 extern DLL_GLOBAL CGameRules	*g_pGameRules;
 extern DLL_GLOBAL BOOL	g_fGameOver;
@@ -31,11 +32,18 @@ extern int gmsgDeathMsg;	// client dll messages
 extern int gmsgScoreInfo;
 extern int gmsgMOTD;
 
+/* Decay */
+extern int gmsgHudColor;
+
 //=========================================================
 //=========================================================
 CHalfLifeRules::CHalfLifeRules( void )
 {
-	SERVER_COMMAND( "exec spserver.cfg\n" );
+	/* Decay */
+	// SERVER_COMMAND( "exec spserver.cfg\n" ); // Decay FIXME: fix cvar
+	m_flSlowmoEnd = 0;
+	m_flNextSlowmo = 0;
+
 	RefreshSkillData();
 }
 
@@ -43,6 +51,9 @@ CHalfLifeRules::CHalfLifeRules( void )
 //=========================================================
 void CHalfLifeRules::Think( void )
 {
+	/* Decay */
+	if( cheat_slowmo.value > 0 && m_flSlowmoEnd <= gpGlobals->time )
+		SERVER_COMMAND( "host_framerate 0\n" );
 }
 
 //=========================================================
@@ -76,6 +87,7 @@ BOOL CHalfLifeRules::FShouldSwitchWeapon( CBasePlayer *pPlayer, CBasePlayerItem 
 		return TRUE;
 	}
 
+	/* Decay FIXME: fix cvar
 	if( !pPlayer->m_iAutoWepSwitch )
 	{
 		return FALSE;
@@ -85,7 +97,7 @@ BOOL CHalfLifeRules::FShouldSwitchWeapon( CBasePlayer *pPlayer, CBasePlayerItem 
 	    && pPlayer->m_afButtonLast & ( IN_ATTACK | IN_ATTACK2 ) )
 	{
 		return FALSE;
-	}
+	} */
 
 	if( !pPlayer->m_pActiveItem->CanHolster() )
 	{
@@ -170,8 +182,11 @@ BOOL HLGetNextBestWeapon(CBasePlayer *pPlayer, CBasePlayerItem *pCurrentWeapon )
 //=========================================================
 BOOL CHalfLifeRules::GetNextBestWeapon( CBasePlayer *pPlayer, CBasePlayerItem *pCurrentWeapon )
 {
-	if( pCurrentWeapon && FBitSet( pCurrentWeapon->iFlags(), ITEM_FLAG_EXHAUSTIBLE ))
+	/* Decay FIXME: fix cvar
+	if( pCurrentWeapon && FBitSet( pCurrentWeapon->iFlags(), ITEM_FLAG_EXHAUSTIBLE ) )
 		return HLGetNextBestWeapon( pPlayer, pCurrentWeapon );
+	*/
+
 	return FALSE;
 }
 
@@ -184,7 +199,16 @@ BOOL CHalfLifeRules::ClientConnected( edict_t *pEntity, const char *pszName, con
 
 void CHalfLifeRules::InitHUD( CBasePlayer *pl )
 {
+	/* Decay */
 	UpdateGameMode( pl ); // Decay: clear client g_iGameMode on SP load/restore
+	MESSAGE_BEGIN( MSG_ONE, gmsgHudColor, NULL, pl->edict() );
+	WRITE_BYTE( 255 );
+	WRITE_BYTE( 160 );
+	WRITE_BYTE( 0 );
+	MESSAGE_END();
+
+	if( m_fInfiniteAmmo )
+		pl->SendAmmoUpdate();
 }
 
 //=========================================================
@@ -205,8 +229,63 @@ float CHalfLifeRules::FlPlayerFallDamage( CBasePlayer *pPlayer )
 
 //=========================================================
 //=========================================================
+
+/* Decay */
+
+BOOL CHalfLifeRules::ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
+{
+	if( FStrEq( pcmd, "coopswitch" ) )
+		return TRUE;
+
+	if( FStrEq( pcmd, "slavemode" ) )
+	{
+		pPlayer->GiveNamedItem( "weapon_islave" );
+		return TRUE;
+	}
+
+	if( FStrEq( pcmd, "slowmo" ) )
+	{
+		if( cheat_slowmo.value > 0 && m_flNextSlowmo <= gpGlobals->time )
+		{
+			m_flSlowmoEnd = gpGlobals->time + 4;
+			m_flNextSlowmo = gpGlobals->time + 25;
+			SERVER_COMMAND( "host_framerate 0.006\n" );
+		}
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+#define FILL_AMMO( name, amount )                                           \
+	{                                                                       \
+		int i = CBasePlayer::GetAmmoIndex( name );                          \
+		if( i >= 0 && i < MAX_AMMO_SLOTS && pPlayer->m_rgAmmo[i] < amount ) \
+			pPlayer->m_rgAmmo[i] = amount;                                  \
+	}
+
+//=========================================================
+//=========================================================
 void CHalfLifeRules::PlayerSpawn( CBasePlayer *pPlayer )
 {
+	m_fInfiniteAmmo = cheat_infammo.value > 0;
+	pPlayer->m_fInfiniteAmmo = m_fInfiniteAmmo;
+
+	if( m_fInfiniteAmmo )
+	{
+		ALERT( at_console, "Infinite Ammo.\n" );
+
+		FILL_AMMO( "9mm", 250 );
+		FILL_AMMO( "ARgrenades", 10 );
+		FILL_AMMO( "buckshot", 125 );
+		FILL_AMMO( "357", 36 );
+		FILL_AMMO( "rockets", 5 );
+		FILL_AMMO( "bolts", 50 );
+		FILL_AMMO( "uranium", 100 );
+	}
+
+	if( cheat_slavemode.value > 0 )
+		pPlayer->GiveNamedItem( "weapon_islave" );
 }
 
 //=========================================================

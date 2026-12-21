@@ -316,18 +316,22 @@ void CZombie::Precache()
 {
 	PRECACHE_MODEL( "models/zombie.mdl" );
 
-	if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-		PRECACHE_SOUND_ARRAY( pAttackHitSoundsShort )
-	else
-		PRECACHE_SOUND_ARRAY( pAttackHitSounds )
 	PRECACHE_SOUND_ARRAY( pAttackMissSounds );
 	PRECACHE_SOUND_ARRAY( pAttackSounds );
 	PRECACHE_SOUND_ARRAY( pIdleSounds );
-	if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-		PRECACHE_SOUND_ARRAY( pAlertSoundsShort )
-	else
-		PRECACHE_SOUND_ARRAY( pAlertSounds )
 	PRECACHE_SOUND_ARRAY( pPainSounds );
+
+	/* Decay FIXME: fix cvar*/
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		PRECACHE_SOUND_ARRAY( pAttackHitSoundsShort );
+		PRECACHE_SOUND_ARRAY( pAlertSoundsShort );
+	}
+	else
+	{
+		PRECACHE_SOUND_ARRAY( pAttackHitSounds );
+		PRECACHE_SOUND_ARRAY( pAlertSounds );
+	}
 }
 
 //=========================================================

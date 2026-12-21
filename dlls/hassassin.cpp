@@ -101,12 +101,14 @@ public:
 	int m_iFrustration;
 
 	int m_iShell;
+
+	/* Decay */
+	float m_flCoverTime;
 };
 
 LINK_ENTITY_TO_CLASS( monster_human_assassin, CHAssassin )
 
-TYPEDESCRIPTION	CHAssassin::m_SaveData[] =
-{
+TYPEDESCRIPTION CHAssassin::m_SaveData[] = {
 	DEFINE_FIELD( CHAssassin, m_flLastShot, FIELD_TIME ),
 	DEFINE_FIELD( CHAssassin, m_flDiviation, FIELD_FLOAT ),
 
@@ -119,6 +121,9 @@ TYPEDESCRIPTION	CHAssassin::m_SaveData[] =
 
 	DEFINE_FIELD( CHAssassin, m_iTargetRanderamt, FIELD_INTEGER ),
 	DEFINE_FIELD( CHAssassin, m_iFrustration, FIELD_INTEGER ),
+
+	/* Decay */
+	DEFINE_FIELD( CHAssassin, m_flCoverTime, FIELD_FLOAT ),
 };
 
 IMPLEMENT_SAVERESTORE( CHAssassin, CBaseMonster )
@@ -603,7 +608,7 @@ BOOL CHAssassin::CheckMeleeAttack1( float flDot, float flDist )
 
 		Vector vecDest = pev->origin + Vector( RANDOM_FLOAT( -64, 64), RANDOM_FLOAT( -64, 64 ), 160 );
 
-		UTIL_TraceHull( pev->origin + Vector( 0, 0, 36 ), vecDest + Vector( 0, 0, 36 ), dont_ignore_monsters, human_hull, ENT( pev ), &tr );
+		UTIL_TraceLineNoStudio( pev->origin + Vector( 0, 0, 36 ), vecDest + Vector( 0, 0, 36 ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay FIXME: fix cvar - TraceHull with human_hull
 
 		if( tr.fStartSolid || tr.flFraction < 1.0f )
 		{
@@ -634,7 +639,7 @@ BOOL CHAssassin::CheckRangeAttack1( float flDot, float flDist )
 		Vector vecSrc = GetGunPosition();
 
 		// verify that a bullet fired from the gun will hit the enemy before the world.
-		UTIL_TraceLine( vecSrc, m_hEnemy->BodyTarget( vecSrc ), dont_ignore_monsters, ENT( pev ), &tr );
+		UTIL_TraceLineNoStudio( vecSrc, m_hEnemy->BodyTarget( vecSrc ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 
 		if( tr.flFraction == 1 || tr.pHit == m_hEnemy->edict() )
 		{
@@ -672,6 +677,10 @@ BOOL CHAssassin::CheckRangeAttack2( float flDot, float flDist )
 			m_fThrowGrenade = TRUE;
 
 			return TRUE;
+		}
+		else
+		{
+			m_flNextGrenadeCheck = gpGlobals->time + 6.0f;
 		}
 	}
 
@@ -821,17 +830,20 @@ Schedule_t *CHAssassin::GetSchedule( void )
 				pSound = PBestSound();
 
 				ASSERT( pSound != NULL );
-				if( pSound &&( pSound->m_iType & bits_SOUND_DANGER ) )
-				{
-					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-				}
-				if( pSound &&( pSound->m_iType & bits_SOUND_COMBAT ) )
-				{
-					return GetScheduleOfType( SCHED_INVESTIGATE_SOUND );
-				}
-			}
-		}
-		break;
+			    if( pSound && ( pSound->m_iType & bits_SOUND_DANGER ) && gpGlobals->time - m_flCoverTime > 3 )
+			    {
+				    /* Decay */
+				    m_flCoverTime = gpGlobals->time;
+				    return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+			    }
+
+			    if( pSound && ( pSound->m_iType & bits_SOUND_COMBAT ) )
+			    {
+				    return GetScheduleOfType( SCHED_INVESTIGATE_SOUND );
+			    }
+		    }
+	    }
+	    break;
 	case MONSTERSTATE_COMBAT:
 		{
 			// dead enemy
@@ -868,14 +880,16 @@ Schedule_t *CHAssassin::GetSchedule( void )
 				pSound = PBestSound();
 
 				ASSERT( pSound != NULL );
-				if( pSound && ( pSound->m_iType & bits_SOUND_DANGER ) )
-				{
-					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-				}
-			}
+			    if( pSound && ( pSound->m_iType & bits_SOUND_DANGER ) && gpGlobals->time - m_flCoverTime > 3 )
+			    {
+				    /* Decay */
+				    m_flCoverTime = gpGlobals->time;
+				    return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+			    }
+		    }
 
-			if( HasConditions( bits_COND_LIGHT_DAMAGE ) )
-			{
+		    if( HasConditions( bits_COND_LIGHT_DAMAGE ) )
+		    {
 				m_iFrustration++;
 			}
 			if( HasConditions( bits_COND_HEAVY_DAMAGE ) )
@@ -920,11 +934,13 @@ Schedule_t *CHAssassin::GetSchedule( void )
 			}
 
 			// new enemy
-			if( HasConditions( bits_COND_NEW_ENEMY ) )
-			{
-				// ALERT( at_console, "take cover\n" );
-				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
-			}
+		    if( HasConditions( bits_COND_NEW_ENEMY ) && gpGlobals->time - m_flCoverTime > 3 )
+		    {
+			    /* Decay */
+			    // ALERT( at_console, "take cover\n");
+			    m_flCoverTime = gpGlobals->time;
+			    return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+		    }
 
 			// ALERT( at_console, "stand\n" );
 			return GetScheduleOfType( SCHED_ALERT_STAND );

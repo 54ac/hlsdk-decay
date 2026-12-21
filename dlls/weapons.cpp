@@ -321,9 +321,12 @@ void W_Precache( string_t *piszWeapons, string_t *piszAmmo, int iCount )
 		if( !g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatchRules() )
 			UTIL_PrecacheOther( "item_suit" );
 
+		/* Decay FIXME: fix cvar
 		UTIL_PrecacheOther( "item_healthkit" );
 		UTIL_PrecacheOther( "item_antidote" );
 		UTIL_PrecacheOther( "item_security" );
+		*/
+
 		UTIL_PrecacheOther( "item_longjump" );
 
 		// shotgun
@@ -342,8 +345,10 @@ void W_Precache( string_t *piszWeapons, string_t *piszAmmo, int iCount )
 		UTIL_PrecacheOther( "ammo_9mmAR" );
 		UTIL_PrecacheOther( "ammo_ARgrenades" );
 
+		/* Decay FIXME: fix cvar
 		// 9mm ammo box
 		UTIL_PrecacheOther( "ammo_9mmbox" );
+		*/
 
 		// Decay islave
 		UTIL_PrecacheOtherWeapon( "weapon_islave" );
@@ -530,10 +535,12 @@ void CBasePlayerItem::FallThink( void )
 
 		Materialize(); 
 	}
+
+	/* Decay FIXME: fix cvar
 	else if( m_pPlayer )
 	{
 		SetThink( NULL );
-	}
+	} */
 }
 
 //=========================================================
@@ -629,6 +636,9 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 
 	CBasePlayer *pPlayer = (CBasePlayer *)pOther;
 
+	if( !gEvilImpulse101 && ( pPlayer->m_iHideHUD & HIDEHUD_ALIEN ) ) // Decay
+		return;
+
 	// can I have this?
 	if( !g_pGameRules->CanHavePlayerItem( pPlayer, this ) )
 	{
@@ -638,6 +648,9 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 		}
 		return;
 	}
+
+	if( g_pGameRules->IsMultiplayer() && m_nPlayerIdx && g_pGameRules->GetCoopPlayer( m_nPlayerIdx ) != pOther ) // Decay
+		return;
 
 	if( pOther->AddPlayerItem( this ) )
 	{
@@ -669,12 +682,17 @@ void CBasePlayerWeapon::ItemPostFrame( void )
 {
 	if( ( m_fInReload ) && ( m_pPlayer->m_flNextAttack <= UTIL_WeaponTimeBase() ) )
 	{
-		// complete the reload. 
-		int j = Q_min( iMaxClip() - m_iClip, m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]);	
+		// complete the reload.
+		int j = Q_min( iMaxClip() - m_iClip, m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] );
 
-		// Add them to the clip
-		m_iClip += j;
-		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= j;
+		if( !m_pPlayer->m_fInfiniteAmmo ) // Decay
+		{
+			// Add them to the clip
+			m_iClip += j;
+			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] -= j;
+		}
+		else
+			m_iClip += iMaxClip() - m_iClip;
 
 		m_pPlayer->TabulateAmmo();
 
@@ -791,12 +809,11 @@ void CBasePlayerItem::AttachToPlayer( CBasePlayer *pPlayer )
 	pev->solid = SOLID_NOT;
 	pev->aiment = pPlayer->edict();
 	pev->effects = EF_NODRAW; // ??
-	pev->modelindex = 0;// server won't send down to clients if modelindex == 0
+	pev->modelindex = 0;      // server won't send down to clients if modelindex == 0
 	pev->model = iStringNull;
 	pev->owner = pPlayer->edict();
-	pev->nextthink = 0;// Remove think - prevents futher attempts to materialize
+	pev->nextthink = gpGlobals->time + 0.1f; // Decay FIXME: fix cvar
 	SetTouch( NULL );
-	SetThink( NULL );
 }
 
 // CALLED THROUGH the newly-touched weapon's instance. The existing player weapon is pOriginal
@@ -830,46 +847,28 @@ int CBasePlayerWeapon::AddToPlayer( CBasePlayer *pPlayer )
 	return FALSE;
 }
 
+/* Decay */
 int CBasePlayerWeapon::UpdateClientData( CBasePlayer *pPlayer )
 {
-	BOOL bSend = FALSE;
 	int state = 0;
+
 	if( pPlayer->m_pActiveItem == this )
-	{
-		if( pPlayer->m_fOnTarget )
-			state = WEAPON_IS_ONTARGET;
-		else
-			state = 1;
-	}
+		state = pPlayer->m_fOnTarget; // Decay: 1 no target, 2 enemy, 3 friendly
 
-	// Forcing send of all data!
-	if( !pPlayer->m_fWeapon )
+	if( !pPlayer->m_fWeapon ||
+	    pPlayer->m_pActiveItem != pPlayer->m_pClientActiveItem ||
+	    m_iClip != m_iClientClip ||
+	    state != m_iClientWeaponState ||
+	    pPlayer->m_iFOV != pPlayer->m_iClientFOV )
 	{
-		bSend = TRUE;
-	}
-
-	// This is the current or last weapon, so the state will need to be updated
-	if( this == pPlayer->m_pActiveItem || this == pPlayer->m_pClientActiveItem )
-	{
-		if( pPlayer->m_pActiveItem != pPlayer->m_pClientActiveItem )
+		if( !( m_pPlayer->pev->flags & FL_FAKECLIENT ) )
 		{
-			bSend = TRUE;
-		}
-	}
-
-	// If the ammo, state, or fov has changed, update the weapon
-	if( m_iClip != m_iClientClip || state != m_iClientWeaponState || pPlayer->m_iFOV != pPlayer->m_iClientFOV )
-	{
-		bSend = TRUE;
-	}
-
-	if( bSend )
-	{
-		MESSAGE_BEGIN( MSG_ONE, gmsgCurWeapon, NULL, pPlayer->pev );
+			MESSAGE_BEGIN( MSG_ONE, gmsgCurWeapon, NULL, pPlayer->pev );
 			WRITE_BYTE( state );
 			WRITE_BYTE( m_iId );
 			WRITE_BYTE( m_iClip );
-		MESSAGE_END();
+			MESSAGE_END();
+		}
 
 		m_iClientClip = m_iClip;
 		m_iClientWeaponState = state;
@@ -884,6 +883,9 @@ int CBasePlayerWeapon::UpdateClientData( CBasePlayer *pPlayer )
 
 void CBasePlayerWeapon::SendWeaponAnim( int iAnim, int skiplocal, int body )
 {
+	if( m_pPlayer->pev->flags & FL_FAKECLIENT ) // Decay
+		return;
+
 	if( UseDecrement() )
 		skiplocal = !pev->oldbuttons;
 	else
@@ -962,38 +964,21 @@ BOOL CBasePlayerWeapon::AddSecondaryAmmo( int iCount, char *szName, int iMax )
 //=========================================================
 BOOL CBasePlayerWeapon::IsUseable( void )
 {
-	if( m_iClip > 0 )
+	/* Decay */
+	if( m_iClip <= 0 )
 	{
-		return TRUE;
-	}
-
-	// Player has unlimited ammo for this weapon or does not use magazines
-	if( iMaxAmmo1() == WEAPON_NOCLIP )
-	{
-		return TRUE;
-	}
-
-	if( m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()] > 0 )
-	{
-		return TRUE;
-	}
-
-	if( pszAmmo2() )
-	{
-		// Player has unlimited ammo for this weapon or does not use magazines
-		if( iMaxAmmo2() == WEAPON_NOCLIP )
+		if( m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()] <= 0 && iMaxAmmo1() != -1 )
 		{
-			return TRUE;
-		}
+			/* Decay FIXME: fix cvar
+            if( pszAmmo2() && ( iMaxAmmo2() == WEAPON_NOCLIP || m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] > 0 ) )
+                return TRUE;
+            */
 
-		if( m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] > 0 )
-		{
-			return TRUE;
+			return FALSE;
 		}
 	}
 
-	// clip is empty (or nonexistant) and the player has no more ammo of this type. 
-	return FALSE;
+	return TRUE;
 }
 
 BOOL CBasePlayerWeapon::CanDeploy( void )
@@ -1032,8 +1017,11 @@ BOOL CBasePlayerWeapon::DefaultDeploy( const char *szViewModel, const char *szWe
 		return FALSE;
 
 	m_pPlayer->TabulateAmmo();
-	m_pPlayer->pev->viewmodel = MAKE_STRING( szViewModel );
-	m_pPlayer->pev->weaponmodel = MAKE_STRING( szWeaponModel );
+
+	/* Decay */
+	m_pPlayer->pev->viewmodel = szViewModel ? MAKE_STRING( szViewModel ) : 0;
+	m_pPlayer->pev->weaponmodel = szWeaponModel ? MAKE_STRING( szWeaponModel ) : 0;
+
 	strcpy( m_pPlayer->m_szAnimExtention, szAnimExt );
 	SendWeaponAnim( iAnim, skiplocal, body );
 
@@ -1046,7 +1034,7 @@ BOOL CBasePlayerWeapon::DefaultDeploy( const char *szViewModel, const char *szWe
 
 BOOL CBasePlayerWeapon::DefaultReload( int iClipSize, int iAnim, float fDelay, int body )
 {
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if( ( !m_pPlayer->m_fInfiniteAmmo ) && ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) )
 		return FALSE;
 
 	int j = Q_min( iClipSize - m_iClip, m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] );
@@ -1061,6 +1049,7 @@ BOOL CBasePlayerWeapon::DefaultReload( int iClipSize, int iAnim, float fDelay, i
 
 	m_fInReload = TRUE;
 
+	// TODO DECAY: trigger DrawReloadBar
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;
 	return TRUE;
 }
@@ -1136,15 +1125,18 @@ void CBasePlayerAmmo::Materialize( void )
 	}
 
 	SetTouch( &CBasePlayerAmmo::DefaultTouch );
-	SetThink( NULL );
+	// SetThink( NULL ); // Decay
 }
 
 void CBasePlayerAmmo::DefaultTouch( CBaseEntity *pOther )
 {
-	if( !pOther->IsPlayer() || IsPlayerBusting( pOther ))
+	if( !pOther->IsPlayer() )
 	{
 		return;
 	}
+
+	if( !gEvilImpulse101 && ( ( (CBasePlayer *)pOther )->m_iHideHUD & HIDEHUD_ALIEN ) ) // Decay
+		return;
 
 	if( AddAmmo( pOther ) )
 	{
@@ -1183,14 +1175,14 @@ int CBasePlayerWeapon::ExtractAmmo( CBasePlayerWeapon *pWeapon )
 	if( pszAmmo1() != NULL )
 	{
 		// blindly call with m_iDefaultAmmo. It's either going to be a value or zero. If it is zero,
-		// we only get the ammo in the weapon's clip, which is what we want. 
-		iReturn |= pWeapon->AddPrimaryAmmo( m_iDefaultAmmo, (char *)pszAmmo1(), iMaxClip(), iMaxAmmo1() );
+		// we only get the ammo in the weapon's clip, which is what we want.
+		iReturn = pWeapon->AddPrimaryAmmo( m_iDefaultAmmo, (char *)pszAmmo1(), iMaxClip(), iMaxAmmo1() ); // Decay FIXME: fix cvar
 		m_iDefaultAmmo = 0;
 	}
 
 	if( pszAmmo2() != NULL )
 	{
-		iReturn |= pWeapon->AddSecondaryAmmo( 0, (char *)pszAmmo2(), iMaxAmmo2() );
+		iReturn = pWeapon->AddSecondaryAmmo( 0, (char *)pszAmmo2(), iMaxAmmo2() ); // Decay FIXME: fix cvar
 	}
 
 	return iReturn;
@@ -1227,6 +1219,7 @@ void CBasePlayerWeapon::RetireWeapon( void )
 
 	if( !g_pGameRules->GetNextBestWeapon( m_pPlayer, this ) )
 	{
+		/* Decay FIXME: fix cvar
 		// Another weapon wasn't selected. Get rid of current one
 		if( m_pPlayer->m_pActiveItem == this )
 		{
@@ -1234,7 +1227,7 @@ void CBasePlayerWeapon::RetireWeapon( void )
 			m_pPlayer->m_pActiveItem->Holster();
 			m_pPlayer->m_pLastItem = NULL;
 			m_pPlayer->m_pActiveItem = NULL;
-		}
+		} */
 	}
 }
 
@@ -1274,12 +1267,15 @@ float CBasePlayerWeapon::GetNextAttackDelay( float delay )
 
 LINK_ENTITY_TO_CLASS( weaponbox, CWeaponBox )
 
-TYPEDESCRIPTION	CWeaponBox::m_SaveData[] =
-{
+TYPEDESCRIPTION CWeaponBox::m_SaveData[] = {
 	DEFINE_ARRAY( CWeaponBox, m_rgAmmo, FIELD_INTEGER, MAX_AMMO_SLOTS ),
 	DEFINE_ARRAY( CWeaponBox, m_rgiszAmmo, FIELD_STRING, MAX_AMMO_SLOTS ),
 	DEFINE_ARRAY( CWeaponBox, m_rgpPlayerItems, FIELD_CLASSPTR, MAX_ITEM_TYPES ),
 	DEFINE_FIELD( CWeaponBox, m_cAmmoTypes, FIELD_INTEGER ),
+
+	/* Decay */
+	DEFINE_FIELD( CWeaponBox, m_nPlayerIdx, FIELD_INTEGER ),
+	DEFINE_FIELD( CWeaponBox, m_iNumBatteries, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CWeaponBox, CBaseEntity )
@@ -1296,7 +1292,19 @@ void CWeaponBox::Precache( void )
 //=========================================================
 void CWeaponBox::KeyValue( KeyValueData *pkvd )
 {
-	if( m_cAmmoTypes < MAX_AMMO_SLOTS )
+	/* Decay */
+	if( FStrEq( pkvd->szKeyName, "player_index" ) )
+	{
+		m_nPlayerIdx = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "batteries" ) )
+	{
+		m_iNumBatteries = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+
+	else if( m_cAmmoTypes < MAX_AMMO_SLOTS )
 	{
 		PackAmmo( ALLOC_STRING( pkvd->szKeyName ), atoi( pkvd->szValue ) );
 		m_cAmmoTypes++;// count this new ammo type.
@@ -1350,6 +1358,7 @@ void CWeaponBox::Kill( void )
 	UTIL_Remove( this );
 }
 
+/* Decay FIXME: fix cvar
 static const char* IsAmmoForExhaustibleWeapon(const char* ammoName, int& weaponId)
 {
 	for (int i=0; i<MAX_WEAPONS; ++i) {
@@ -1360,7 +1369,7 @@ static const char* IsAmmoForExhaustibleWeapon(const char* ammoName, int& weaponI
 		}
 	}
 	return 0;
-}
+} */
 
 //=========================================================
 // CWeaponBox - Touch: try to add my contents to the toucher
@@ -1386,6 +1395,13 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 	}
 
 	CBasePlayer *pPlayer = (CBasePlayer *)pOther;
+
+	/* Decay */
+	if( pPlayer->m_iHideHUD & HIDEHUD_ALIEN )
+		return;
+	if( g_pGameRules->IsMultiplayer() && m_nPlayerIdx && g_pGameRules->GetCoopPlayer( m_nPlayerIdx ) != pOther )
+		return;
+
 	int i;
 
 	// dole out ammo
@@ -1393,6 +1409,8 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 	{
 		if( !FStringNull( m_rgiszAmmo[i] ) )
 		{
+
+			/* Decay FIXME: fix cvar
 			// horrific HACK to give player an exhaustible weapon as a real weapon, not just ammo
 			int exhaustibleWeaponId;
 			const char* weaponName = IsAmmoForExhaustibleWeapon(STRING(m_rgiszAmmo[i]), exhaustibleWeaponId);
@@ -1420,7 +1438,7 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 						}
 					}
 				}
-			}
+			} */
 
 			// there's some ammo of this type. 
 			pPlayer->GiveAmmo( m_rgAmmo[i], STRING( m_rgiszAmmo[i] ), MaxAmmoCarry( m_rgiszAmmo[i] ) );
@@ -1431,6 +1449,13 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 			m_rgiszAmmo[i] = iStringNull;
 			m_rgAmmo[i] = 0;
 		}
+	}
+
+	/* Decay */
+	if( m_iNumBatteries > 0 && pPlayer )
+	{
+		for( i = 0; i < m_iNumBatteries; i++ )
+			pPlayer->GiveNamedItem( "item_battery" );
 	}
 
 	// go through my weapons and try to give the usable ones to the player. 
@@ -1501,7 +1526,7 @@ BOOL CWeaponBox::PackWeapon( CBasePlayerItem *pWeapon )
 	pWeapon->pev->spawnflags |= SF_NORESPAWN;// never respawn
 	pWeapon->pev->movetype = MOVETYPE_NONE;
 	pWeapon->pev->solid = SOLID_NOT;
-	pWeapon->pev->effects = EF_NODRAW;
+	pWeapon->pev->effects |= EF_NODRAW; // Decay
 	pWeapon->pev->modelindex = 0;
 	pWeapon->pev->model = iStringNull;
 	pWeapon->pev->owner = edict();

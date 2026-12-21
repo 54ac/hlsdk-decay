@@ -30,6 +30,7 @@
 #include "monsters.h"
 #include "weapons.h"
 #include "effects.h"
+#include "gamerules.h"
 
 extern Vector VecBModelOrigin( entvars_t* pevBModel );
 
@@ -56,7 +57,7 @@ class CBaseTurret : public CBaseMonster
 public:
 	void Spawn( void );
 	virtual void Precache( void );
-	void UpdateOnRemove();
+	// void UpdateOnRemove(); // Decay FIXME: fix cvar
 	void KeyValue( KeyValueData *pkvd );
 	void EXPORT TurretUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
@@ -271,15 +272,19 @@ void CBaseTurret::Precache()
 	PRECACHE_SOUND( "turret/tu_active2.wav" );
 	PRECACHE_SOUND( "turret/tu_die.wav" );
 	PRECACHE_SOUND( "turret/tu_die2.wav" );
-	PRECACHE_SOUND( "turret/tu_die3.wav" );
+
+	if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		PRECACHE_SOUND( "turret/tu_die3.wav" );
+
 	// PRECACHE_SOUND( "turret/tu_retract.wav" ); // just use deploy sound to save memory
 	PRECACHE_SOUND( "turret/tu_deploy.wav" );
 	PRECACHE_SOUND( "turret/tu_spinup.wav" );
 	PRECACHE_SOUND( "turret/tu_spindown.wav" );
-	PRECACHE_SOUND( "turret/tu_search.wav" );
+	// PRECACHE_SOUND( "turret/tu_search.wav" ); // Decay
 	PRECACHE_SOUND( "turret/tu_alert.wav" );
 }
 
+/* Decay FIXME: fix cvar
 void CBaseTurret::UpdateOnRemove()
 {
 	CBaseEntity::UpdateOnRemove();
@@ -289,7 +294,7 @@ void CBaseTurret::UpdateOnRemove()
 		UTIL_Remove( m_pEyeGlow );
 		m_pEyeGlow = 0;
 	}
-}
+} */
 
 #define TURRET_GLOW_SPRITE "sprites/flare3.spr"
 
@@ -930,8 +935,10 @@ void CBaseTurret::TurretDeath( void )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die.wav", 1.0, ATTN_NORM );
 		else if( flRndSound <= 0.66f )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
-		else 
+		else if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die3.wav", 1.0, ATTN_NORM );
+		else
+			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
 
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "turret/tu_active2.wav", 0, 0, SND_STOP, 100 );
 
@@ -976,6 +983,13 @@ void CBaseTurret::TurretDeath( void )
 	{
 		pev->framerate = 0;
 		SetThink( NULL );
+
+		/* Decay */
+		if( m_iTriggerCondition == AITRIGGER_DEATH )
+		{
+			FireTargets( STRING( m_iszTriggerTarget ), this, this, USE_TOGGLE, 0 );
+			m_iTriggerCondition = AITRIGGER_NONE;
+		}
 	}
 }
 
@@ -1142,6 +1156,9 @@ public:
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void EXPORT SentryTouch( CBaseEntity *pOther );
 	void EXPORT SentryDeath( void );
+
+	/* Decay */
+	int m_iShell;
 };
 
 LINK_ENTITY_TO_CLASS( monster_sentry, CSentry )
@@ -1150,13 +1167,19 @@ void CSentry::Precache()
 {
 	CBaseTurret::Precache();
 	PRECACHE_MODEL( "models/sentry.mdl" );
+
+	/* Decay FIXME: fix cvar
 	PRECACHE_SOUND( "weapons/hks1.wav" );
 	PRECACHE_SOUND( "weapons/hks2.wav" );
 	PRECACHE_SOUND( "weapons/hks3.wav" );
+	*/
+	m_iShell = PRECACHE_MODEL( "models/shell.mdl" );
 }
 
 void CSentry::Spawn()
 {
+	Vector vecSrc, vecAng; // Decay
+
 	Precache();
 	SET_MODEL( ENT( pev ), "models/sentry.mdl" );
 	pev->health = gSkillData.sentryHealth;
@@ -1174,10 +1197,20 @@ void CSentry::Spawn()
 	SetTouch( &CSentry::SentryTouch );
 	SetThink( &CBaseTurret::Initialize );	
 	pev->nextthink = gpGlobals->time + 0.3f;
+
+	/* Decay */
+	GetAttachment( 1, vecSrc, vecAng );
+	m_pEyeGlow = CSprite::SpriteCreate( TURRET_GLOW_SPRITE, vecSrc, FALSE );
+	m_pEyeGlow->SetTransparency( kRenderGlow, 255, 0, 0, 0, kRenderFxNoDissipation );
+	m_pEyeGlow->SetScale( 0.5f );
+	m_pEyeGlow->SetAttachment( edict(), 2 );
+	m_eyeBrightness = 0;
 }
 
 void CSentry::Shoot( Vector &vecSrc, Vector &vecDirToEnemy )
 {
+	Vector vecShellOrigin, vecAng; // Decay
+
 	FireBullets( 1, vecSrc, vecDirToEnemy, TURRET_SPREAD, TURRET_RANGE, BULLET_MONSTER_MP5, 1 );
 
 	switch( RANDOM_LONG( 0, 2 ) )
@@ -1193,6 +1226,15 @@ void CSentry::Shoot( Vector &vecSrc, Vector &vecDirToEnemy )
 		break;
 	}
 	pev->effects = pev->effects | EF_MUZZLEFLASH;
+
+	/* Decay */
+	if( !( pev->spawnflags & 0x400 ) )
+	{
+		Vector vecShellVelocity = gpGlobals->v_right * RANDOM_FLOAT( -50, -70 ) + gpGlobals->v_up * RANDOM_FLOAT( 100, 150 ) + gpGlobals->v_forward * -25;
+		GetAttachment( 3, vecShellOrigin, vecAng );
+		EjectBrass( vecShellOrigin, vecShellVelocity, m_vecCurAngles.y, m_iShell, TE_BOUNCE_SHELL );
+	}
+	m_eyeBrightness = 255;
 }
 
 int CSentry::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
@@ -1210,6 +1252,8 @@ int CSentry::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float 
 	pev->health -= flDamage;
 	if( pev->health <= 0 )
 	{
+		g_pGameRules->MonsterKilled( this, pevAttacker, pevInflictor ); // Decay
+
 		pev->health = 0;
 		pev->takedamage = DAMAGE_NO;
 		pev->dmgtime = gpGlobals->time;
@@ -1252,8 +1296,10 @@ void CSentry::SentryDeath( void )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die.wav", 1.0, ATTN_NORM );
 		else if( flRndSound <= 0.66f )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
-		else 
+		else if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die3.wav", 1.0, ATTN_NORM );
+		else
+			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
 
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "turret/tu_active2.wav", 0, 0, SND_STOP, 100 );
 
@@ -1296,5 +1342,28 @@ void CSentry::SentryDeath( void )
 	{
 		pev->framerate = 0;
 		SetThink( NULL );
+
+		/* Decay */
+		if( g_pGameRules->IsMultiplayer() )
+		{
+			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
+			WRITE_BYTE( TE_EXPLOSION );
+			WRITE_COORD( pev->origin.x );
+			WRITE_COORD( pev->origin.y );
+			WRITE_COORD( pev->origin.z );
+			WRITE_SHORT( g_sModelIndexFireball );
+			WRITE_BYTE( RANDOM_LONG( 10, 15 ) ); // scale * 10
+			WRITE_BYTE( 12 );                    // framerate
+			WRITE_BYTE( TE_EXPLFLAG_NONE );
+			MESSAGE_END();
+
+			UTIL_Remove( this );
+
+			if( m_iTriggerCondition == AITRIGGER_DEATH )
+			{
+				FireTargets( STRING( m_iszTriggerTarget ), this, this, USE_TOGGLE, 0 );
+				m_iTriggerCondition = AITRIGGER_NONE;
+			}
+		}
 	}
 }

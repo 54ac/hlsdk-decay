@@ -469,10 +469,10 @@ int CHeadCrab::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 //=========================================================
 void CHeadCrab::IdleSound( void )
 {
-	if( g_pGameRules->IsMultiplayer() )
-		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pIdleSoundsMP ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
-	else
-		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pIdleSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	const char *pszSound = g_pGameRules->IsMultiplayer() // Decay FIXME: fix cvar
+	                           ? RANDOM_SOUND_ARRAY( pIdleSoundsMP )
+	                           : RANDOM_SOUND_ARRAY( pIdleSounds );
+	EMIT_SOUND_DYN( edict(), CHAN_VOICE, pszSound, GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
 }
 
 //=========================================================
@@ -489,10 +489,10 @@ void CHeadCrab::AlertSound( void )
 //=========================================================
 void CHeadCrab::PainSound( void )
 {
-	if( g_pGameRules->IsMultiplayer() )
-		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSoundsMP ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
-	else
-		EMIT_SOUND_DYN( edict(), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
+	const char *pszSound = g_pGameRules->IsMultiplayer() // Decay FIXME: fix cvar
+	                           ? RANDOM_SOUND_ARRAY( pPainSoundsMP )
+	                           : RANDOM_SOUND_ARRAY( pPainSounds );
+	EMIT_SOUND_DYN( edict(), CHAN_VOICE, pszSound, GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );
 }
 
 //=========================================================

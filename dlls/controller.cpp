@@ -18,14 +18,15 @@
 // CONTROLLER
 //=========================================================
 
-#include	"extdll.h"
-#include	"util.h"
-#include	"cbase.h"
-#include	"monsters.h"
-#include	"effects.h"
-#include	"schedule.h"
-#include	"weapons.h"
-#include	"squadmonster.h"
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "monsters.h"
+#include "effects.h"
+#include "schedule.h"
+#include "weapons.h"
+#include "squadmonster.h"
+#include "gamerules.h"
 
 //=========================================================
 // Monster's Anim Events Go Here
@@ -47,7 +48,7 @@ public:
 
 	void Spawn( void );
 	void Precache( void );
-	void UpdateOnRemove();
+	// void UpdateOnRemove(); // Decay FIXME: fix cvar
 	void SetYawSpeed( void );
 	int Classify( void );
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
@@ -100,6 +101,10 @@ public:
 
 	Vector m_velocity;
 	int m_fInCombat;
+
+	/* Decay */
+	static const char *pAttackSoundsMP[];
+	static const char *pIdleSoundsMP[];
 };
 
 LINK_ENTITY_TO_CLASS( monster_alien_controller, CController )
@@ -149,6 +154,16 @@ const char *CController::pDeathSounds[] =
 {
 	"controller/con_die1.wav",
 	"controller/con_die2.wav",
+};
+
+/* Decay */
+const char *CController::pAttackSoundsMP[] = {
+	"controller/con_attack1.wav",
+	"controller/con_attack3.wav",
+};
+
+const char *CController::pIdleSoundsMP[] = {
+	"controller/con_idle5.wav",
 };
 
 //=========================================================
@@ -234,17 +249,24 @@ void CController::PainSound( void )
 
 void CController::AlertSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pAlertSounds ); 
+	if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pAlertSounds );
 }
 
 void CController::IdleSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pIdleSounds ); 
+	const char *pszSound = g_pGameRules->IsMultiplayer() // Decay FIXME: fix cvar
+	                           ? RANDOM_SOUND_ARRAY( pIdleSoundsMP )
+	                           : RANDOM_SOUND_ARRAY( pIdleSounds );
+	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pszSound, 1.0, ATTN_NORM, 0, RANDOM_LONG( 95, 105 ) );
 }
 
 void CController::AttackSound( void )
 {
-	EMIT_SOUND_ARRAY_DYN( CHAN_VOICE, pAttackSounds ); 
+	const char *pszSound = g_pGameRules->IsMultiplayer() // Decay FIXME: fix cvar
+	                           ? RANDOM_SOUND_ARRAY( pAttackSoundsMP )
+	                           : RANDOM_SOUND_ARRAY( pAttackSounds );
+	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pszSound, 1.0, ATTN_NORM, 0, RANDOM_LONG( 95, 105 ) );
 }
 
 void CController::DeathSound( void )
@@ -266,62 +288,68 @@ void CController::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			GetAttachment( 0, vecStart, angleGun );
 
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_SHORT( entindex() + 0x1000 );		// entity, attachment
-				WRITE_COORD( vecStart.x );		// origin
-				WRITE_COORD( vecStart.y );
-				WRITE_COORD( vecStart.z );
-				WRITE_COORD( 1 );	// radius
-				WRITE_BYTE( 255 );	// R
-				WRITE_BYTE( 192 );	// G
-				WRITE_BYTE( 64 );	// B
-				WRITE_BYTE( 20 );	// life * 10
-				WRITE_COORD( -32 ); // decay
-			MESSAGE_END();
+		    if( !g_pGameRules->IsMultiplayer() ) // Decay
+		    {
+			    MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+			    WRITE_BYTE( TE_ELIGHT );
+			    WRITE_SHORT( entindex() + 0x1000 ); // entity, attachment
+			    WRITE_COORD( vecStart.x );          // origin
+			    WRITE_COORD( vecStart.y );
+			    WRITE_COORD( vecStart.z );
+			    WRITE_COORD( 1 );   // radius
+			    WRITE_BYTE( 255 );  // R
+			    WRITE_BYTE( 192 );  // G
+			    WRITE_BYTE( 64 );   // B
+			    WRITE_BYTE( 20 );   // life * 10
+			    WRITE_COORD( -32 ); // decay
+			    MESSAGE_END();
+		    }
 
-			m_iBall[0] = 192;
-			m_iBallTime[0] = gpGlobals->time + atoi( pEvent->options ) / 15.0f;
-			m_iBall[1] = 255;
-			m_iBallTime[1] = gpGlobals->time + atoi( pEvent->options ) / 15.0f;
-		}
-		break;
-		case CONTROLLER_AE_BALL_SHOOT:
+		    m_iBall[0] = 192;
+		    m_iBallTime[0] = gpGlobals->time + atoi( pEvent->options ) / 15.0f;
+		    m_iBall[1] = 255;
+		    m_iBallTime[1] = gpGlobals->time + atoi( pEvent->options ) / 15.0f;
+	    }
+	    break;
+	    case CONTROLLER_AE_BALL_SHOOT:
 		{
 			Vector vecStart, angleGun;
 			
 			GetAttachment( 0, vecStart, angleGun );
 
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-				WRITE_BYTE( TE_ELIGHT );
-				WRITE_SHORT( entindex() + 0x1000 );		// entity, attachment
-				WRITE_COORD( 0 );		// origin
-				WRITE_COORD( 0 );
-				WRITE_COORD( 0 );
-				WRITE_COORD( 32 );	// radius
-				WRITE_BYTE( 255 );	// R
-				WRITE_BYTE( 192 );	// G
-				WRITE_BYTE( 64 );	// B
-				WRITE_BYTE( 10 );	// life * 10
-				WRITE_COORD( 32 ); // decay
-			MESSAGE_END();
+		    if( !g_pGameRules->IsMultiplayer() ) // Decay
+		    {
+			    MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+			    WRITE_BYTE( TE_ELIGHT );
+			    WRITE_SHORT( entindex() + 0x1000 ); // entity, attachment
+			    WRITE_COORD( 0 );                   // origin
+			    WRITE_COORD( 0 );
+			    WRITE_COORD( 0 );
+			    WRITE_COORD( 32 ); // radius
+			    WRITE_BYTE( 255 ); // R
+			    WRITE_BYTE( 192 ); // G
+			    WRITE_BYTE( 64 );  // B
+			    WRITE_BYTE( 10 );  // life * 10
+			    WRITE_COORD( 32 ); // decay
+			    MESSAGE_END();
+		    }
 
-			CBaseMonster *pBall = (CBaseMonster*)Create( "controller_head_ball", vecStart, pev->angles, edict() );
+		    CBaseMonster *pBall = (CBaseMonster *)Create( "controller_head_ball", vecStart, pev->angles, edict() );
 
-			pBall->pev->velocity = Vector( 0.0f, 0.0f, 32.0f );
-			pBall->m_hEnemy = m_hEnemy;
+		    pBall->pev->velocity = Vector( 0.0f, 0.0f, 32.0f );
+		    pBall->m_hEnemy = m_hEnemy;
 
-			m_iBall[0] = 0;
-			m_iBall[1] = 0;
-		}
-		break;
-		case CONTROLLER_AE_SMALL_SHOOT:
-		{
-			AttackSound();
+		    m_iBall[0] = 0;
+		    m_iBall[1] = 0;
+	    }
+	    break;
+	    case CONTROLLER_AE_SMALL_SHOOT:
+	    {
+		    AttackSound();
 			m_flShootTime = gpGlobals->time;
 			m_flShootEnd = m_flShootTime + atoi( pEvent->options ) / 15.0f;
-		}
-		break;
+	    }
+	    break;
 		case CONTROLLER_AE_POWERUP_FULL:
 		{
 			m_iBall[0] = 255;
@@ -373,9 +401,6 @@ void CController::Precache()
 {
 	PRECACHE_MODEL( "models/controller.mdl" );
 
-	PRECACHE_SOUND_ARRAY( pAttackSounds );
-	PRECACHE_SOUND_ARRAY( pIdleSounds );
-	PRECACHE_SOUND_ARRAY( pAlertSounds );
 	PRECACHE_SOUND_ARRAY( pPainSounds );
 	PRECACHE_SOUND_ARRAY( pDeathSounds );
 
@@ -383,8 +408,22 @@ void CController::Precache()
 
 	UTIL_PrecacheOther( "controller_energy_ball" );
 	UTIL_PrecacheOther( "controller_head_ball" );
-}	
 
+	/* Decay FIXME: fix cvar */
+	if( g_pGameRules->IsMultiplayer() )
+	{
+		PRECACHE_SOUND_ARRAY( pAttackSoundsMP );
+		PRECACHE_SOUND_ARRAY( pIdleSoundsMP );
+	}
+	else
+	{
+		PRECACHE_SOUND_ARRAY( pAttackSounds );
+		PRECACHE_SOUND_ARRAY( pIdleSounds );
+		PRECACHE_SOUND_ARRAY( pAlertSounds );
+	}
+}
+
+/* Decay FIXME: fix cvar
 void CController::UpdateOnRemove()
 {
 	CBaseEntity::UpdateOnRemove();
@@ -400,7 +439,7 @@ void CController::UpdateOnRemove()
 		UTIL_Remove( m_pBall[1] );
 		m_pBall[1] = 0;
 	}
-}
+} */
 
 //=========================================================
 // AI Schedules Specific to this monster
@@ -625,7 +664,7 @@ void CController::RunTask( Task_t *pTask )
 	{
 		Vector vecHand, vecAngle;
 
-		GetAttachment( 2, vecHand, vecAngle );
+		GetAttachment( 1, vecHand, vecAngle ); // Decay: model
 
 		while( m_flShootTime < m_flShootEnd && m_flShootTime < gpGlobals->time )
 		{
@@ -669,11 +708,9 @@ void CController::RunTask( Task_t *pTask )
 	case TASK_WAIT:
 	case TASK_WAIT_FACE_ENEMY:
 	case TASK_WAIT_PVS:
-		if (m_hEnemy != 0)
-		{
-			MakeIdealYaw( m_vecEnemyLKP );
-			ChangeYaw( pev->yaw_speed );
-		}
+		// if (m_hEnemy != 0) // Decay FIXME: fix cvar
+		MakeIdealYaw( m_vecEnemyLKP );
+		ChangeYaw( pev->yaw_speed );
 
 		if( m_fSequenceFinished )
 		{
@@ -833,7 +870,7 @@ void CController::RunAI( void )
 		{
 			m_pBall[i] = CSprite::SpriteCreate( "sprites/xspark4.spr", pev->origin, TRUE );
 			m_pBall[i]->SetTransparency( kRenderGlow, 255, 255, 255, 255, kRenderFxNoDissipation );
-			m_pBall[i]->SetAttachment( edict(), ( i + 3 ) );
+			m_pBall[i]->SetAttachment( edict(), ( i + 2 ) ); // Decay: model
 			m_pBall[i]->SetScale( 1.0f );
 		}
 
@@ -847,12 +884,14 @@ void CController::RunAI( void )
 
 		m_pBall[i]->SetBrightness( m_iBallCurrent[i] );
 
-		GetAttachment( i + 2, vecStart, angleGun );
+		GetAttachment( i + 1, vecStart, angleGun ); // Decay: model
 		UTIL_SetOrigin( m_pBall[i]->pev, vecStart );
 
-		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+		if( !g_pGameRules->IsMultiplayer() ) // Decay
+		{
+			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 			WRITE_BYTE( TE_ELIGHT );
-			WRITE_SHORT( entindex() + 0x1000 * ( i + 3 ) );		// entity, attachment
+			WRITE_SHORT( entindex() + 0x1000 * ( i + 2 ) ); // Decay: model
 			WRITE_COORD( vecStart.x );		// origin
 			WRITE_COORD( vecStart.y );
 			WRITE_COORD( vecStart.z );
@@ -862,7 +901,8 @@ void CController::RunAI( void )
 			WRITE_BYTE( 64 );	// B
 			WRITE_BYTE( 5 );	// life * 10
 			WRITE_COORD( 0 ); // decay
-		MESSAGE_END();
+			MESSAGE_END();
+		}
 	}
 }
 
@@ -1166,7 +1206,9 @@ void CControllerHeadBall::HuntThink( void )
 
 	pev->renderamt -= 5;
 
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+	if( !g_pGameRules->IsMultiplayer() ) // Decay
+	{
+		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_ELIGHT );
 		WRITE_SHORT( entindex() );		// entity, attachment
 		WRITE_COORD( pev->origin.x );		// origin
@@ -1178,7 +1220,8 @@ void CControllerHeadBall::HuntThink( void )
 		WRITE_BYTE( 255 );	// B
 		WRITE_BYTE( 2 );	// life * 10
 		WRITE_COORD( 0 ); // decay
-	MESSAGE_END();
+		MESSAGE_END();
+	}
 
 	// check world boundaries
 	if( gpGlobals->time - pev->dmgtime > 5 || pev->renderamt < 64 || m_hEnemy == 0 || m_hOwner == 0 || pev->origin.x < -4096 || pev->origin.x > 4096 || pev->origin.y < -4096 || pev->origin.y > 4096 || pev->origin.z < -4096 || pev->origin.z > 4096 )
@@ -1194,13 +1237,13 @@ void CControllerHeadBall::HuntThink( void )
 	{
 		TraceResult tr;
 
-		UTIL_TraceLine( pev->origin, m_hEnemy->Center(), dont_ignore_monsters, ENT( pev ), &tr );
+		UTIL_TraceLineNoStudio( pev->origin, m_hEnemy->Center(), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 
 		CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 		if( pEntity != NULL && pEntity->pev->takedamage )
 		{
 			ClearMultiDamage();
-			pEntity->TraceAttack( m_hOwner->pev, gSkillData.controllerDmgZap, pev->velocity.Normalize(), &tr, DMG_SHOCK );
+			pEntity->TraceAttack( m_hOwner->pev, gSkillData.controllerDmgZap, pev->velocity, &tr, DMG_SHOCK ); // Decay FIXME: fix cvar
 			ApplyMultiDamage( pev, m_hOwner->pev );
 		}
 
@@ -1225,7 +1268,7 @@ void CControllerHeadBall::HuntThink( void )
 
 		UTIL_EmitAmbientSound( ENT( pev ), tr.vecEndPos, "weapons/electro4.wav", 0.5f, ATTN_NORM, 0, RANDOM_LONG( 140, 160 ) );
 
-		m_flNextAttack = gpGlobals->time + 3.0f;
+		// m_flNextAttack = gpGlobals->time + 3.0f; // unused
 
 		SetThink( &CControllerHeadBall::DieThink );
 		pev->nextthink = gpGlobals->time + 0.3f;

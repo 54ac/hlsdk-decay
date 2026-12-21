@@ -152,7 +152,7 @@ void COsprey::Spawn( void )
 	UTIL_SetOrigin( pev, pev->origin );
 
 	pev->flags |= FL_MONSTER;
-	pev->takedamage = DAMAGE_YES;
+	pev->takedamage = DAMAGE_AIM; // Decay
 	m_flRightHealth = 200;
 	m_flLeftHealth = 200;
 	pev->health = 400;
@@ -279,7 +279,7 @@ CBaseMonster *COsprey::MakeGrunt( Vector vecSrc )
 	CBaseMonster *pGrunt;
 
 	TraceResult tr;
-	UTIL_TraceLine( vecSrc, vecSrc + Vector( 0.0f, 0.0f, -4096.0f ), dont_ignore_monsters, ENT( pev ), &tr );
+	UTIL_TraceLineNoStudio( vecSrc, vecSrc + Vector( 0.0f, 0.0f, -4096.0f ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 	if( tr.pHit && Instance( tr.pHit )->pev->solid != SOLID_BSP )
 		return NULL;
 
@@ -453,7 +453,7 @@ void COsprey::Flight()
 		// UNDONE: this needs to send different sounds to every player for multiplayer.	
 		if( pPlayer )
 		{
-			float pitch = DotProduct( m_velocity - pPlayer->pev->velocity, ( pPlayer->pev->origin - pev->origin ).Normalize() );
+			int pitch = DotProduct( m_velocity - pPlayer->pev->velocity, ( pPlayer->pev->origin - pev->origin ).Normalize() ); // Decay
 
 			pitch = (int)( 100 + pitch / 75.0f );
 
@@ -514,6 +514,13 @@ void COsprey::Killed( entvars_t *pevAttacker, int iGib )
 	pev->takedamage = DAMAGE_NO;
 
 	m_startTime = gpGlobals->time + 4.0f;
+
+	/* Decay */
+	if( m_iTriggerCondition == AITRIGGER_DEATH )
+	{
+		FireTargets( STRING( m_iszTriggerTarget ), this, this, USE_TOGGLE, 0 );
+		m_iTriggerCondition = AITRIGGER_NONE;
+	}
 }
 
 void COsprey::CrashTouch( CBaseEntity *pOther )
@@ -521,8 +528,10 @@ void COsprey::CrashTouch( CBaseEntity *pOther )
 	// only crash if we hit something solid
 	switch(pOther->pev->solid)
 	{
+	/* Decay FIXME: fix cvar
 	case SOLID_BBOX:
 	case SOLID_SLIDEBOX:
+	*/
 	case SOLID_BSP:
 		SetTouch( NULL );
 		m_startTime = gpGlobals->time;
@@ -762,7 +771,7 @@ void COsprey::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir
 			return;
 		else
 			m_flRightHealth -= flDamage;
-		m_iDoRightSmokePuff = 3 + ( flDamage / 5.0f );
+		m_iDoLeftSmokePuff = 3 + (int)( flDamage / 5.0f ); // Decay FIXME: fix cvar - swap
 	}
 
 	if( ptr->iHitgroup == 2 )
@@ -771,7 +780,7 @@ void COsprey::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir
 			return;
 		else
 			m_flLeftHealth -= flDamage;
-		m_iDoLeftSmokePuff = 3 + ( flDamage / 5.0f );
+		m_iDoRightSmokePuff = 3 + (int)( flDamage / 5.0f ); // Decay FIXME: fix cvar
 	}
 
 	// hit hard, hits cockpit, hits engines

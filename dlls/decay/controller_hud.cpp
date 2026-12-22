@@ -3,8 +3,7 @@
 #include "gamerules.h"
 #include "cbase.h"
 #include "saverestore.h"
-
-extern int gmsgButtonHud;
+#include "player.h"
 
 class CControllerHud : public CPointEntity
 {

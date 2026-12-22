@@ -7,18 +7,6 @@
 #include "effects.h"
 #include "skill.h"
 
-#define TE_EXPLOSION     3
-#define TE_SMOKE         5
-#define TE_SPRITE        17
-#define TE_BEAMCYLINDER  21
-#define TE_BREAKMODEL    108
-#define TE_EXPLFLAG_NONE 0
-#define BREAK_FLESH      0x04
-
-extern float UTIL_SplineFraction( float value, float scale );
-extern void FireTargets( const char *targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-extern int DispatchSpawn( edict_t *pent );
-
 #define SF_WAITFORTRIGGER 0x40
 #define MAX_FLYER_GRUNTS  3
 #define MAX_FLYER_TRACKS  10

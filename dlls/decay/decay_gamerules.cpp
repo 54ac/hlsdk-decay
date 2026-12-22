@@ -6,6 +6,8 @@
 #include "gamerules.h"
 #include "items.h"
 #include "decay_gamerules.h"
+#include "game.h"
+#include "client.h"
 
 #define PLAYER_MAX_SAFE_FALL_SPEED 580
 
@@ -17,21 +19,9 @@
 
 #define SF_NORESPAWN ( 1 << 30 )
 
-#define WEAPON_SUIT 31
-
-extern cvar_t weaponstay;
-extern cvar_t coopweprespawn;
-extern cvar_t coopslave;
-extern cvar_t cheat_slowmo;
-extern cvar_t cheat_infammo;
-
-extern int gmsgHudColor;
 extern int gmsgGameMode;
 extern int gmsgScoreInfo;
 extern BOOL g_fGameOver;
-
-BOOL ClientConnect( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[128] );
-int DispatchSpawn( edict_t *pent );
 
 int CHalfLifeDecay::AddPlayer( CBasePlayer *pPlayer )
 {

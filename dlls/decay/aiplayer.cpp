@@ -6,31 +6,7 @@
 #include "soundent.h"
 #include "monsters.h"
 #include "gamerules.h"
-
-#define WEAPON_CROWBAR     1
-#define WEAPON_GLOCK       2
-#define WEAPON_PYTHON      3
-#define WEAPON_MP5         4
-#define WEAPON_CHAINGUN    5
-#define WEAPON_CROSSBOW    6
-#define WEAPON_SHOTGUN     7
-#define WEAPON_RPG         8
-#define WEAPON_GAUSS       9
-#define WEAPON_EGON        10
-#define WEAPON_HORNETGUN   11
-#define WEAPON_HANDGRENADE 12
-#define WEAPON_TRIPMINE    13
-#define WEAPON_SATCHEL     14
-#define WEAPON_SNARK       15
-#define WEAPON_SUIT        31
-
-#ifndef IN_JUMP
-#define IN_JUMP    ( 1 << 1 )
-#define IN_DUCK    ( 1 << 2 )
-#define IN_FORWARD ( 1 << 3 )
-#define IN_BACK    ( 1 << 4 )
-#define IN_USE     ( 1 << 5 )
-#endif
+#include "game.h"
 
 typedef struct
 {
@@ -49,8 +25,6 @@ typedef struct
 	int iPriority;
 } ai_weapon_t;
 
-extern ai_weapon_t g_AIWeapons[];
-
 typedef struct
 {
 	const char *pszClassname;
@@ -58,17 +32,7 @@ typedef struct
 	int iMaxCarry;
 } ai_ammo_t;
 
-extern ai_ammo_t g_AIAmmo[];
-Vector VecBModelOrigin( entvars_t *pevBModel );
-int UTIL_PointContents( const Vector &vec );
-Vector VecCheckToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float flGravityAdj );
-Vector VecCheckThrow( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot2, float flSpeed, float flGravityAdj );
-
-extern cvar_t coopslave;
-extern cvar_t aiskill;
-int SENTENCEG_PlayRndSz( edict_t *entity, const char *szrootname, float volume, float attenuation, int flags, int pitch );
-
-ai_ammo_t g_AIAmmo[] = {
+static ai_ammo_t g_AIAmmo[] = {
 	{ "ammo_glockclip", "9mm", 250 },
 	{ "ammo_9mmclip", "9mm", 250 },
 	{ "ammo_9mmAR", "9mm", 250 },
@@ -86,7 +50,7 @@ ai_ammo_t g_AIAmmo[] = {
 	{ NULL, NULL, 0 },
 };
 
-ai_weapon_t g_AIWeapons[] = {
+static ai_weapon_t g_AIWeapons[] = {
 	{ 0, 64, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.0f, 0, 0, 0, { 0.0f, 0.0f, 0.0f }, 0, 0.1f, 0.0f, -1 },
 	{ 0, 64, { 10.0f, 15.0f, 25.0f }, 0.1f, 0.0f, 0, 0, 0, { 10.0f, 15.0f, 25.0f }, 0, 0.1f, 0.0f, 2 },
 	{ 65, 2048, { 10.0f, 15.0f, 25.0f }, 0.1f, 0.0f, 1, 65, 512, { 10.0f, 15.0f, 25.0f }, 0, 0.1f, 0.0f, 4 },

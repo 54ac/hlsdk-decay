@@ -3,6 +3,7 @@
 #include "cbase.h"
 #include "monsters.h"
 #include "soundent.h"
+#include "scripted.h"
 
 #define ACT_T_IDLE     1010
 #define ACT_T_TAP      1020
@@ -10,17 +11,6 @@
 #define ACT_T_REARIDLE 1040
 
 #define TENTACLE_AE_CUT 1003
-
-class CCineMonster : public CBaseMonster
-{
-public:
-	int m_iszIdle;
-	int m_iszPlay;
-};
-
-void UTIL_BloodStream( const Vector &origin, const Vector &direction, int color, int amount );
-TraceResult UTIL_GetGlobalTrace( void );
-void UTIL_EmitAmbientSound( edict_t *entity, const Vector &vecOrigin, const char *samp, float vol, float attenuation, int fFlags, int pitch );
 
 class CTentacleDecay : public CBaseMonster
 {
@@ -437,7 +427,7 @@ void CTentacleDecay::Cycle( void )
 			pev->ideal_yaw = m_pCine->pev->angles.y;
 			if( pev->angles.y == pev->ideal_yaw )
 			{
-				pev->sequence = LookupSequence( STRING( ( (CCineMonster *)(CBaseMonster *)m_pCine )->m_iszPlay ) );
+				pev->sequence = LookupSequence( STRING( m_pCine->m_iszPlay ) );
 				pev->frame = 0;
 				ResetSequenceInfo();
 				m_fScriptTurn = FALSE;

@@ -48,8 +48,10 @@ set (SVDLL_SOURCES
 	decay/aievent.cpp
 	decay/aiplayer.cpp
 	decay/alienflyer.cpp
+	decay/buttons.cpp
 	decay/controller_hud.cpp
 	decay/decay_gamerules.cpp
+	decay/effects.cpp
 	decay/eyescanner.cpp
 	decay/focus_emitter.cpp
 	decay/h_battery.cpp

@@ -5,11 +5,10 @@
 #include "effects.h"
 #include "saverestore.h"
 #include "gamerules.h"
+#include "weapons.h"
 
 #define SF_WARPBALL_REMOVE_ON_FIRE 0x0001
 #define SF_WARPBALL_KILL_CENTER    0x0002
-
-void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );
 
 class CWarpBall : public CBaseEntity
 {

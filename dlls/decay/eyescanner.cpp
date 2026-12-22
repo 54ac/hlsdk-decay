@@ -4,8 +4,6 @@
 #include "saverestore.h"
 #include "effects.h"
 
-extern void FireTargets( const char *targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-
 #define SF_EYESCANNER_LOCKED 1
 
 // m_iMoving

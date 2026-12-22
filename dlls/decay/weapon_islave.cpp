@@ -13,7 +13,6 @@
 
 void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, float *maxs, edict_t *pEntity );
 
-extern int gmsgSlaveHud;
 extern int gmsgScoreInfo;
 
 extern int gEvilImpulse101;
@@ -71,11 +70,6 @@ public:
 	float m_flUpdateBeamTime;
 	int m_iHudState;
 };
-
-void ISlave_DebugPrint( const char *psz, int i )
-{
-	ALERT( at_console, "%s %d\n", psz, i );
-}
 
 LINK_ENTITY_TO_CLASS( weapon_islave, CWeaponISlave );
 

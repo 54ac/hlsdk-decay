@@ -452,7 +452,6 @@ LINK_ENTITY_TO_CLASS( worldspawn, CWorld )
 #define SF_WORLD_SLAVECOOP  0x0020      // Decay vortigaunt coop
 
 extern DLL_GLOBAL BOOL g_fGameOver;
-extern BOOL g_fPlayersFrozen; // Decay
 
 void CWorld::Spawn( void )
 {

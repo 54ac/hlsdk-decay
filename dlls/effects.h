@@ -31,6 +31,9 @@
 #define SF_SPRITE_ONCE			0x0002
 #define SF_SPRITE_TEMPORARY		0x8000
 
+/* Decay */
+#define SF_FUNNEL_REVERSE 1 // funnel effect repels particles instead of attracting them.
+
 class CSprite : public CPointEntity
 {
 public:

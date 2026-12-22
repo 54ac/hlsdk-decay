@@ -32,9 +32,6 @@ extern int gmsgDeathMsg;	// client dll messages
 extern int gmsgScoreInfo;
 extern int gmsgMOTD;
 
-/* Decay */
-extern int gmsgHudColor;
-
 //=========================================================
 //=========================================================
 CHalfLifeRules::CHalfLifeRules( void )

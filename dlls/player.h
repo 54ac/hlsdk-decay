@@ -462,6 +462,12 @@ extern BOOL gInitHUD;
 
 /* Decay */
 
+extern int gmsgSlaveHud;
+extern int gmsgHudColor;
+extern int gmsgButtonHud;
+extern int gmsgExtremeFunnel;
+extern BOOL g_fPlayersFrozen;
+
 class CTargetSpot : public CBaseEntity
 {
 public:

@@ -46,5 +46,5 @@ local.properties
 *.log
 
 # Decay
-decay/
+/decay/
 *.lnk

@@ -3,6 +3,7 @@
 #include "cbase.h"
 #include "saverestore.h"
 #include "effects.h"
+#include "weapons.h"
 
 #define SF_MODELTRAIN_START_OFF   0x0040
 #define SF_MODELTRAIN_NO_SEQUENCE 0x10000
@@ -10,18 +11,6 @@
 #define SF_MODELTRAIN_SPRITE      0x40000
 
 #define SF_CORNER_WAITFORTRIG 0x001
-#define GIB_ALWAYS            2
-
-#define TE_EXPLOSION     3
-#define TE_SMOKE         5
-#define TE_SPRITE        17
-#define TE_BREAKMODEL    108
-#define TE_EXPLFLAG_NONE 0
-#define BREAK_METAL      0x02
-
-extern short g_sModelIndexFireball;
-extern short g_sModelIndexSmoke;
-void FireTargets( const char *targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 class CModelTrain : public CBaseToggle
 {

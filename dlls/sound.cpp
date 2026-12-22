@@ -1393,8 +1393,6 @@ int SENTENCEG_Lookup( const char *sample, char *sentencenum )
 }
 
 /* Decay */
-extern BOOL ISlave_EmitSound( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch );
-
 void EMIT_SOUND_DYN( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch )
 {
 	if( ISlave_EmitSound( entity, channel, sample, volume, attenuation, flags, pitch ) )

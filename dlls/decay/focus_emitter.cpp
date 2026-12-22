@@ -6,13 +6,6 @@
 #include "effects.h"
 #include "skill.h"
 
-#define TE_EXPLOSION     3
-#define TE_SMOKE         5
-#define TE_EXPLFLAG_NONE 0
-
-extern float UTIL_AngleDiff( float destAngle, float srcAngle );
-extern void FireTargets( const char *targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-
 #define EMITTER_USE_VALUE 256
 
 class CEmitterTarget : public CBaseToggle

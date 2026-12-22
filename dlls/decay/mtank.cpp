@@ -4,17 +4,7 @@
 #include "monsters.h"
 #include "saverestore.h"
 #include "effects.h"
-
-#define EF_INVLIGHT  16
-#define TE_SMOKE     5
-#define TE_EXPLOSION 3
-
-extern short g_sModelIndexFireball;
-extern short g_sModelIndexWExplosion;
-extern short g_sModelIndexSmoke;
-extern int UTIL_PointContents( const Vector &vec );
-extern void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType );
-extern void AddMultiDamage( entvars_t *pevInflictor, CBaseEntity *pEntity, float flDamage, int bitsDamageType );
+#include "weapons.h"
 
 typedef enum
 {

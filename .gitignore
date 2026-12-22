@@ -44,3 +44,7 @@ local.properties
 #Finder cache
 .DS_Store
 *.log
+
+# Decay
+decay/
+*.lnk

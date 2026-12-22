@@ -95,6 +95,7 @@ void DLLEXPORT HUD_TxferLocalOverrides( struct entity_state_s *state, const stru
 
 	// Fire prevention
 	state->iuser4 = client->iuser4;
+	state->fuser4 = client->fuser4; // Decay
 }
 
 /*
@@ -212,10 +213,11 @@ void DLLEXPORT HUD_TxferPredictionData( struct entity_state_s *ps, const struct 
 	}
 
 	// Fire prevention
-	pcd->iuser4 					= ppcd->iuser4;
+	pcd->iuser4 = ppcd->iuser4;
+	pcd->fuser4 = ppcd->fuser4; // Decay
 
-	pcd->fuser2					= ppcd->fuser2;
-	pcd->fuser3					= ppcd->fuser3;
+	pcd->fuser2 = ppcd->fuser2;
+	pcd->fuser3 = ppcd->fuser3;
 
 	VectorCopy( ppcd->vuser1, pcd->vuser1 );
 	VectorCopy( ppcd->vuser2, pcd->vuser2 );

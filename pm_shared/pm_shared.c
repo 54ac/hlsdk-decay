@@ -1006,7 +1006,7 @@ int PM_FlyMove( void )
 		// reflect player velocity
 		// Only give this a try for first impact plane because you can get yourself stuck in an acute corner by jumping in place
 		// and pressing forward and nobody was really using this bounce/reflection feature anyway...
-		if( numplanes == 1 && pmove->movetype == MOVETYPE_WALK && ( ( pmove->onground == -1 ) || ( pmove->friction != 1 )))
+		if( pmove->movetype == MOVETYPE_WALK && ( ( pmove->onground == -1 ) || ( pmove->friction != 1 ) ) ) // Decay FIXME: fix cvar (numplanes)
 		{
 			for( i = 0; i < numplanes; i++ )
 			{
@@ -2003,7 +2003,7 @@ void PM_FixPlayerCrouchStuck( int direction )
 		return;
 
 	VectorCopy( pmove->origin, test );
-	for( i = 0; i < 36; i++ )
+	for( i = 0; i < 18; i++ ) // Decay
 	{
 		pmove->origin[2] += direction;
 		hitent = pmove->PM_TestPlayerPosition( pmove->origin, NULL );
@@ -2187,22 +2187,26 @@ void PM_LadderMove( physent_t *pLadder )
 		vec3_t vpn, v_right;
 		float flSpeed = MAX_CLIMB_SPEED;
 
+		/* Decay FIXME: fix cvar
 		// they shouldn't be able to move faster than their maxspeed
 		if( flSpeed > pmove->maxspeed )
 			flSpeed = pmove->maxspeed;
+		*/
 
 		AngleVectors( pmove->angles, vpn, v_right, NULL );
 
+		/* Decay FIXME: fix cvar
 		if( pmove->flags & FL_DUCKING )
 			flSpeed *= PLAYER_DUCKING_MULTIPLIER;
+		*/
 		if( pmove->cmd.buttons & IN_BACK )
 			forward -= flSpeed;
 		if( pmove->cmd.buttons & IN_FORWARD )
 			forward += flSpeed;
 		if( pmove->cmd.buttons & IN_MOVELEFT )
-			right -= flSpeed;
+			right -= 50; // Decay FIXME: fix cvar
 		if( pmove->cmd.buttons & IN_MOVERIGHT )
-			right += flSpeed;
+			right += 50; // Decay FIXME: fix cvar
 
 		if( pmove->cmd.buttons & IN_JUMP )
 		{
@@ -2294,16 +2298,16 @@ physent_t *PM_Ladder( void )
 
 void PM_WaterJump( void )
 {
-	if( pmove->waterjumptime > 10000 )
+	if( pmove->waterjumptime > 2000 )
 	{
-		pmove->waterjumptime = 10000;
+		pmove->waterjumptime = 2000;
 	}
 
 	if( !pmove->waterjumptime )
 		return;
 
 	pmove->waterjumptime -= pmove->cmd.msec;
-	if( pmove->waterjumptime < 0 || !pmove->waterlevel )
+	if( pmove->waterjumptime <= 0 || !pmove->waterlevel )
 	{
 		pmove->waterjumptime = 0;
 		pmove->flags &= ~FL_WATERJUMP;
@@ -2538,7 +2542,7 @@ PM_Jump
 */
 void PM_Jump( void )
 {
-	int i;
+	int i, oldonground; // Decay
 	qboolean bunnyjump = false;
 
 	qboolean tfc = false;
@@ -2608,20 +2612,24 @@ void PM_Jump( void )
 		return;
 	}
 
+	// See if user can super long jump?
+	cansuperjump = atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "slj" ) ) == 1 ? true : false;
+
 	// No more effect
  	if( pmove->onground == -1 )
 	{
-		// Flag that we jumped.
-		// HACK HACK HACK
-		// Remove this when the game .dll no longer does physics code!!!!
-		pmove->oldbuttons |= IN_JUMP;	// don't jump again until released
-		return;		// in air, so no effect
+		if( !cansuperjump || pmove->iuser4 || pmove->fuser4 <= 0 || ( pmove->oldbuttons & IN_JUMP ) ) // Decay
+		{
+			pmove->oldbuttons |= IN_JUMP;                                                             // don't jump again until released
+			return;                                                                                   // in air, so no effect
+		}
 	}
 
 	if( pmove->oldbuttons & IN_JUMP )
 		return;		// don't pogo stick
 
 	// In the air now.
+	oldonground = pmove->onground; // Decay
 	pmove->onground = -1;
 
 	if( pmove->multiplayer )
@@ -2643,18 +2651,16 @@ void PM_Jump( void )
 		}
 	}
 
-	// See if user can super long jump?
-	cansuperjump = atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "slj" ) ) == 1 ? true : false;
-
 	// Acclerate upward
 	// If we are ducking...
 	if( ( pmove->bInDuck ) || ( pmove->flags & FL_DUCKING ) )
 	{
+		/* Decay */
 		// Adjust for super long jump module
 		// UNDONE -- note this should be based on forward angles, not current velocity.
-		if( cansuperjump && ( pmove->cmd.buttons & IN_DUCK ) && ( pmove->flDuckTime > 0 ) &&
-			Length( pmove->velocity ) > 50 )
+		if( cansuperjump && ( pmove->cmd.buttons & IN_DUCK ) && ( pmove->flDuckTime > 0 ) && Length( pmove->velocity ) > 50 )
 		{
+			pmove->PM_PlaySound( CHAN_ITEM, "player/pl_long_jump.wav", 1, ATTN_NORM, 0, PITCH_NORM );
 			pmove->punchangle[0] = -5;
 
 			for( i = 0; i < 2; i++ )
@@ -2668,10 +2674,37 @@ void PM_Jump( void )
 		{
 			pmove->velocity[2] = sqrt( 2.0f * 800.0f * 45.0f );
 		}
+
+		pmove->fuser4 = 500;
+		pmove->iuser4 = 1;
+	}
+	else if( cansuperjump && pmove->fuser4 > 0 )
+	{
+		if( ( pmove->velocity[0] * pmove->velocity[0] + pmove->velocity[1] * pmove->velocity[1] ) > 2500.0f )
+		{
+			pmove->PM_PlaySound( CHAN_ITEM, "player/pl_long_jump.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+			pmove->punchangle[0] = -5;
+
+			for( i = 0; i < 2; i++ )
+			{
+				pmove->velocity[i] = pmove->forward[i] * PLAYER_LONGJUMP_SPEED * 1.6f;
+			}
+
+			pmove->velocity[2] = sqrt( 2.0f * 800.0f * 56.0f );
+		}
+		else if( oldonground != -1 )
+		{
+			pmove->velocity[2] = sqrt( 2.0f * 800.0f * 45.0f );
+		}
+
+		pmove->fuser4 = 500;
+		pmove->iuser4 = 1;
 	}
 	else
 	{
 		pmove->velocity[2] = sqrt( 2.0f * 800.0f * 45.0f );
+		pmove->fuser4 = 500;
+		pmove->iuser4 = 0;
 	}
 
 	// Decay it for simulation
@@ -2691,8 +2724,8 @@ void PM_CheckWaterJump( void )
 {
 	vec3_t vecStart, vecEnd;
 	vec3_t flatforward;
-	vec3_t flatvelocity;
-	float curspeed;
+	// vec3_t flatvelocity;
+	// float curspeed;
 	pmtrace_t tr;
 	int savehull;
 
@@ -2704,6 +2737,7 @@ void PM_CheckWaterJump( void )
 	if( pmove->velocity[2] < -180 )
 		return; // only hop out if we are moving up
 
+	/* Decay FIXME: fix cvar
 	// See if we are backing up
 	flatvelocity[0] = pmove->velocity[0];
 	flatvelocity[1] = pmove->velocity[1];
@@ -2711,6 +2745,7 @@ void PM_CheckWaterJump( void )
 
 	// Must be moving
 	curspeed = VectorNormalize( flatvelocity );
+	*/
 
 	// see if near an edge
 	flatforward[0] = pmove->forward[0];
@@ -2718,9 +2753,11 @@ void PM_CheckWaterJump( void )
 	flatforward[2] = 0;
 	VectorNormalize( flatforward );
 
+	/* Decay FIXME: fix cvar
 	// Are we backing into water from steps or something?  If so, don't pop forward
 	if( curspeed != 0.0f && ( DotProduct( flatvelocity, flatforward ) < 0.0f ) )
 		return;
+	*/
 
 	VectorCopy( pmove->origin, vecStart );
 	vecStart[2] += WJ_HEIGHT;
@@ -2731,7 +2768,7 @@ void PM_CheckWaterJump( void )
 	savehull = pmove->usehull;
 	pmove->usehull = 2;
 	tr = pmove->PM_PlayerTrace( vecStart, vecEnd, PM_NORMAL, -1 );
-	if( tr.fraction < 1.0f && fabs( tr.plane.normal[2] ) < 0.1f )  // Facing a near vertical wall?
+	if( tr.fraction < 1.0f ) // Decay FIXME: fix cvar - fabs
 	{
 		vecStart[2] += pmove->player_maxs[savehull][2] - WJ_HEIGHT;
 		VectorMA( vecStart, 24, flatforward, vecEnd );
@@ -2764,15 +2801,15 @@ void PM_CheckFalling( void )
 		{
 			// NOTE:  In the original game dll, there were no breaks after these cases, causing the first one to 
 			// cascade into the second
-			//switch( RandomLong( 0, 1 ) )
-			//{
-			//case 0:
-				//pmove->PM_PlaySound( CHAN_VOICE, "player/pl_fallpain2.wav", 1, ATTN_NORM, 0, PITCH_NORM );
-				//break;
-			//case 1:
+			switch( pmove->RandomLong( 0, 1 ) )
+			{
+			case 0:
+				pmove->PM_PlaySound( CHAN_VOICE, "player/pl_fallpain2.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+				// break; // Decay FIXME: fix cvar
+			case 1:
 				pmove->PM_PlaySound( CHAN_VOICE, "player/pl_fallpain3.wav", 1, ATTN_NORM, 0, PITCH_NORM );
-			//	break;
-			//}
+				break;
+			}
 			fvol = 1.0f;
 		}
 		else if( pmove->flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED / 2 )
@@ -2802,12 +2839,18 @@ void PM_CheckFalling( void )
 			// play step sound for current texture
 			PM_PlayStepSound( PM_MapTextureTypeStepType( pmove->chtexturetype ), fvol );
 
+			/* Decay */
 			// Knock the screen around a little bit, temporary effect
-			pmove->punchangle[2] = pmove->flFallVelocity * 0.013f;	// punch z axis
+			pmove->punchangle[0] = pmove->flFallVelocity * 0.018f; // punch view
 
 			if( pmove->punchangle[0] > 8 )
 			{
 				pmove->punchangle[0] = 8;
+			}
+
+			if( pmove->RandomLong( 0, 1 ) )
+			{
+				pmove->punchangle[2] = pmove->flFallVelocity * 0.009f;
 			}
 		}
 	}
@@ -3000,6 +3043,14 @@ void PM_ReduceTimers( void )
 		{
 			pmove->flSwimTime = 0;
 		}
+	}
+
+	/* Decay */
+	if( pmove->fuser4 > 0 )
+	{
+		pmove->fuser4 -= pmove->cmd.msec;
+		if( pmove->fuser4 < 0 )
+			pmove->fuser4 = 0;
 	}
 }
 

@@ -1759,7 +1759,9 @@ void CBasePlayer::Jump()
 
 	if( !( pev->flags & FL_ONGROUND ) || !pev->groundentity )
 	{
-		return;
+		/* Decay */
+		if( !m_fLongJump || pev->iuser4 || pev->fuser4 <= 0 )
+			return;
 	}
 
 	// many features in this function use v_forward, so makevectors now.
@@ -1769,10 +1771,18 @@ void CBasePlayer::Jump()
 
 	SetAnimation( PLAYER_JUMP );
 
-	if( m_fLongJump &&
-		( pev->button & IN_DUCK ) &&
-		( pev->flDuckTime > 0 ) &&
-		pev->velocity.Length() > 50 )
+	/* Decay */
+	if( pev->bInDuck || FBitSet( pev->flags, FL_DUCKING ) )
+	{
+		if( m_fLongJump &&
+		    ( pev->button & IN_DUCK ) &&
+		    ( pev->flDuckTime > 0 ) &&
+		    pev->velocity.Length() > 50 )
+		{
+			SetAnimation( PLAYER_SUPERJUMP );
+		}
+	}
+	else if( m_fLongJump && pev->fuser4 > 0 && pev->velocity.Length2D() > 50 )
 	{
 		SetAnimation( PLAYER_SUPERJUMP );
 	}

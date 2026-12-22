@@ -160,7 +160,7 @@ void CBasePlayer::AIThink( void )
 
 	vecMoved = m_vecAIPrevOrigin - pev->origin;
 	m_vecAIPrevOrigin = pev->origin;
-	m_flAIMoveSpeed = 0;
+	m_flAIMoveSpeed = 0; // Decay FIXME: bot cvar
 
 	float flYaw = AIChangeYaw( pev->yaw_speed );
 
@@ -201,6 +201,7 @@ void CBasePlayer::AIThink( void )
 
 void CBasePlayer::AIUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	// Decay FIXME: bot cvar - restore HPB bot functionality
 }
 
 float CBasePlayer::AIChangeYaw( float speed )

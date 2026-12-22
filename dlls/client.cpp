@@ -945,6 +945,9 @@ void ClientPrecache( void )
 
 	if( giPrecacheGrunt )
 		UTIL_PrecacheOther( "monster_human_grunt" );
+
+	/* Decay */
+	PRECACHE_SOUND( "player/pl_long_jump.wav" );
 }
 
 /*
@@ -1767,17 +1770,22 @@ void UpdateClientData( const struct edict_s *ent, int sendweapons, struct client
 
 	cd->pushmsec		= pev->pushmsec;
 
+	/* Decay */
 	// Spectator mode
 	if( pevOrg != NULL )
 	{
 		// don't use spec vars from chased player
-		cd->iuser1		= pevOrg->iuser1;
-		cd->iuser2		= pevOrg->iuser2;
+		cd->iuser1 = pevOrg->iuser1;
+		cd->iuser2 = pevOrg->iuser2;
+		cd->iuser4 = pevOrg->iuser4;
+		cd->fuser4 = pevOrg->fuser4;
 	}
 	else
 	{
-		cd->iuser1		= pev->iuser1;
-		cd->iuser2		= pev->iuser2;
+		cd->iuser1 = pev->iuser1;
+		cd->iuser2 = pev->iuser2;
+		cd->iuser4 = pev->iuser4;
+		cd->fuser4 = pev->fuser4;
 	}
 #if CLIENT_WEAPONS
 	if( sendweapons )

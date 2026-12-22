@@ -331,14 +331,10 @@ void PM_PlayStepSound( int step, float fvol )
 	int irand;
 	vec3_t hvel;
 
-	pmove->iStepLeft = !pmove->iStepLeft;
-
 	if( !pmove->runfuncs )
 	{
 		return;
 	}
-
-	irand = pmove->RandomLong( 0, 1 ) + ( pmove->iStepLeft * 2 );
 
 	// FIXME mp_footsteps needs to be a movevar
 	if( pmove->multiplayer && !pmove->movevars->footsteps )
@@ -353,6 +349,8 @@ void PM_PlayStepSound( int step, float fvol )
 	// irand - 0,1 for right foot, 2,3 for left foot
 	// used to alternate left and right foot
 	// FIXME, move to player state
+	irand = pmove->RandomLong( 0, 1 ) + ( pmove->iStepLeft * 2 ); // Decay FIXME: fix cvar
+	pmove->iStepLeft = !pmove->iStepLeft;
 
 	switch( step )
 	{
@@ -631,8 +629,6 @@ void PM_UpdateStepSound( void )
 	if( pmove->flags & FL_FROZEN )
 		return;
 
-	PM_CatagorizeTextureType();
-
 	speed = Length( pmove->velocity );
 
 	// determine if we are on a ladder
@@ -689,6 +685,8 @@ void PM_UpdateStepSound( void )
 		}
 		else
 		{
+			PM_CatagorizeTextureType(); // Decay
+
 			// find texture under player, if different from current texture, 
 			// get material type
 			step = PM_MapTextureTypeStepType( pmove->chtexturetype );
@@ -1808,10 +1806,13 @@ int PM_CheckStuck( void )
 
 		PM_ResetStuckOffsets( pmove->player_index, pmove->server );
 
-		VectorCopy( test, pmove->origin );
+		if( i >= 27 ) // Decay FIXME: fix cvar
+			VectorCopy( test, pmove->origin );
+
 		return 0;
 	}
 
+	/* Decay FIXME: fix cvar
 	// If player is flailing while stuck in another player ( should never happen ), then see
 	//  if we can't "unstick" them forceably.
 	if( pmove->cmd.buttons & ( IN_JUMP | IN_DUCK | IN_ATTACK ) && ( pmove->physents[hitent].player != 0 ) )
@@ -1841,7 +1842,7 @@ int PM_CheckStuck( void )
 				}
 			}
 		}
-	}
+	} */
 
 	//VectorCopy( base, pmove->origin );
 
@@ -2963,6 +2964,7 @@ void PM_CheckParamters( void )
 		pmove->maxspeed = min( maxspeed, pmove->maxspeed );
 	}
 
+	/* Decay FIXME: fix cvar
 	// Slow down, I'm pulling it! (a box maybe) but only when I'm standing on ground
 	//
 	// JoshA: Moved this to CheckParamters rather than working on the velocity,
@@ -2970,7 +2972,7 @@ void PM_CheckParamters( void )
 	if( ( pmove->onground != -1 ) && ( pmove->cmd.buttons & IN_USE ))
 	{
 		pmove->maxspeed *= 1.0f / 3.0f;
-	}
+	} */
 
 	if( ( spd != 0.0f ) && ( spd > pmove->maxspeed ) )
 	{
@@ -3096,15 +3098,17 @@ void PM_PlayerMove( qboolean server )
 	}
 
 	// Always try and unstick us unless we are in NOCLIP mode
-	if( pmove->movetype != MOVETYPE_NOCLIP && pmove->movetype != MOVETYPE_NONE )
+	if( pmove->movetype != MOVETYPE_NOCLIP ) //Decay FIXME: fix cvar - MOVETYPE_NONE
 	{
 		if( PM_CheckStuck() )
 		{
+			/* Decay FIXME: fix cvar
 			// Let the user try to duck to get unstuck
 			PM_Duck();
 
 			if( PM_CheckStuck() )
-				return;  // Can't move, we're stuck
+			*/
+			return; // Can't move, we're stuck
 		}
 	}
 
@@ -3150,6 +3154,9 @@ void PM_PlayerMove( qboolean server )
 		}
 	}
 
+	if( pmove->onground != -1 && ( pmove->cmd.buttons & IN_USE ) ) // Decay FIXME: fix cvar
+		VectorScale( pmove->velocity, 0.3f, pmove->velocity );
+
 	// Handle movement
 	switch( pmove->movetype )
 	{
@@ -3189,25 +3196,28 @@ void PM_PlayerMove( qboolean server )
 		VectorSubtract( pmove->velocity, pmove->basevelocity, pmove->velocity );
 		break;
 	case MOVETYPE_WALK:
-		if( !PM_InWater() )
+		/* Decay FIXME: fix cvar */
+
+		if( !PM_CheckWater() && !pmove->waterjumptime )
 		{
 			PM_AddCorrectGravity();
 		}
+
+		PM_CheckVelocity();
+
+		PM_CatagorizePosition();
 
 		// If we are leaping out of the water, just update the counters.
 		if( pmove->waterjumptime )
 		{
 			PM_WaterJump();
 			PM_FlyMove();
-
-			// Make sure waterlevel is set correctly
-			PM_CheckWater();
 			return;
 		}
 
 		// If we are swimming in the water, see if we are nudging against a place we can jump up out
 		//  of, and, if so, start out jump.  Otherwise, if we are not moving up, then reset jump timer to 0
-		if( pmove->waterlevel >= 2 ) 
+		if( pmove->waterlevel >= 2 )
 		{
 			if( pmove->waterlevel == 2 )
 			{
@@ -3234,13 +3244,18 @@ void PM_PlayerMove( qboolean server )
 			PM_WaterMove();
 
 			VectorSubtract( pmove->velocity, pmove->basevelocity, pmove->velocity );
-
-			// Get a final position
-			PM_CatagorizePosition();
 		}
 		else
 		// Not underwater
 		{
+			// Fricion is handled before we add in any base velocity. That way, if we are on a conveyor,
+			//  we don't slow when standing still, relative to the conveyor.
+			if( pmove->onground != -1 )
+			{
+				pmove->velocity[2] = 0.0f;
+				PM_Friction();
+			}
+
 			// Was jump button pressed?
 			if( pmove->cmd.buttons & IN_JUMP )
 			{
@@ -3254,16 +3269,10 @@ void PM_PlayerMove( qboolean server )
 				pmove->oldbuttons &= ~IN_JUMP;
 			}
 
-			// Fricion is handled before we add in any base velocity. That way, if we are on a conveyor, 
-			//  we don't slow when standing still, relative to the conveyor.
-			if( pmove->onground != -1 )
-			{
-				pmove->velocity[2] = 0.0f;
-				PM_Friction();
-			}
-
 			// Make sure velocity is valid.
 			PM_CheckVelocity();
+
+			PM_CatagorizePosition();
 
 			// Are we on ground now
 			if( pmove->onground != -1 )
@@ -3272,11 +3281,8 @@ void PM_PlayerMove( qboolean server )
 			}
 			else
 			{
-				PM_AirMove();  // Take into account movement when in air.
+				PM_AirMove(); // Take into account movement when in air.
 			}
-
-			// Set final flags.
-			PM_CatagorizePosition();
 
 			// Now pull the base velocity back out.
 			// Base velocity is set if you are on a moving object, like
@@ -3287,10 +3293,13 @@ void PM_PlayerMove( qboolean server )
 			PM_CheckVelocity();
 
 			// Add any remaining gravitational component.
-			if( !PM_InWater() )
+			if( !PM_CheckWater() && !pmove->waterjumptime )
 			{
 				PM_FixupGravityVelocity();
 			}
+
+			// Set final flags.
+			PM_CatagorizePosition();
 
 			// If we are on ground, no downward velocity.
 			if( pmove->onground != -1 )
@@ -3322,7 +3331,9 @@ void PM_CreateStuckTable( void )
 	// Little Moves.
 	x = y = 0;
 	// Z moves
-	for( z = -0.125f; z <= 0.125f; z += 0.125f )
+
+	/* Decay FIXME: fix cvar */
+	for( z = -0.124f; z <= 0.124f; z += 0.124f )
 	{
 		rgv3tStuckTable[idx][0] = x;
 		rgv3tStuckTable[idx][1] = y;
@@ -3331,7 +3342,7 @@ void PM_CreateStuckTable( void )
 	}
 	x = z = 0;
 	// Y moves
-	for( y = -0.125f; y <= 0.125f; y += 0.125f )
+	for( y = -0.124f; y <= 0.124f; y += 0.124f )
 	{
 		rgv3tStuckTable[idx][0] = x;
 		rgv3tStuckTable[idx][1] = y;
@@ -3340,7 +3351,7 @@ void PM_CreateStuckTable( void )
 	}
 	y = z = 0;
 	// X moves
-	for( x = -0.125f; x <= 0.125f; x += 0.125f )
+	for( x = -0.124f; x <= 0.124f; x += 0.124f )
 	{
 		rgv3tStuckTable[idx][0] = x;
 		rgv3tStuckTable[idx][1] = y;
@@ -3349,11 +3360,11 @@ void PM_CreateStuckTable( void )
 	}
 
 	// Remaining multi axis nudges.
-	for( x = - 0.125f; x <= 0.125f; x += 0.250f )
+	for( x = -0.124f; x <= 0.124f; x += 0.248f )
 	{
-		for( y = - 0.125f; y <= 0.125f; y += 0.250f )
+		for( y = -0.124f; y <= 0.124f; y += 0.248f )
 		{
-			for( z = - 0.125f; z <= 0.125f; z += 0.250f )
+			for( z = -0.124f; z <= 0.124f; z += 0.248f )
 			{
 				rgv3tStuckTable[idx][0] = x;
 				rgv3tStuckTable[idx][1] = y;

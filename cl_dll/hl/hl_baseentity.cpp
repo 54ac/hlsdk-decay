@@ -131,7 +131,7 @@ int CBaseMonster::IgnoreConditions( void ) { return 0; }
 void CBaseMonster::RouteClear( void ) { }
 void CBaseMonster::RouteNew( void ) { }
 BOOL CBaseMonster::FRouteClear( void ) { return FALSE; }
-BOOL CBaseMonster::FRefreshRoute( void ) { return 0; }
+BOOL CBaseMonster::FRefreshRoute( int fNodesFirst ) { return 0; } // Decay
 BOOL CBaseMonster::MoveToEnemy( Activity movementAct, float waitTime ) { return FALSE; }
 BOOL CBaseMonster::MoveToLocation( Activity movementAct, float waitTime, const Vector &goal ) { return FALSE; }
 BOOL CBaseMonster::MoveToTarget( Activity movementAct, float waitTime ) { return FALSE; }
@@ -199,7 +199,7 @@ void CBaseEntity::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector ve
 void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShooting, Vector vecSpread, float flDistance, int iBulletType, int iTracerFreq, int iDamage, entvars_t *pevAttacker ) { }
 void CBaseEntity::TraceBleed( float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType ) { }
 void CBaseMonster::MakeDamageBloodDecal( int cCount, float flNoise, TraceResult *ptr, const Vector &vecDir ) { }
-BOOL CBaseMonster::FGetNodeRoute( Vector vecDest ) { return TRUE; }
+BOOL CBaseMonster::FGetNodeRoute( Vector vecDest, int iSrc, int iDest ) { return TRUE; } // Decay
 int CBaseMonster::FindHintNode( void ) { return NO_NODE; }
 void CBaseMonster::ReportAIState( void ) { }
 void CBaseMonster::KeyValue( KeyValueData *pkvd ) { }
@@ -358,19 +358,10 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 void CSprite::AnimateUntilDead( void ) {}
 
 /* Decay */
-int CBasePlayer::ISoundMask( void )
-{
-	return 0;
-}
+int CBasePlayer::ISoundMask( void ) { return 0; }
 void CBasePlayer::PlaySentence( const char *pszSentence, float duration, float volume, float attenuation ) {}
 void CBaseMonster::CheckAIEvent( void ) {}
-int CBasePlayer::ObjectCaps( void )
-{
-	return 0;
-}
+int CBasePlayer::ObjectCaps( void ) { return 0; }
 void CBasePlayer::Look( int iDistance ) {}
-CBaseEntity *CBasePlayer::BestVisibleEnemy( void )
-{
-	return NULL;
-}
+CBaseEntity *CBasePlayer::BestVisibleEnemy( void ) { return NULL; }
 void CBasePlayerItem::KeyValue( struct KeyValueData_s * ) {}

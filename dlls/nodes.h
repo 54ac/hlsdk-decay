@@ -58,7 +58,9 @@ public:
 
 	short	m_sHintType;// there is something interesting in the world at this node's position
 	short	m_sHintActivity;// there is something interesting in the world at this node's position
-	float	m_flHintYaw;// monster on this node should face this yaw to face the hint.
+	int m_iRegion;          // +0x54 Decay: region ID from info_node
+	float m_flHintYaw;      // +0x58 monster on this node should face this yaw to face the hint.
+	int m_iPad;             // +0x5c Decay: sizeof(CNode) == 0x60
 };
 
 //=========================================================
@@ -218,6 +220,9 @@ public:
 	void	ByteswapDistInfo();
 	void	ByteswapHashLinks();
 
+	/* Decay */
+	int SameRegion( int iStart, int iDest );
+
 	inline	CNode &Node( int i )
 	{
 #if _DEBUG
@@ -281,6 +286,9 @@ class CNodeEnt : public CBaseEntity
 
 	short m_sHintType;
 	short m_sHintActivity;
+
+	/* Decay */
+	int m_iRegion;
 };
 
 //=========================================================

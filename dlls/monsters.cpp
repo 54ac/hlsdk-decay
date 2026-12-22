@@ -640,7 +640,7 @@ BOOL CBaseMonster::FRouteClear( void )
 // target, this function copies as many waypoints as possible
 // from that path to the monster's Route array
 //=========================================================
-BOOL CBaseMonster::FRefreshRoute( void )
+BOOL CBaseMonster::FRefreshRoute( int fNodesFirst )
 {
 	CBaseEntity	*pPathCorner;
 	int		i;
@@ -674,19 +674,28 @@ BOOL CBaseMonster::FRefreshRoute( void )
 			returnCode = TRUE;
 			break;
 		case MOVEGOAL_ENEMY:
-			returnCode = BuildRoute( m_vecEnemyLKP, bits_MF_TO_ENEMY, m_hEnemy );
+		    if( fNodesFirst )
+			    returnCode = BuildNodeRoute( m_vecEnemyLKP, bits_MF_TO_ENEMY, m_hEnemy );
+		    else
+				returnCode = BuildRoute( m_vecEnemyLKP, bits_MF_TO_ENEMY, m_hEnemy );
 			break;
 		case MOVEGOAL_LOCATION:
-			returnCode = BuildRoute( m_vecMoveGoal, bits_MF_TO_LOCATION, NULL );
+		    if( fNodesFirst )
+			    returnCode = BuildNodeRoute( m_vecMoveGoal, bits_MF_TO_LOCATION, NULL );
+		    else
+				returnCode = BuildRoute( m_vecMoveGoal, bits_MF_TO_LOCATION, NULL );
 			break;
 		case MOVEGOAL_TARGETENT:
 			if( m_hTargetEnt != 0 )
 			{
-				returnCode = BuildRoute( m_hTargetEnt->pev->origin, bits_MF_TO_TARGETENT, m_hTargetEnt );
+			    if( fNodesFirst )
+				    returnCode = BuildNodeRoute( m_hTargetEnt->pev->origin, bits_MF_TO_TARGETENT, m_hTargetEnt );
+			    else
+					returnCode = BuildRoute( m_hTargetEnt->pev->origin, bits_MF_TO_TARGETENT, m_hTargetEnt );
 			}
 			break;
 		case MOVEGOAL_NODE:
-			returnCode = FGetNodeRoute( m_vecMoveGoal );
+			returnCode = FGetNodeRoute( m_vecMoveGoal, 0, 0 );
 			//if( returnCode )
 			//	RouteSimplify( NULL );
 			break;
@@ -1532,6 +1541,15 @@ BOOL CBaseMonster::BuildRoute( const Vector &vecGoal, int iMoveFlag, CBaseEntity
 	m_Route[0].vecLocation = vecGoal;
 	m_Route[0].iType = iMoveFlag | bits_MF_IS_GOAL;
 
+	int iSrcNode = WorldGraph.FindNearestNode( pev->origin, this );
+	int iDestNode = WorldGraph.FindNearestNode( vecGoal, this );
+
+	if( !WorldGraph.SameRegion( iSrcNode, iDestNode ) )
+	{
+		ALERT( at_aiconsole, "Tried to path to another region\n" );
+		return FALSE;
+	}
+
 	// check simple local move
 	iLocalMove = CheckLocalMove( pev->origin, vecGoal, pTarget, &flDist );
 
@@ -1542,8 +1560,10 @@ BOOL CBaseMonster::BuildRoute( const Vector &vecGoal, int iMoveFlag, CBaseEntity
 	}
 
 	// try to triangulate around any obstacles.
-	else if( iLocalMove != LOCALMOVE_INVALID_DONT_TRIANGULATE && FTriangulate( pev->origin, vecGoal, flDist, pTarget, &vecApex ) )
+	if( ( !Classify() || Classify() == CLASS_PLAYER_ALLY || Classify() == CLASS_HUMAN_PASSIVE || triangulate.value > 0 ) && iLocalMove != LOCALMOVE_INVALID_DONT_TRIANGULATE && FTriangulate( pev->origin, vecGoal, flDist, pTarget, &vecApex ) )
 	{
+		ALERT( at_aiconsole, "Can get there via triangulate\n" );
+
 		// there is a slightly more complicated path that allows the monster to reach vecGoal
 		m_Route[0].vecLocation = vecApex;
 		m_Route[0].iType = (iMoveFlag | bits_MF_TO_DETOUR);
@@ -1565,15 +1585,71 @@ BOOL CBaseMonster::BuildRoute( const Vector &vecGoal, int iMoveFlag, CBaseEntity
 	}
 
 	// last ditch, try nodes
-	if( FGetNodeRoute( vecGoal ) )
+	if( FGetNodeRoute( vecGoal, iSrcNode, iDestNode ) )
 	{
-		//ALERT( at_console, "Can get there on nodes\n" );
+		ALERT( at_aiconsole, "Can get there on nodes\n" );
 		m_vecMoveGoal = vecGoal;
 		RouteSimplify( pTarget );
 		return TRUE;
 	}
 
 	// b0rk
+	ALERT( at_aiconsole, "No path found!\n" );
+	return FALSE;
+}
+
+/* Decay */
+BOOL CBaseMonster::BuildNodeRoute( const Vector &vecGoal, int iMoveFlag, CBaseEntity *pTarget )
+{
+	float flDist;
+	Vector vecApex;
+	int iLocalMove;
+
+	RouteNew();
+	m_movementGoal = RouteClassify( iMoveFlag );
+
+	m_Route[0].vecLocation = vecGoal;
+	m_Route[0].iType = iMoveFlag | bits_MF_IS_GOAL;
+
+	int iSrcNode = WorldGraph.FindNearestNode( pev->origin, this );
+	int iDestNode = WorldGraph.FindNearestNode( vecGoal, this );
+
+	if( !WorldGraph.SameRegion( iSrcNode, iDestNode ) )
+	{
+		ALERT( at_aiconsole, "Tried to path to another region\n" );
+		return FALSE;
+	}
+
+	iLocalMove = CheckLocalMove( pev->origin, vecGoal, pTarget, &flDist );
+
+	if( iLocalMove == LOCALMOVE_VALID )
+	{
+		return TRUE;
+	}
+
+	if( FGetNodeRoute( vecGoal, iSrcNode, iDestNode ) )
+	{
+		ALERT( at_aiconsole, "Can get there on nodes\n" );
+		m_vecMoveGoal = vecGoal;
+		RouteSimplify( pTarget );
+		return TRUE;
+	}
+
+	if( ( !Classify() || Classify() == CLASS_PLAYER_ALLY || Classify() == CLASS_HUMAN_PASSIVE || triangulate.value > 0 ) && iLocalMove != LOCALMOVE_INVALID_DONT_TRIANGULATE && FTriangulate( pev->origin, vecGoal, flDist, pTarget, &vecApex ) )
+	{
+		ALERT( at_aiconsole, "Can get there via triangulate\n" );
+
+		m_Route[0].vecLocation = vecApex;
+		m_Route[0].iType = ( iMoveFlag | bits_MF_TO_DETOUR );
+
+		m_Route[1].vecLocation = vecGoal;
+		m_Route[1].iType = iMoveFlag | bits_MF_IS_GOAL;
+
+		RouteSimplify( pTarget );
+		return TRUE;
+	}
+
+	ALERT( at_aiconsole, "No path found!\n" );
 	return FALSE;
 }
 
@@ -1880,7 +1956,7 @@ void CBaseMonster::Move( float flInterval )
 		else 
 		{
 			// try to triangulate around whatever is in the way.
-			if( FTriangulate( pev->origin, m_Route[m_iRouteIndex].vecLocation, flDist, pTargetEnt, &vecApex ) )
+			if( ( !Classify() || Classify() == CLASS_PLAYER_ALLY || Classify() == CLASS_HUMAN_PASSIVE || triangulate.value > 0 ) && FTriangulate( pev->origin, m_Route[m_iRouteIndex].vecLocation, flDist, pTargetEnt, &vecApex ) ) // Decay
 			{
 				InsertWaypoint( vecApex, bits_MF_TO_DETOUR );
 				RouteSimplify( pTargetEnt );
@@ -2726,7 +2802,7 @@ Vector CBaseMonster::GetGunPosition()
 // succeeds (path is valid) or FALSE if failed (no path 
 // exists )
 //=========================================================
-BOOL CBaseMonster::FGetNodeRoute( Vector vecDest )
+BOOL CBaseMonster::FGetNodeRoute( Vector vecDest, int iSrc, int iDest )
 {
 	int iPath[ MAX_PATH_SIZE ];
 	int iSrcNode, iDestNode;
@@ -2734,19 +2810,27 @@ BOOL CBaseMonster::FGetNodeRoute( Vector vecDest )
 	int i;
 	int iNumToCopy;
 
-	iSrcNode = WorldGraph.FindNearestNode( pev->origin, this );
-	iDestNode = WorldGraph.FindNearestNode( vecDest, this );
+	if( iSrc && iDest )
+	{
+		iSrcNode = iSrc;
+		iDestNode = iDest;
+	}
+	else
+	{
+		iSrcNode = WorldGraph.FindNearestNode( pev->origin, this );
+		iDestNode = WorldGraph.FindNearestNode( vecDest, this );
+	}
 
 	if( iSrcNode == -1 )
 	{
 		// no node nearest self
-		//ALERT( at_aiconsole, "FGetNodeRoute: No valid node near self!\n" );
+		ALERT( at_console, "FGetNodeRoute: No valid node near self!\n" );
 		return FALSE;
 	}
 	else if( iDestNode == -1 )
 	{
 		// no node nearest target
-		//ALERT( at_aiconsole, "FGetNodeRoute: No valid node near target!\n" );
+		ALERT( at_console, "FGetNodeRoute: No valid node near target!\n" );
 		return FALSE;
 	}
 
@@ -2757,24 +2841,7 @@ BOOL CBaseMonster::FGetNodeRoute( Vector vecDest )
 
 	if( !iResult )
 	{
-#if 1
-		ALERT( at_aiconsole, "No Path from %d to %d!\n", iSrcNode, iDestNode );
 		return FALSE;
-#else
-		BOOL bRoutingSave = WorldGraph.m_fRoutingComplete;
-		WorldGraph.m_fRoutingComplete = FALSE;
-		iResult = WorldGraph.FindShortestPath( iPath, iSrcNode, iDestNode, iNodeHull, m_afCapability );
-		WorldGraph.m_fRoutingComplete = bRoutingSave;
-		if( !iResult )
-		{
-			ALERT( at_aiconsole, "No Path from %d to %d!\n", iSrcNode, iDestNode );
-			return FALSE;
-		}
-		else
-		{
-			ALERT( at_aiconsole, "Routing is inconsistent!" );
-		}
-#endif
 	}
 
 	// there's a valid path within iPath now, so now we will fill the route array
@@ -2791,7 +2858,7 @@ BOOL CBaseMonster::FGetNodeRoute( Vector vecDest )
 		iNumToCopy = ROUTE_SIZE;
 	}
 
-	for( i = 0 ; i < iNumToCopy; i++ )
+	for( i = 0; i < iNumToCopy; i++ )
 	{
 		m_Route[i].vecLocation = WorldGraph.m_pNodes[iPath[i]].m_vecOrigin;
 		m_Route[i].iType = bits_MF_TO_NODE;

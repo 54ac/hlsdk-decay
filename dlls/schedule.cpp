@@ -419,8 +419,8 @@ void CBaseMonster::RunTask( Task_t *pTask )
 				{
 					m_vecMoveGoal = m_hTargetEnt->pev->origin;
 					distance = ( m_vecMoveGoal - pev->origin ).Length2D();
-					FRefreshRoute();
-				}
+				    FRefreshRoute( TRUE );
+			    }
 
 				// Set the appropriate activity based on an overlapping range
 				// overlap the range to prevent oscillation

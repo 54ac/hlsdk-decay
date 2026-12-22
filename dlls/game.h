@@ -46,21 +46,6 @@ extern cvar_t bhopcap;
 extern cvar_t sv_pushable_fixed_tick_fudge;
 extern cvar_t sv_busters;
 
-/* Decay */
-extern cvar_t coopplay;
-extern cvar_t defaultcoop;
-extern cvar_t coopweprespawn;
-extern cvar_t coopslave;
-extern cvar_t coopskill;
-extern cvar_t aiskill;
-
-extern cvar_t cheat_slowmo;
-extern cvar_t cheat_infammo;
-extern cvar_t cheat_notarget;
-extern cvar_t cheat_godmode;
-extern cvar_t cheat_gravity;
-extern cvar_t cheat_slavemode;
-
 // Engine Cvars
 extern cvar_t *g_psv_gravity;
 extern cvar_t *g_psv_aim;
@@ -69,4 +54,20 @@ extern cvar_t *g_footsteps;
 extern cvar_t *g_enable_cheats;
 
 extern cvar_t *g_psv_developer;
+
+/* Decay */
+extern cvar_t coopplay;
+extern cvar_t defaultcoop;
+extern cvar_t coopweprespawn;
+extern cvar_t coopslave;
+extern cvar_t coopskill;
+extern cvar_t aiskill;
+extern cvar_t triangulate;
+
+extern cvar_t cheat_slowmo;
+extern cvar_t cheat_infammo;
+extern cvar_t cheat_notarget;
+extern cvar_t cheat_godmode;
+extern cvar_t cheat_gravity;
+extern cvar_t cheat_slavemode;
 #endif // GAME_H

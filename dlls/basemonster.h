@@ -209,8 +209,7 @@ public:
 	void PushEnemy( CBaseEntity *pEnemy, Vector &vecLastKnownPos );
 	BOOL PopEnemy( void );
 
-	BOOL FGetNodeRoute( Vector vecDest );
-	
+	BOOL FGetNodeRoute( Vector vecDest, int iSrc = 0, int iDest = 0 ); // Decay
 	inline void TaskComplete( void ) { if ( !HasConditions( bits_COND_TASK_FAILED ) ) m_iTaskStatus = TASKSTATUS_COMPLETE; }
 	void MovementComplete( void );
 	inline void TaskFail( void ) { SetConditions( bits_COND_TASK_FAILED ); }
@@ -220,7 +219,7 @@ public:
 	inline int MovementIsComplete( void ) { return ( m_movementGoal == MOVEGOAL_NONE ); }
 
 	int IScheduleFlags( void );
-	BOOL FRefreshRoute( void );
+	BOOL FRefreshRoute( int fNodesFirst = 0 ); // Decay
 	BOOL FRouteClear( void );
 	void RouteSimplify( CBaseEntity *pTargetEnt );
 	void AdvanceRoute( float distance );
@@ -340,5 +339,6 @@ public:
 	float m_flPathCheckTime;
 
 	virtual void CheckAIEvent( void );
+	BOOL BuildNodeRoute( const Vector &vecGoal, int iMoveFlag, CBaseEntity *pTarget ); // Decay
 };
 #endif // BASEMONSTER_H

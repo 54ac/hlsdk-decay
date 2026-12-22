@@ -56,21 +56,6 @@ cvar_t multibyte_only = { "mp_multibyte_only", "0", FCVAR_SERVER };
 
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
-/* Decay */
-cvar_t coopplay = { "mp_coopplay", "0", FCVAR_SERVER };
-cvar_t defaultcoop = { "mp_defaultcoop", "0", FCVAR_SERVER };
-cvar_t coopweprespawn = { "mp_coopweprespawn", "0", FCVAR_SERVER };
-cvar_t coopslave = { "mp_coopslave", "0", FCVAR_SERVER };
-cvar_t coopskill = { "mp_coopskill", "0", FCVAR_SERVER };
-cvar_t aiskill = { "mp_aiskill", "0", FCVAR_SERVER };
-
-cvar_t cheat_slowmo = { "cheat_slowmo", "0", FCVAR_SERVER };
-cvar_t cheat_infammo = { "cheat_infammo", "0", FCVAR_SERVER };
-cvar_t cheat_notarget = { "cheat_notarget", "0", FCVAR_SERVER };
-cvar_t cheat_godmode = { "cheat_godmode", "0", FCVAR_SERVER };
-cvar_t cheat_gravity = { "cheat_gravity", "-1", FCVAR_SERVER };
-cvar_t cheat_slavemode = { "cheat_slavemode", "0", FCVAR_SERVER };
-
 // Engine Cvars
 cvar_t *g_psv_gravity;
 cvar_t *g_psv_aim;
@@ -79,6 +64,22 @@ cvar_t *g_footsteps;
 cvar_t *g_enable_cheats;
 
 cvar_t *g_psv_developer;
+
+/* Decay */
+cvar_t coopplay = { "mp_coopplay", "0", FCVAR_SERVER };
+cvar_t defaultcoop = { "mp_defaultcoop", "0", FCVAR_SERVER };
+cvar_t coopweprespawn = { "mp_coopweprespawn", "0", FCVAR_SERVER };
+cvar_t coopslave = { "mp_coopslave", "0", FCVAR_SERVER };
+cvar_t coopskill = { "mp_coopskill", "0", FCVAR_SERVER };
+cvar_t aiskill = { "mp_aiskill", "0", FCVAR_SERVER };
+cvar_t triangulate = { "triangulate", "1", FCVAR_SERVER };
+
+cvar_t cheat_slowmo = { "cheat_slowmo", "0", FCVAR_SERVER };
+cvar_t cheat_infammo = { "cheat_infammo", "0", FCVAR_SERVER };
+cvar_t cheat_notarget = { "cheat_notarget", "0", FCVAR_SERVER };
+cvar_t cheat_godmode = { "cheat_godmode", "0", FCVAR_SERVER };
+cvar_t cheat_gravity = { "cheat_gravity", "-1", FCVAR_SERVER };
+cvar_t cheat_slavemode = { "cheat_slavemode", "0", FCVAR_SERVER };
 
 //CVARS FOR SKILL LEVEL SETTINGS
 // Agrunt
@@ -559,6 +560,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &coopslave );
 	CVAR_REGISTER( &coopskill );
 	CVAR_REGISTER( &aiskill );
+	CVAR_REGISTER( &triangulate );
 
 	CVAR_REGISTER( &cheat_slowmo );
 	CVAR_REGISTER( &cheat_infammo );

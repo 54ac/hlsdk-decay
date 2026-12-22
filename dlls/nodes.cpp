@@ -283,6 +283,10 @@ int CGraph::HandleLinkEnt( int iNode, entvars_t *pevLinkEnt, int afCapMask, NODE
 	{
 		return TRUE;
 	}
+	else if( FClassnameIs( pevLinkEnt, "func_wall_toggle" ) && ( pevLinkEnt->spawnflags & 2 ) && queryType == NODEGRAPH_STATIC ) // Decay
+	{
+		return TRUE;
+	}
 	else
 	{
 		ALERT( at_aiconsole, "Unhandled Ent in Path %s\n", STRING( pevLinkEnt->classname ) );
@@ -610,6 +614,13 @@ int CGraph::FindShortestPath( int *piPath, int iStart, int iDest, int iHull, int
 		piPath[0] = iStart;
 		piPath[1] = iDest;
 		return 2;
+	}
+
+	/* Decay */
+	if( m_pNodes[iStart].m_iRegion != m_pNodes[iDest].m_iRegion )
+	{
+		ALERT( at_aiconsole, "Can't build a path, iStart:%d and iDest:%d are in different regions!\n", iStart, iDest );
+		return FALSE;
 	}
 
 	// Is routing information present.
@@ -1484,6 +1495,7 @@ int CGraph::RejectInlineLinks( CLink *pLinkPool, FILE *file )
 class CTestHull : public CBaseMonster
 {
 public:
+	using CBaseMonster::Spawn;
 	void Spawn( entvars_t *pevMasterNode );
 	virtual int ObjectCaps( void ) { return CBaseMonster :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 	void EXPORT CallBuildNodeGraph ( void );
@@ -1502,6 +1514,7 @@ LINK_ENTITY_TO_CLASS( testhull, CTestHull )
 //=========================================================
 void CTestHull::Spawn( entvars_t *pevMasterNode )
 {
+	ALERT( at_error, "Node graph out of date!\n" ); // Decay
 	SET_MODEL( ENT( pev ), "models/player.mdl" );
 	UTIL_SetSize( pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX );
 
@@ -1555,10 +1568,14 @@ void CNodeEnt::KeyValue( KeyValueData *pkvd )
 		m_sHintType = (short)atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-
-	if( FStrEq( pkvd->szKeyName, "activity" ) )
+	else if( FStrEq( pkvd->szKeyName, "activity" ) )
 	{
 		m_sHintActivity = (short)atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "region" ) ) // Decay
+	{
+		m_iRegion = (short)atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else
@@ -1598,6 +1615,7 @@ void CNodeEnt::Spawn( void )
 	WorldGraph.m_pNodes[WorldGraph.m_cNodes].m_flHintYaw = pev->angles.y;
 	WorldGraph.m_pNodes[WorldGraph.m_cNodes].m_sHintType = m_sHintType;
 	WorldGraph.m_pNodes[WorldGraph.m_cNodes].m_sHintActivity = m_sHintActivity;
+	WorldGraph.m_pNodes[WorldGraph.m_cNodes].m_iRegion = m_iRegion; // Decay
 
 	if( FClassnameIs( pev, "info_node_air" ) )
 		WorldGraph.m_pNodes[WorldGraph.m_cNodes].m_afNodeInfo = bits_NODE_AIR;
@@ -2736,6 +2754,10 @@ int CGraph::FSetGraphPointers( void )
 //=========================================================
 int CGraph::CheckNODFile( const char *szMapName )
 {
+	/* Decay - PS2 nodegraphs are older than bsps */
+	return TRUE;
+
+	/*
 	int retValue;
 
 	char szBspFilename[MAX_PATH];
@@ -2767,6 +2789,7 @@ int CGraph::CheckNODFile( const char *szMapName )
 	}
 
 	return retValue;
+	*/
 }
 
 #define ENTRY_STATE_EMPTY -1
@@ -3641,6 +3664,7 @@ void CGraph::ByteswapNodes()
 		LittleToHostSW( m_pNodes[i].m_iPreviousNode );
 		LittleToHostSW( m_pNodes[i].m_sHintType );
 		LittleToHostSW( m_pNodes[i].m_sHintActivity );
+		LittleToHostSW( m_pNodes[i].m_iRegion ); // Decay
 		LittleToHostSW( m_pNodes[i].m_flHintYaw );
 	}
 }
@@ -3675,6 +3699,16 @@ void CGraph::ByteswapHashLinks()
 	}
 }
 
+/* Decay */
+int CGraph::SameRegion( int iStart, int iDest )
+{
+	if( m_pNodes[iStart].m_iRegion != m_pNodes[iDest].m_iRegion )
+	{
+		ALERT( at_aiconsole, "Can't build a path, iStart:%d and iDest:%d are in different regions!\n", iStart, iDest );
+		return FALSE;
+	}
+	return TRUE;
+}
 
 //=========================================================
 // CNodeViewer - Draws a graph of the shorted path from all nodes

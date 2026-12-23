@@ -201,6 +201,7 @@ int gmsgSlaveHud = 0;
 int gmsgHudColor = 0;
 int gmsgButtonHud = 0;
 int gmsgExtremeFunnel = 0;
+int gmsgCrouchState = 0;
 
 void LinkUserMessages( void )
 {
@@ -253,6 +254,7 @@ void LinkUserMessages( void )
 	gmsgHudColor = REG_USER_MSG( "HudColor", 3 );
 	gmsgButtonHud = REG_USER_MSG( "ButtonHud", 4 );
 	gmsgExtremeFunnel = REG_USER_MSG( "ExtFunnel", -1 );
+	gmsgCrouchState = REG_USER_MSG( "CrouchState", 1 );
 }
 
 LINK_ENTITY_TO_CLASS( player, CBasePlayer )
@@ -1204,19 +1206,34 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 		{
 			pev->gaitsequence = LookupActivity( ACT_CROUCH );
 		}
+
+		MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
+		WRITE_BYTE( CROUCH_DUCK );
+		MESSAGE_END();
 	}
+	/* Decay */
 	else if( speed > 220 )
 	{
 		pev->gaitsequence = LookupActivity( ACT_RUN );
-	}
-	else if( speed > 0 )
-	{
-		pev->gaitsequence = LookupActivity( ACT_WALK );
+		MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
+		WRITE_BYTE( CROUCH_RUN );
+		MESSAGE_END();
 	}
 	else
 	{
-		// pev->gaitsequence = LookupActivity( ACT_WALK );
-		pev->gaitsequence = LookupSequence( "deep_idle" );
+		if( speed > 0 )
+		{
+			pev->gaitsequence = LookupActivity( ACT_WALK );
+		}
+		else
+		{
+			// pev->gaitsequence = LookupActivity( ACT_WALK );
+			pev->gaitsequence = LookupSequence( "deep_idle" );
+		}
+
+		MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
+		WRITE_BYTE( CROUCH_WALK );
+		MESSAGE_END();
 	}
 
 	// Already using the desired animation?
@@ -2098,7 +2115,7 @@ void CBasePlayer::PreThink( void )
 
 			// HACKHACK - Just look for the func_tracktrain classname
 			if( trainTrace.flFraction != 1.0f && trainTrace.pHit )
-			pTrain = CBaseEntity::Instance( trainTrace.pHit );
+				pTrain = CBaseEntity::Instance( trainTrace.pHit );
 
 			if( !pTrain || !( pTrain->ObjectCaps() & FCAP_DIRECTIONAL_USE ) || !pTrain->OnControls( pev ) )
 			{

@@ -394,6 +394,64 @@ private:
 	int m_iHeight;		// width of the battery innards
 };
 
+/* Decay */
+
+class CHudCrouch : public CHudBase
+{
+public:
+	int Init( void );
+	void Reset( void );
+	int VidInit( void );
+	int Draw( float flTime );
+	int MsgFunc_CrouchState( const char *pszName, int iSize, void *pbuf );
+
+private:
+	HSPRITE m_hCrouch;
+	HSPRITE m_hWalk;
+	HSPRITE m_hRun;
+	wrect_t *m_prcCrouch;
+	wrect_t *m_prcWalk;
+	wrect_t *m_prcRun;
+	int m_iWidth;
+	int m_iState;
+};
+
+class CHudISlave : public CHudBase
+{
+public:
+	int Init( void );
+	void Reset( void );
+	int VidInit( void );
+	int MsgFunc_ISlaveHud( const char *pszName, int iSize, void *pbuf );
+	void DrawCharge( void );
+	int Draw( float fTime );
+
+private:
+	int m_HUD_center;
+	int m_HUD_charged;
+	int m_HUD_inner;
+	int m_HUD_outer;
+	int m_HUD_health;
+	int m_iState;
+	int m_iHealth;
+};
+
+class CHudButton : public CHudBase
+{
+public:
+	int Init( void );
+	void Reset( void );
+	int VidInit( void );
+	int MsgFunc_ButtonHud( const char *pszName, int iSize, void *pbuf );
+	int Draw( float flTime );
+
+private:
+	int m_iButtons;
+	float m_flTime;
+	float m_flBlinkTime;
+	int m_iBlink;
+};
+
 //
 //-----------------------------------------------------
 //
@@ -480,12 +538,13 @@ public:
 	void MessageScanNextChar( void );
 	void Reset( void );
 
+	float m_gameTitleTime;
+
 private:
-	client_textmessage_t		*m_pMessages[maxHUDMessages];
-	float						m_startTime[maxHUDMessages];
-	message_parms_t				m_parms;
-	float						m_gameTitleTime;
-	client_textmessage_t		*m_pGameTitle;
+	client_textmessage_t *m_pMessages[maxHUDMessages];
+	float m_startTime[maxHUDMessages];
+	message_parms_t m_parms;
+	client_textmessage_t *m_pGameTitle;
 
 	int m_HUD_title_life;
 	int m_HUD_title_half;
@@ -625,7 +684,7 @@ public:
 	int Redraw( float flTime, int intermission );
 	int UpdateClientData( client_data_t *cdata, float time );
 
-	CHud() : m_iSpriteCount(0), m_pHudList(NULL) {}  
+	CHud() : m_pHudList( NULL ), m_iSpriteCount( 0 ) {}
 	~CHud();			// destructor, frees allocated memory
 
 	// user messages
@@ -659,6 +718,15 @@ public:
 
 	bool UseVguiMOTD();
 	bool UseVguiScoreBoard();
+
+	/* Decay */
+	int _cdecl MsgFunc_HudColor( const char *pszName, int iSize, void *pbuf );
+	int _cdecl MsgFunc_ExtFunnel( const char *pszName, int iSize, void *pbuf );
+
+	int m_iColorR, m_iColorG, m_iColorB;
+	CHudCrouch m_Crouch;
+	CHudISlave m_ISlave;
+	CHudButton m_Button;
 };
 
 extern CHud gHUD;

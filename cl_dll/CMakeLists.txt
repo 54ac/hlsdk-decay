@@ -57,6 +57,9 @@ if (USE_STATIC_FREEVGUI)
 endif()
 
 set (CLDLL_SOURCES
+	decay/crouch.cpp
+	decay/islave_hud.cpp
+	decay/button_hud.cpp
 	../dlls/crossbow.cpp
 	../dlls/crowbar.cpp
 	../dlls/egon.cpp

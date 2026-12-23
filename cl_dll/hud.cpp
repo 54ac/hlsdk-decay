@@ -135,6 +135,18 @@ int __MsgFunc_GameMode( const char *pszName, int iSize, void *pbuf )
 	return gHUD.MsgFunc_GameMode( pszName, iSize, pbuf );
 }
 
+/* Decay */
+
+int __MsgFunc_HudColor( const char *pszName, int iSize, void *pbuf )
+{
+	return gHUD.MsgFunc_HudColor( pszName, iSize, pbuf );
+}
+
+int __MsgFunc_ExtFunnel( const char *pszName, int iSize, void *pbuf )
+{
+	return gHUD.MsgFunc_ExtFunnel( pszName, iSize, pbuf );
+}
+
 // TFFree Command Menu
 void __CmdFunc_OpenCommandMenu( void )
 {
@@ -391,6 +403,16 @@ void CHud::Init( void )
 	m_Scoreboard.Init();
 
 	m_Menu.Init();
+
+	/* Decay */
+	m_iColorR = 255;
+	m_iColorG = 160;
+	m_iColorB = 0;
+	HOOK_MESSAGE( HudColor );
+	HOOK_MESSAGE( ExtFunnel );
+	m_Crouch.Init();
+	m_ISlave.Init();
+	m_Button.Init();
 
 	MsgFunc_ResetHUD( 0, 0, NULL );
 	ClientCmd( "richpresence_gamemode\n" );

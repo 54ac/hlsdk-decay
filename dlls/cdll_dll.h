@@ -30,9 +30,7 @@
 #define	HIDEHUD_WEAPONS		( 1<<0 )
 #define	HIDEHUD_FLASHLIGHT	( 1<<1 )
 #define	HIDEHUD_ALL		( 1<<2 )
-#define HIDEHUD_HEALTH		( 1<<3 )
-/* Decay */
-#define HIDEHUD_ALIEN ( 1 << 6 )
+#define HIDEHUD_HEALTH      ( 1 << 3 )
 
 #define	MAX_AMMO_TYPES		32		// ???
 #define MAX_AMMO_SLOTS		32		// not really slots
@@ -44,4 +42,12 @@
 
 
 #define WEAPON_SUIT		31
+
+/* Decay */
+#define HIDEHUD_ALIEN ( 1 << 6 )
+
+#define CROUCH_WALK 0
+#define CROUCH_RUN  1
+#define CROUCH_DUCK 2
+
 #endif

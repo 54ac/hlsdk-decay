@@ -74,13 +74,19 @@ int CHudBattery::Draw( float flTime )
 	if( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH )
 		return 1;
 
+	if( gHUD.m_Message.m_gameTitleTime > 0 ) // Decay
+		return 1;
+
 	int r, g, b, x, y, a;
 	wrect_t rc;
 
 	rc = *m_prc2;
 	rc.top  += m_iHeight * ( (float)( 100 - ( Q_min( 100, m_iBat ) ) ) * 0.01f );	// battery can go from 0 to 100 so * 0.01 goes from 0 to 1
 
-	UnpackRGB( r, g, b, RGB_YELLOWISH );
+	/* Decay */
+	r = gHUD.m_iColorR;
+	g = gHUD.m_iColorG;
+	b = gHUD.m_iColorB;
 
 	if( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) )
 		return 1;
@@ -108,12 +114,15 @@ int CHudBattery::Draw( float flTime )
 
 	int iOffset = ( m_prc1->bottom - m_prc1->top ) / 6;
 
-	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
+	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 24; // Decay
 
+	/* Decay FIXME: fix cvar
 	if( gHUD.IsHL25( )) // a1ba: HL25 style
 		x = ( m_prc1->right - m_prc1->left ) * 3;
 	else
 		x = ScreenWidth / 5;
+	*/
+	x = ScreenWidth / 4 + 8;
 
 	// make sure we have the right sprite handles
 	if( !m_hSprite1 )

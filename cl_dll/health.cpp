@@ -166,7 +166,10 @@ void CHudHealth::GetPainColor( int &r, int &g, int &b )
 #else
 	if( m_iHealth > 25 )
 	{
-		UnpackRGB( r, g, b, RGB_YELLOWISH );
+		/* Decay */
+		r = gHUD.m_iColorR;
+		g = gHUD.m_iColorG;
+		b = gHUD.m_iColorB;
 	}
 	else
 	{
@@ -184,6 +187,9 @@ int CHudHealth::Draw( float flTime )
 	int HealthWidth;
 
 	if( ( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH ) || gEngfuncs.IsSpectateOnly() )
+		return 1;
+
+	if( gHUD.m_Message.m_gameTitleTime > 0 ) // Decay
 		return 1;
 
 	if( !m_hSprite )
@@ -218,13 +224,13 @@ int CHudHealth::Draw( float flTime )
 		HealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
 		int CrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;
 
-		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
-		x = CrossWidth / 2;
+		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 24; // Decay FIXME: fix cvar
+		x = CrossWidth / 2 + 8;                                              // Decay FIXME: fix cvar
 
 		SPR_Set( gHUD.GetSprite( m_HUD_cross ), r, g, b );
 		SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );
 
-		x = CrossWidth + HealthWidth / 2;
+		x = CrossWidth + HealthWidth / 2 + 8; // Decay FIXME: fix cvar
 
 		x = gHUD.DrawHudNumber( x, y + gHUD.m_iHudNumbersYOffset, DHN_3DIGITS | DHN_DRAWZERO, m_iHealth, r, g, b );
 
@@ -232,8 +238,7 @@ int CHudHealth::Draw( float flTime )
 
 		int iHeight = gHUD.m_iFontHeight;
 		int iWidth = HealthWidth / 10;
-		UnpackRGB( r, g, b, RGB_YELLOWISH );
-		FillRGBA( x, y + gHUD.m_iHudNumbersYOffset, iWidth, iHeight, r, g, b, a );
+		FillRGBA( x, y + gHUD.m_iHudNumbersYOffset, iWidth, iHeight, gHUD.m_iColorR, gHUD.m_iColorG, gHUD.m_iColorB, a ); // Decay
 	}
 
 	DrawDamage( flTime );
@@ -381,11 +386,27 @@ int CHudHealth::DrawDamage( float flTime )
 	if( !m_bitsDamage )
 		return 1;
 
-	UnpackRGB( r, g, b, RGB_YELLOWISH );
+	/* Decay */
+	r = gHUD.m_iColorR;
+	g = gHUD.m_iColorG;
+	b = gHUD.m_iColorB;
 
 	a = (int)( fabs( sin( flTime * 2.0f ) ) * 256.0f );
 
 	ScaleColors( r, g, b, a );
+
+	/* Decay */
+	// Draw all the items
+	for( i = 0; i < NUM_DMG_TYPES; i++ )
+	{
+		if( m_bitsDamage & giDmgFlags[i] )
+		{
+			pdmg = &m_dmg[i];
+
+			SPR_Set( gHUD.GetSprite( m_HUD_dmg_bio + i ), r, g, b );
+			SPR_DrawAdditive( 0, pdmg->x, pdmg->y, &gHUD.GetSpriteRect( m_HUD_dmg_bio + i ) );
+		}
+	}
 
 	// check for bits that should be expired
 	for( i = 0; i < NUM_DMG_TYPES; i++ )
@@ -393,10 +414,6 @@ int CHudHealth::DrawDamage( float flTime )
 		if( m_bitsDamage & giDmgFlags[i] )
 		{
 			pdmg = &m_dmg[i];
-
-			// Draw all the items
-			SPR_Set( gHUD.GetSprite( m_HUD_dmg_bio + i ), r, g, b );
-			SPR_DrawAdditive( 0, pdmg->x, pdmg->y, &gHUD.GetSpriteRect( m_HUD_dmg_bio + i ) );
 
 			pdmg->fExpire = Q_min( flTime + DMG_IMAGE_LIFE, pdmg->fExpire );
 
@@ -448,8 +465,8 @@ void CHudHealth::UpdateTiles( float flTime, long bitsDamage )
 		if( bitsOn & giDmgFlags[i] )
 		{
 			// put this one at the bottom
-			pdmg->x = giDmgWidth / 8;
-			pdmg->y = ScreenHeight - giDmgHeight * 2;
+			pdmg->x = giDmgWidth / 8 + 8;                  // Decay FIXME: fix cvar
+			pdmg->y = ScreenHeight - giDmgHeight * 2 - 24; // Decay FIXME: fix cvar
 			pdmg->fExpire=flTime + DMG_IMAGE_LIFE;
 
 			// move everyone else up

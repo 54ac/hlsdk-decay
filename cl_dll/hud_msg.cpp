@@ -125,14 +125,10 @@ int CHud::MsgFunc_Damage( const char *pszName, int iSize, void *pbuf )
 
 int CHud::MsgFunc_Concuss( const char *pszName, int iSize, void *pbuf )
 {
-	int r, g, b;
 	BEGIN_READ( pbuf, iSize );
 	m_iConcussionEffect = READ_BYTE();
 	if( m_iConcussionEffect )
-	{
-		UnpackRGB( r, g, b, RGB_YELLOWISH );	// Vit_amiN: fixed
-		this->m_StatusIcons.EnableIcon( "dmg_concuss", r, g, b );
-	}
+		this->m_StatusIcons.EnableIcon( "dmg_concuss", m_iColorR, m_iColorG, m_iColorB ); // Decay
 	else
 		this->m_StatusIcons.DisableIcon( "dmg_concuss" );
 	return 1;

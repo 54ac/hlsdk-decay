@@ -54,10 +54,21 @@ void CHud::Think( void )
 		pList = pList->pNext;
 	}
 
+	/* Decay */
+	int deffov = default_fov->value;
+
 	newfov = HUD_GetFOV();
+
+	if( newfov == 120 && ( m_iHideHUDDisplay & HIDEHUD_ALIEN ) )
+	{
+		newfov = deffov + 30;
+		if( newfov >= 179 )
+			newfov = 178;
+	}
+
 	if( newfov == 0 )
 	{
-		m_iFOV = default_fov->value;
+		m_iFOV = deffov;
 	}
 	else
 	{
@@ -66,7 +77,7 @@ void CHud::Think( void )
 
 	// the clients fov is actually set in the client data update section of the hud
 	// Set a new sensitivity
-	if( m_iFOV == default_fov->value )
+	if( m_iFOV >= deffov ) // Decay FIXME: fix cvar
 	{
 		// reset to saved sensitivity
 		m_flMouseSensitivity = 0;
@@ -332,10 +343,24 @@ int CHud::DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, in
 	
 	if( iNumber > 0 )
 	{
+		/* Decay */
+		// SPR_Draw 1000's
+		if( iNumber >= 1000 )
+		{
+			k = ( iNumber % 10000 ) / 1000;
+			SPR_Set( GetSprite( m_HUD_number_0 + k ), r, g, b );
+			SPR_DrawAdditive( 0, x, y, &GetSpriteRect( m_HUD_number_0 + k ) );
+			x += iWidth;
+		}
+		else if( iFlags & ( DHN_4DIGITS ) )
+		{
+			x += iWidth;
+		}
+
 		// SPR_Draw 100's
 		if( iNumber >= 100 )
 		{
-			k = iNumber / 100;
+			k = ( iNumber % 1000 ) / 100;
 			SPR_Set( GetSprite( m_HUD_number_0 + k ), r, g, b );
 			SPR_DrawAdditive( 0, x, y, &GetSpriteRect( m_HUD_number_0 + k ) );
 			x += iWidth;
@@ -354,7 +379,7 @@ int CHud::DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, in
 			SPR_DrawAdditive( 0, x, y, &GetSpriteRect( m_HUD_number_0 + k ) );
 			x += iWidth;
 		}
-		else if( iFlags & ( DHN_3DIGITS | DHN_2DIGITS ) )
+		else if( iFlags & ( DHN_4DIGITS | DHN_3DIGITS | DHN_2DIGITS ) )
 		{
 			//SPR_DrawAdditive( 0, x, y, &rc );
 			x += iWidth;
@@ -363,28 +388,32 @@ int CHud::DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, in
 		// SPR_Draw ones
 		k = iNumber % 10;
 		SPR_Set( GetSprite( m_HUD_number_0 + k ), r, g, b );
-		SPR_DrawAdditive( 0,  x, y, &GetSpriteRect( m_HUD_number_0 + k ) );
+		SPR_DrawAdditive( 0, x, y, &GetSpriteRect( m_HUD_number_0 + k ) );
 		x += iWidth;
 	}
 	else if( iFlags & DHN_DRAWZERO )
 	{
 		SPR_Set( GetSprite( m_HUD_number_0 ), r, g, b );
 
-		// SPR_Draw 100's
-		if( iFlags & ( DHN_3DIGITS ) )
+		// SPR_Draw 1000's
+		if( iFlags & ( DHN_4DIGITS ) )
 		{
-			//SPR_DrawAdditive( 0, x, y, &rc );
 			x += iWidth;
 		}
 
-		if( iFlags & ( DHN_3DIGITS | DHN_2DIGITS ) )
+		// SPR_Draw 100's
+		if( iFlags & ( DHN_3DIGITS ) )
 		{
-			//SPR_DrawAdditive( 0, x, y, &rc );
+			x += iWidth;
+		}
+
+		if( iFlags & ( DHN_4DIGITS | DHN_3DIGITS | DHN_2DIGITS ) )
+		{
 			x += iWidth;
 		}
 
 		// SPR_Draw ones
-		SPR_DrawAdditive( 0,  x, y, &GetSpriteRect( m_HUD_number_0 ) );
+		SPR_DrawAdditive( 0, x, y, &GetSpriteRect( m_HUD_number_0 ) );
 		x += iWidth;
 	}
 
@@ -393,6 +422,9 @@ int CHud::DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, in
 
 int CHud::GetNumWidth( int iNumber, int iFlags )
 {
+	if( iFlags & ( DHN_4DIGITS ) ) // Decay
+		return 4;
+
 	if( iFlags & ( DHN_3DIGITS ) )
 		return 3;
 
@@ -414,7 +446,7 @@ int CHud::GetNumWidth( int iNumber, int iFlags )
 		return 2;
 
 	return 3;
-}	
+}
 
 void CHud::DrawDarkRectangle( int x, int y, int wide, int tall )
 {

@@ -717,7 +717,15 @@ int CHud::MsgFunc_SetFOV( const char *pszName,  int iSize, void *pbuf )
 
 	g_lastFOV = newfov;
 
-	m_inScope = newfov != 0;
+	/* Decay */
+	if( newfov == 120 && ( m_iHideHUDDisplay & HIDEHUD_ALIEN ) )
+	{
+		newfov = def_fov + 30;
+		if( newfov >= 179 )
+			newfov = 178;
+	}
+
+	m_inScope = ( newfov != 0 && newfov < def_fov );
 
 	if( newfov == 0 )
 	{
@@ -731,7 +739,7 @@ int CHud::MsgFunc_SetFOV( const char *pszName,  int iSize, void *pbuf )
 	// the clients fov is actually set in the client data update section of the hud
 
 	// Set a new sensitivity
-	if( m_iFOV == def_fov )
+	if( m_iFOV >= def_fov ) // Decay FIXME: fix cvar
 	{  
 		// reset to saved sensitivity
 		m_flMouseSensitivity = 0;

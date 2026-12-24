@@ -182,7 +182,7 @@ int CWeaponISlave::GetItemInfo( ItemInfo *p )
 
 BOOL CWeaponISlave::Deploy( void )
 {
-	m_pPlayer->m_iFOV = 120; // Decay TODO: dynamic fov support
+	m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 120;
 	m_pPlayer->m_iHideHUD |= HIDEHUD_ALIEN;
 	m_pPlayer->m_iHideHUD |= HIDEHUD_HEALTH;
 	m_iHudState = 0;
@@ -200,7 +200,7 @@ void CWeaponISlave::Holster( int skiplocal )
 	{
 		m_pPlayer->m_iHideHUD &= ~HIDEHUD_ALIEN;
 		m_pPlayer->m_iHideHUD &= ~HIDEHUD_HEALTH;
-		m_pPlayer->m_iFOV = 90;
+		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
 	}
 
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5f;

@@ -113,10 +113,6 @@ public:
 
 	// Cvars that studio model code needs to reference
 	//
-	// Use high quality models?
-	cvar_t			*m_pCvarHiModels;	
-	// Developer debug output desired?
-	cvar_t			*m_pCvarDeveloper;
 	// Draw entities bone hit boxes, etc?
 	cvar_t			*m_pCvarDrawEntities;
 

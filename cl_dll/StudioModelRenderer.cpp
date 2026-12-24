@@ -31,23 +31,6 @@
 // Global engine <-> studio model rendering code interface
 engine_studio_api_t IEngineStudio;
 
-/////////////////////
-// Implementation of CStudioModelRenderer.h
-#define LEGS_BONES_COUNT	8
-
-// enumerate all the bones that used for gait animation
-const char *legs_bones[] =
-{
-	"Bip01",
-	"Bip01 Pelvis",
-	"Bip01 L Leg",
-	"Bip01 L Leg1",
-	"Bip01 L Foot",
-	"Bip01 R Leg",
-	"Bip01 R Leg1",
-	"Bip01 R Foot" 
-};
-
 /*
 ====================
 Init
@@ -57,8 +40,6 @@ Init
 void CStudioModelRenderer::Init( void )
 {
 	// Set up some variables shared with engine
-	m_pCvarHiModels			= IEngineStudio.GetCvar( "cl_himodels" );
-	m_pCvarDeveloper		= IEngineStudio.GetCvar( "developer" );
 	m_pCvarDrawEntities		= IEngineStudio.GetCvar( "r_drawentities" );
 
 	m_pChromeSprite			= IEngineStudio.GetChromeSprite();
@@ -82,9 +63,7 @@ CStudioModelRenderer::CStudioModelRenderer( void )
 {
 	m_fDoInterp		= 1;
 	m_fGaitEstimation	= 1;
-	m_pCurrentEntity	= NULL;
-	m_pCvarHiModels		= NULL;
-	m_pCvarDeveloper	= NULL;
+	m_pCurrentEntity = NULL;
 	m_pCvarDrawEntities	= NULL;
 	m_pChromeSprite		= NULL;
 	m_pStudioModelCount	= NULL;
@@ -778,7 +757,7 @@ StudioSetupBones
 */
 void CStudioModelRenderer::StudioSetupBones( void )
 {
-	int i, j;
+	int i;
 	double f;
 
 	mstudiobone_t *pbones;
@@ -904,16 +883,11 @@ void CStudioModelRenderer::StudioSetupBones( void )
 		panim = StudioGetAnim( m_pRenderModel, pseqdesc );
 		StudioCalcRotations( pos2, q2, pseqdesc, panim, m_pPlayerInfo->gaitframe );
 
+		/* Decay */
 		for( i = 0; i < m_pStudioHeader->numbones; i++ )
 		{
-			for( j = 0; j < LEGS_BONES_COUNT; j++ )
-			{
-				if( !strcmp( pbones[i].name, legs_bones[j] ) )
-					break;
-			}
-
-			if( j == LEGS_BONES_COUNT )
-				continue;	// not used for legs
+			if( !strcmp( pbones[i].name, "Bip01 Spine" ) )
+				break;
 
 			memcpy( pos[i], pos2[i], sizeof(pos[i]) );
 			memcpy( q[i], q2[i], sizeof(q[i]) );
@@ -1449,17 +1423,6 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 
 	if( flags & STUDIO_RENDER )
 	{
-		if( m_pCvarHiModels->value && m_pRenderModel != m_pCurrentEntity->model )
-		{
-			// show highest resolution multiplayer model
-			m_pCurrentEntity->curstate.body = 255;
-		}
-
-		if( !( m_pCvarDeveloper->value == 0 && gEngfuncs.GetMaxClients() == 1 ) && ( m_pRenderModel == m_pCurrentEntity->model ) )
-		{
-			m_pCurrentEntity->curstate.body = 1; // force helmet
-		}
-
 		lighting.plightvec = dir;
 		IEngineStudio.StudioDynamicLight( m_pCurrentEntity, &lighting );
 

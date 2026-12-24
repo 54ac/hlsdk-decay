@@ -49,8 +49,10 @@ void CHudFlashlight::Reset( void )
 {
 	m_fFade = 0;
 	m_fOn = 0;
+	/* Decay 
 	m_iBat = 100;
 	m_flBat = 1.0f;
+	*/
 }
 
 int CHudFlashlight::VidInit( void )
@@ -105,6 +107,9 @@ int CHudFlashlight::Draw( float flTime )
 	if( !show )
 		return 1;
 
+	if( gHUD.m_iHideHUDDisplay & HIDEHUD_ALIEN ) // Decay
+		return 1;
+
 	int r, g, b, x, y, a;
 	wrect_t rc;
 
@@ -122,12 +127,17 @@ int CHudFlashlight::Draw( float flTime )
 	if( m_flBat < 0.20f )
 		UnpackRGB( r,g,b, RGB_REDISH );
 	else
-		UnpackRGB( r,g,b, RGB_YELLOWISH );
+	{
+		/* Decay */
+		r = gHUD.m_iColorR;
+		g = gHUD.m_iColorG;
+		b = gHUD.m_iColorB;
+	}
 
 	ScaleColors( r, g, b, a );
 
-	y = ( m_prc1->bottom - m_prc2->top ) / 2;
-	x = ScreenWidth - m_iWidth - m_iWidth / 2 ;
+	y = ( m_prc1->bottom - m_prc2->top ) / 2 + 24; // Decay FIXME: fix cvar
+	x = ScreenWidth - m_iWidth - m_iWidth / 2 - 8; // Decay FIXME: fix cvar
 
 	// Draw the flashlight casing
 	SPR_Set( m_hSprite1, r, g, b );
@@ -136,14 +146,14 @@ int CHudFlashlight::Draw( float flTime )
 	if( m_fOn )
 	{
 		// draw the flashlight beam
-		x = ScreenWidth - m_iWidth / 2;
+		x = ScreenWidth - m_iWidth / 2 - 8; // Decay FIXME: fix cvar
 
 		SPR_Set( m_hBeam, r, g, b );
 		SPR_DrawAdditive( 0, x, y, m_prcBeam );
 	}
 
 	// draw the flashlight energy level
-	x = ScreenWidth - m_iWidth - m_iWidth / 2;
+	x = ScreenWidth - m_iWidth - m_iWidth / 2 - 8; // Decay FIXME: fix cvar
 	int iOffset = m_iWidth * ( 1.0f - m_flBat );
 	if( iOffset < m_iWidth )
 	{

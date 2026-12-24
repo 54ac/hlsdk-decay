@@ -2754,7 +2754,7 @@ int CGraph::FSetGraphPointers( void )
 //=========================================================
 int CGraph::CheckNODFile( const char *szMapName )
 {
-	/* Decay - PS2 nodegraphs are older than bsps */
+	/* Decay - PS2 nodegraphs can be older than bsps when extracted */
 	return TRUE;
 
 	/*

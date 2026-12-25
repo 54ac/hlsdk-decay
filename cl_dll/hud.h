@@ -329,6 +329,9 @@ public:
 	int Draw( float flTime );
 	int MsgFunc_DeathMsg( const char *pszName, int iSize, void *pbuf );
 
+	/* Decay */
+	void Reset( void );
+
 private:
 	int m_HUD_d_skull;  // sprite index of skull icon
 };

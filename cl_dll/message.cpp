@@ -91,6 +91,7 @@ int CHudMessage::XPosition( float x, int width, int totalWidth )
 {
 	int xPos;
 
+	/* Decay FIXME: fix cvar */
 	if( x == -1.0f )
 	{
 		xPos = ( ScreenWidth - width ) / 2;
@@ -98,15 +99,15 @@ int CHudMessage::XPosition( float x, int width, int totalWidth )
 	else
 	{
 		if( x < 0.0f )
-			xPos = ( 1.0f + x ) * ScreenWidth - totalWidth;	// Alight right
+			xPos = ( 1.0f + x ) * ScreenWidth - totalWidth - 8;	// Alight right
 		else
-			xPos = x * ScreenWidth;
+			xPos = x * ScreenWidth + 8;
 	}
 
-	if( xPos + width > ScreenWidth )
-		xPos = ScreenWidth - width;
-	else if( xPos < 0 )
-		xPos = 0;
+	if( xPos + width > ScreenWidth - 8 )
+		xPos = ScreenWidth - width - 8;
+	else if( xPos < 8 )
+		xPos = 8;
 
 	return xPos;
 }
@@ -115,21 +116,22 @@ int CHudMessage::YPosition( float y, int height )
 {
 	int yPos;
 
+	/* Decay FIXME: fix cvar */
 	if( y == -1 )	// Centered?
 		yPos = ( ScreenHeight - height ) * 0.5f;
 	else
 	{
 		// Alight bottom?
 		if ( y < 0 )
-			yPos = ( 1.0f + y ) * ScreenHeight - height;	// Alight bottom
+			yPos = ( 1.0f + y ) * ScreenHeight - height - 24;	// Alight bottom
 		else // align top
-			yPos = y * ScreenHeight;
+			yPos = y * ScreenHeight + 24;
 	}
 
-	if ( yPos + height > ScreenHeight )
-		yPos = ScreenHeight - height;
-	else if ( yPos < 0 )
-		yPos = 0;
+	if ( yPos + height > ScreenHeight - 24 )
+		yPos = ScreenHeight - height - 24;
+	else if ( yPos < 24 )
+		yPos = 24;
 
 	return yPos;
 }
@@ -409,13 +411,16 @@ int CHudMessage::Draw( float fTime )
 
 void CHudMessage::MessageAdd( const char *pName, float time )
 {
-	int i, j;
-	client_textmessage_t *tempMessage;
+	int i;
 
 	for( i = 0; i < maxHUDMessages; i++ )
 	{
 		if( !m_pMessages[i] )
 		{
+			/* Decay FIXME: fix cvar
+			int j;
+			client_textmessage_t *tempMessage;
+
 			// Trim off a leading # if it's there
 			if( pName[0] == '#' ) 
 				tempMessage = TextMessageGet( pName + 1 );
@@ -465,6 +470,8 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 			}
 
 			m_pMessages[i] = tempMessage;
+			*/
+			m_pMessages[i] = TextMessageGet( pName );
 			m_startTime[i] = time;
 			return;
 		}

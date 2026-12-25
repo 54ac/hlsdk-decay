@@ -60,7 +60,12 @@ int CHudAmmoSecondary::Draw( float flTime )
 
 	// draw secondary ammo icons above normal ammo readout
 	int a, x, y, r, g, b, AmmoWidth;
-	UnpackRGB( r, g, b, RGB_YELLOWISH );
+
+	/* Decay */
+	r = gHUD.m_iColorR;
+	g = gHUD.m_iColorG;
+	b = gHUD.m_iColorB;
+
 	a = (int)Q_max( MIN_ALPHA, m_fFade );
 	if( m_fFade > 0 )
 		m_fFade -= ( (float)gHUD.m_flTimeDelta * 20.0f );  // slowly lower alpha to fade out icons
@@ -68,8 +73,9 @@ int CHudAmmoSecondary::Draw( float flTime )
 
 	AmmoWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
 
-	y = ScreenHeight - ( gHUD.m_iFontHeight * 4 );  // this is one font height higher than the weapon ammo values
-	x = ScreenWidth - AmmoWidth;
+	/* Decay FIXME: fix cvar */
+	y = ScreenHeight - ( gHUD.m_iFontHeight * 4 ) - 24;
+	x = ScreenWidth - AmmoWidth - 8;
 
 	if( m_HUD_ammoicon )
 	{

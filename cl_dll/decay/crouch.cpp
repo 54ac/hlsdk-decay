@@ -72,6 +72,7 @@ int CHudCrouch::Draw( float flTime )
 
 	ScaleColors( r, g, b, 225 );
 
+	/* Decay FIXME: fix cvar */
 	y = ( m_prcCrouch->bottom - m_prcWalk->top ) / 2 + 56;
 	x = ScreenWidth - m_iWidth - m_iWidth / 2 - 8;
 

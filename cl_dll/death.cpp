@@ -42,7 +42,7 @@ struct DeathNoticeItem {
 #define MAX_DEATHNOTICES	4
 static int DEATHNOTICE_DISPLAY_TIME = 6;
 
-#define DEATHNOTICE_TOP		32
+#define DEATHNOTICE_TOP 42 // Decay FIXME: fix cvar
 
 DeathNoticeItem rgDeathNoticeList[MAX_DEATHNOTICES + 1];
 
@@ -129,7 +129,7 @@ int CHudDeathNotice::Draw( float flTime )
 			y = YRES( DEATHNOTICE_TOP ) + 2 + ( gap * i );  //!!!
 
 			int id = ( rgDeathNoticeList[i].iId == -1 ) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
-			x = ScreenWidth - ConsoleStringLen( rgDeathNoticeList[i].szVictim ) - ( gHUD.GetSpriteRect(id).right - gHUD.GetSpriteRect(id).left ) - 4;
+			x = ScreenWidth - ConsoleStringLen( rgDeathNoticeList[i].szVictim ) - ( gHUD.GetSpriteRect( id ).right - gHUD.GetSpriteRect( id ).left ) - 8; // Decay FIXME: fix cvar
 
 			if( !rgDeathNoticeList[i].iSuicide )
 			{
@@ -307,4 +307,10 @@ int CHudDeathNotice::MsgFunc_DeathMsg( const char *pszName, int iSize, void *pbu
 	}
 
 	return 1;
+}
+
+/* Decay */
+void CHudDeathNotice::Reset( void )
+{
+	memset( rgDeathNoticeList, 0, sizeof( rgDeathNoticeList ) );
 }

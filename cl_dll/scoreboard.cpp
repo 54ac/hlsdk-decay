@@ -84,11 +84,13 @@ We have a minimum width of 1-320 - we could have the field widths scale with it?
 #define KILLS_RANGE_MAX 170
 #define DIVIDER_POS		180
 #define DEATHS_RANGE_MIN  185
-#define DEATHS_RANGE_MAX  210
-#define PING_RANGE_MIN	245
-#define PING_RANGE_MAX	295
-#define PL_RANGE_MIN 315
-#define PL_RANGE_MAX 375
+
+/* Decay */
+#define DEATHS_RANGE_MAX   220
+#define DAMAGE_RANGE_MIN   255
+#define DAMAGE_RANGE_MAX   305
+#define ACCURACY_RANGE_MIN 350
+#define ACCURACY_RANGE_MAX 400
 
 int SCOREBOARD_WIDTH = 320;
 
@@ -110,7 +112,6 @@ static int ScoreboardHeight()
 
 int CHudScoreboard::Draw( float fTime )
 {
-	int can_show_packetloss = 0;
 	int FAR_RIGHT;
 	gHUD.m_iNoConsolePrint &= ~( 1 << 0 );
 
@@ -126,16 +127,7 @@ int CHudScoreboard::Draw( float fTime )
 
 	gHUD.GetAllPlayersInfo();
 
-	//  Packetloss removed on Kelly 'shipping nazi' Bailey's orders
-	if( cl_showpacketloss && cl_showpacketloss->value && ( ScreenWidth >= 400 ) )
-	{
-		can_show_packetloss = 1;
-		SCOREBOARD_WIDTH = ( ScreenWidth >= 520 ) ? ( 400 - NAME_RANGE_MODIFIER ) : 400;
-	}
-	else
-	{
-		SCOREBOARD_WIDTH = ( ScreenWidth >= 440 ) ? ( 320 - NAME_RANGE_MODIFIER ) : 320;
-	}
+	SCOREBOARD_WIDTH = ( ScreenWidth >= 520 ) ? ( 400 - NAME_RANGE_MODIFIER ) : 400; // Decay
 
 	// just sort the list on the fly
 	// list is sorted first by frags, then by deaths
@@ -146,10 +138,10 @@ int CHudScoreboard::Draw( float fTime )
 	int ypos = TopLevelGap() + ( list_slot * ROW_GAP );
 	int xpos = NAME_RANGE_MIN + xpos_rel;
 
-	FAR_RIGHT = can_show_packetloss ? PL_RANGE_MAX : PING_RANGE_MAX;
+	FAR_RIGHT = ACCURACY_RANGE_MAX; // Decay
 	FAR_RIGHT += 5;
 
-	if( ( ScreenWidth >= 440 && !can_show_packetloss ) || ( ScreenWidth >= 520 && can_show_packetloss ) )
+	if( ScreenWidth >= 520 ) // Decay
 	{
 		xpos -= NAME_RANGE_MODIFIER;
 		FAR_RIGHT += NAME_RANGE_MODIFIER;
@@ -165,12 +157,10 @@ int CHudScoreboard::Draw( float fTime )
 	gHUD.DrawHudStringReverse( KILLS_RANGE_MAX + xpos_rel, ypos, 0, "kills", 255, 140, 0 );
 	DrawUtfString( DIVIDER_POS + xpos_rel, ypos, ScreenWidth, "/", 255, 140, 0 );
 	DrawUtfString( DEATHS_RANGE_MIN + xpos_rel + 5, ypos, ScreenWidth, "deaths", 255, 140, 0 );
-	DrawUtfString( PING_RANGE_MAX + xpos_rel - 35, ypos, ScreenWidth, "latency", 255, 140, 0 );
 
-	if( can_show_packetloss )
-	{
-		DrawUtfString( PL_RANGE_MAX + xpos_rel - 35, ypos, ScreenWidth, "pkt loss", 255, 140, 0 );
-	}
+	/* Decay */
+	DrawUtfString( DAMAGE_RANGE_MAX + xpos_rel - 35, ypos, ScreenWidth, "damage", 255, 140, 0 );
+	DrawUtfString( ACCURACY_RANGE_MAX + xpos_rel - 35, ypos, ScreenWidth, "accuracy", 255, 140, 0 );
 
 	list_slot += 1.2f;
 	ypos = TopLevelGap() + ( list_slot * ROW_GAP );
@@ -208,9 +198,9 @@ int CHudScoreboard::Draw( float fTime )
 
 		xpos = NAME_RANGE_MIN + xpos_rel;
 
-		if( ( ScreenWidth >= 440 && !can_show_packetloss ) || ( ScreenWidth >= 520 && can_show_packetloss ) )
+		if( ScreenWidth >= 520 )
 		{
-	        	xpos -= NAME_RANGE_MODIFIER;
+			xpos -= NAME_RANGE_MODIFIER;
 		}
 
 		int r = 255, g = 225, b = 55; // draw the stuff kinda yellowish
@@ -238,23 +228,6 @@ int CHudScoreboard::Draw( float fTime )
 		xpos = DEATHS_RANGE_MAX + xpos_rel;
 		gHUD.DrawHudNumberString( xpos, ypos, DEATHS_RANGE_MIN + xpos_rel, team_info->deaths, r, g, b );
 
-		// draw ping
-		// draw ping & packetloss
-		static char buf[64];
-		sprintf( buf, "%d", team_info->ping );
-		xpos = ( ( PING_RANGE_MAX - PING_RANGE_MIN ) / 2) + PING_RANGE_MIN + xpos_rel + 25;
-		UnpackRGB( r, g, b, RGB_YELLOWISH );
-		gHUD.DrawHudStringReverse( xpos, ypos, xpos - 50, buf, r, g, b );
-
-		//  Packetloss removed on Kelly 'shipping nazi' Bailey's orders
-		if( can_show_packetloss )
-		{
-			xpos = ( ( PL_RANGE_MAX - PL_RANGE_MIN ) / 2) + PL_RANGE_MIN + xpos_rel + 25;
-
-			sprintf( buf, "  %d", team_info->packetloss );
-			DrawUtfString( xpos, ypos, xpos+50, buf, r, g, b );
-		}
-
 		team_info->already_drawn = TRUE;  // set the already_drawn to be TRUE, so this team won't get drawn again
 		list_slot++;
 
@@ -274,24 +247,15 @@ extern float *GetClientColor( int client );
 // returns the ypos where it finishes drawing
 int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, const char *team )
 {
-	int can_show_packetloss = 0;
 	int FAR_RIGHT;
 
-	//  Packetloss removed on Kelly 'shipping nazi' Bailey's orders
-	if( cl_showpacketloss && cl_showpacketloss->value && ( ScreenWidth >= 400 ) )
-	{
-		can_show_packetloss = 1;
-		SCOREBOARD_WIDTH = 400;
-	}
-	else
-	{
-		SCOREBOARD_WIDTH = 320;
-	}
+	/* Decay */
+	SCOREBOARD_WIDTH = 400;
 
-	FAR_RIGHT = can_show_packetloss ? PL_RANGE_MAX : PING_RANGE_MAX;
+	FAR_RIGHT = ACCURACY_RANGE_MAX;
 	FAR_RIGHT += 5;
 
-	if( ( ScreenWidth >= 440 && !can_show_packetloss ) || ( ScreenWidth >= 520 && can_show_packetloss ) )
+	if( ScreenWidth >= 520 )
 	{
 		FAR_RIGHT += NAME_RANGE_MODIFIER;
 	}
@@ -335,7 +299,7 @@ int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, 
 
 		int xpos = NAME_RANGE_MIN + xpos_rel;
 
-		if( ( ScreenWidth >= 440 && !can_show_packetloss ) || ( ScreenWidth >= 520 && can_show_packetloss ) )
+		if( ScreenWidth >= 520 )
 		{
 			xpos -= NAME_RANGE_MODIFIER;
 		}
@@ -356,7 +320,7 @@ int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, 
 				FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 255, 0, 0, ( (float)15 * (float)( m_fLastKillTime - gHUD.m_flTime ) ) );
 			}
 		}
-		else if( pl_info->thisplayer ) // if it is their name, draw it a different color
+		else if( pl_info->thisplayer ) // Decay FIXME: fix cvar
 		{
 			// overlay the background in blue,  then draw the score text over it
 			FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 0, 0, 255, 70 );
@@ -377,29 +341,20 @@ int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, 
 		xpos = DEATHS_RANGE_MAX + xpos_rel;
 		gHUD.DrawHudNumberString( xpos, ypos, DEATHS_RANGE_MIN + xpos_rel, g_PlayerExtraInfo[best_player].deaths, r, g, b );
 
-		// draw ping & packetloss
+		/* Decay */
+		// draw damage
+		xpos = DAMAGE_RANGE_MAX + xpos_rel + 30;
+		gHUD.DrawHudNumberString( xpos, ypos, DAMAGE_RANGE_MIN + xpos_rel, g_PlayerExtraInfo[best_player].damage, r, g, b );
+
+		// draw accuracy
 		static char buf[64];
-		sprintf( buf, "%d", g_PlayerInfoList[best_player].ping );
-		xpos = ( ( PING_RANGE_MAX - PING_RANGE_MIN ) / 2 ) + PING_RANGE_MIN + xpos_rel + 25;
-		gHUD.DrawHudStringReverse( xpos, ypos, xpos - 50, buf, r, g, b );
-
-		//  Packetloss removed on Kelly 'shipping nazi' Bailey's orders
-		if( can_show_packetloss )
-		{
-			if( g_PlayerInfoList[best_player].packetloss >= 63 )
-			{
-				UnpackRGB( r, g, b, RGB_REDISH );
-				strcpy( buf, " !!!!" );
-			}
-			else
-			{
-				sprintf( buf, "  %d", g_PlayerInfoList[best_player].packetloss );
-			}
-
-			xpos = ( ( PL_RANGE_MAX - PL_RANGE_MIN ) / 2 ) + PL_RANGE_MIN + xpos_rel + 25;
-
-			DrawUtfString( xpos, ypos, xpos+50, buf, r, g, b );
-		}
+		extra_player_info_t *extra = &g_PlayerExtraInfo[best_player];
+		int accuracy = 0;
+		if( extra->shots > 0 )
+			accuracy = (int)( (float)extra->hits / (float)extra->shots * 100.0f );
+		sprintf( buf, "%d%%", accuracy );
+		xpos = ( ( ACCURACY_RANGE_MAX - ACCURACY_RANGE_MIN ) / 2 ) + ACCURACY_RANGE_MIN + xpos_rel;
+		gHUD.DrawHudStringReverse( xpos + 55, ypos, xpos - 20, buf, r, g, b );
 
 		pl_info->name = NULL;  // set the name to be NULL, so this client won't get drawn again
 		list_slot++;

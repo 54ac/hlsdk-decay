@@ -114,7 +114,7 @@ int CHudBattery::Draw( float flTime )
 
 	int iOffset = ( m_prc1->bottom - m_prc1->top ) / 6;
 
-	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 24; // Decay
+	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 24; // Decay FIXME: fix cvar
 
 	/* Decay FIXME: fix cvar
 	if( gHUD.IsHL25( )) // a1ba: HL25 style

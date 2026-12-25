@@ -1237,7 +1237,7 @@ void CControllerHeadBall::HuntThink( void )
 	{
 		TraceResult tr;
 
-		UTIL_TraceLineNoStudio( pev->origin, m_hEnemy->Center(), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
+		UTIL_TraceLine( pev->origin, m_hEnemy->Center(), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 
 		CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 		if( pEntity != NULL && pEntity->pev->takedamage )

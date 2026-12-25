@@ -543,8 +543,7 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 
 							vecSrc = beam_tr.vecEndPos + vecDir;
 						}
-						// else if( !selfgauss.value ) // Decay FIXME: fix cvar
-						else
+						else if( !selfgauss.value )
 						{
 							flDamage = 0;
 						}

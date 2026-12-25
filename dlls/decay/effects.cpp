@@ -86,7 +86,7 @@ void CEnvExtremeFunnel::StartThink( void )
 
 	SendFunnelMsg();
 
-	pev->nextthink = gpGlobals->time += m_flDelay; // Decay FIXME: should be + (do not mutate time) - same below
+	pev->nextthink = gpGlobals->time + m_flDelay;
 }
 
 void CEnvExtremeFunnel::LoopThink( void )
@@ -103,7 +103,7 @@ void CEnvExtremeFunnel::LoopThink( void )
 	if( m_flDelay < 0.2f )
 		m_flDelay = 0.2f;
 
-	pev->nextthink = gpGlobals->time += m_flDelay;
+	pev->nextthink = gpGlobals->time + m_flDelay;
 }
 
 void CEnvExtremeFunnel::EndThink( void )
@@ -113,7 +113,7 @@ void CEnvExtremeFunnel::EndThink( void )
 
 	SendFunnelMsg();
 
-	pev->nextthink = gpGlobals->time += m_flDelay;
+	pev->nextthink = gpGlobals->time + m_flDelay;
 
 	if( gpGlobals->time - m_flStartTime >= 1.5f )
 		UTIL_Remove( this );

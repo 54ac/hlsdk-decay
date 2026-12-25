@@ -34,13 +34,13 @@ cvar_t timelimit	= { "mp_timelimit","0", FCVAR_SERVER };
 cvar_t friendlyfire	= { "mp_friendlyfire","0", FCVAR_SERVER };
 cvar_t falldamage	= { "mp_falldamage","0", FCVAR_SERVER };
 cvar_t weaponstay	= { "mp_weaponstay","0", FCVAR_SERVER };
-cvar_t selfgauss = { "selfgauss", "1", FCVAR_SERVER }; // Decay FIXME: fix cvar
+cvar_t selfgauss = { "selfgauss", "0", FCVAR_SERVER };
 cvar_t chargerfix	= { "chargerfix", "0", FCVAR_SERVER };
 cvar_t satchelfix = { "satchelfix", "0", FCVAR_SERVER };
 cvar_t explosionfix	= { "explosionfix", "0", FCVAR_SERVER };
-cvar_t monsteryawspeedfix = { "monsteryawspeedfix", "0", FCVAR_SERVER }; // Decay FIXME: fix cvar
+cvar_t monsteryawspeedfix = { "monsteryawspeedfix", "0", FCVAR_SERVER };
 cvar_t corpsephysics = { "corpsephysics", "0", FCVAR_SERVER };
-cvar_t pushablemode = { "pushablemode", "-1", FCVAR_SERVER }; //Decay FIXME: fix cvar
+cvar_t pushablemode = { "pushablemode", "-1", FCVAR_SERVER };
 cvar_t forcerespawn	= { "mp_forcerespawn","1", FCVAR_SERVER };
 cvar_t flashlight	= { "mp_flashlight","0", FCVAR_SERVER };
 cvar_t aimcrosshair	= { "mp_autocrosshair","1", FCVAR_SERVER };
@@ -501,7 +501,6 @@ cvar_t sk_plr_islavezap3 = { "sk_plr_islavezap3", "0" };
 // END Cvars for Skill Level settings
 
 cvar_t sv_pushable_fixed_tick_fudge = { "sv_pushable_fixed_tick_fudge", "15" };
-cvar_t sv_busters = { "sv_busters", "0" };
 
 // Register your console variables here
 // This gets called one time when the game is initialied
@@ -551,7 +550,6 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &multibyte_only );
 
 	CVAR_REGISTER( &mp_chattime );
-	CVAR_REGISTER( &sv_busters );
 
 	/* Decay */
 	CVAR_REGISTER( &coopplay );

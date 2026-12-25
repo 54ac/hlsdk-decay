@@ -655,37 +655,6 @@ void CBaseEntity::SUB_FadeOut( void )
 	}
 }
 
-/* Decay */
-void CBaseEntity::SUB_StartFadeOutLater( void ) // Decay FIXME: disable fast fade in fix cvar
-{
-	if( pev->rendermode == kRenderNormal )
-	{
-		pev->renderamt = 255;
-		pev->rendermode = kRenderTransTexture;
-	}
-
-	pev->solid = SOLID_NOT;
-	pev->avelocity = g_vecZero;
-
-	pev->nextthink = gpGlobals->time + 5.0f;
-	SetThink( &CBaseEntity::SUB_FadeOutFast );
-}
-
-void CBaseEntity::SUB_FadeOutFast( void ) // Decay FIXME: disable fast fade in fix cvar
-{
-	if( pev->renderamt > 21 )
-	{
-		pev->renderamt -= 21;
-		pev->nextthink = gpGlobals->time + 0.1f;
-	}
-	else
-	{
-		pev->renderamt = 0;
-		pev->nextthink = gpGlobals->time + 0.2f;
-		SetThink( &CBaseEntity::SUB_Remove );
-	}
-}
-
 //=========================================================
 // WaitTillLand - in order to emit their meaty scent from
 // the proper location, gibs should wait until they stop 
@@ -1103,7 +1072,7 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 
 			vecSpot = pEntity->BodyTarget( vecSrc );
 
-			UTIL_TraceLineNoStudio( vecSrc, vecSpot, dont_ignore_monsters, ENT( pevInflictor ), &tr ); // Decay
+			UTIL_TraceLine( vecSrc, vecSpot, dont_ignore_monsters, ENT( pevInflictor ), &tr );
 
 			if( tr.flFraction == 1.0f || tr.pHit == pEntity->edict() )
 			{
@@ -1512,7 +1481,7 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 
-			// vecDir = vecDir.Normalize(); // Decay FIXME: fix cvar
+			vecDir = vecDir.Normalize();
 
 			if( iDamage )
 			{
@@ -1701,7 +1670,7 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 
-			// vecDir = vecDir.Normalize(); // Decay FIXME: fix cvar
+			vecDir = vecDir.Normalize();
 
 			if( iDamage )
 			{

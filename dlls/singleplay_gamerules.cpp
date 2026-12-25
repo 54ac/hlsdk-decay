@@ -37,7 +37,7 @@ extern int gmsgMOTD;
 CHalfLifeRules::CHalfLifeRules( void )
 {
 	/* Decay */
-	// SERVER_COMMAND( "exec spserver.cfg\n" ); // Decay FIXME: fix cvar
+	SERVER_COMMAND( "exec spserver.cfg\n" );
 	m_flSlowmoEnd = 0;
 	m_flNextSlowmo = 0;
 
@@ -84,7 +84,6 @@ BOOL CHalfLifeRules::FShouldSwitchWeapon( CBasePlayer *pPlayer, CBasePlayerItem 
 		return TRUE;
 	}
 
-	/* Decay FIXME: fix cvar
 	if( !pPlayer->m_iAutoWepSwitch )
 	{
 		return FALSE;
@@ -94,7 +93,7 @@ BOOL CHalfLifeRules::FShouldSwitchWeapon( CBasePlayer *pPlayer, CBasePlayerItem 
 	    && pPlayer->m_afButtonLast & ( IN_ATTACK | IN_ATTACK2 ) )
 	{
 		return FALSE;
-	} */
+	}
 
 	if( !pPlayer->m_pActiveItem->CanHolster() )
 	{
@@ -179,10 +178,8 @@ BOOL HLGetNextBestWeapon(CBasePlayer *pPlayer, CBasePlayerItem *pCurrentWeapon )
 //=========================================================
 BOOL CHalfLifeRules::GetNextBestWeapon( CBasePlayer *pPlayer, CBasePlayerItem *pCurrentWeapon )
 {
-	/* Decay FIXME: fix cvar
 	if( pCurrentWeapon && FBitSet( pCurrentWeapon->iFlags(), ITEM_FLAG_EXHAUSTIBLE ) )
 		return HLGetNextBestWeapon( pPlayer, pCurrentWeapon );
-	*/
 
 	return FALSE;
 }

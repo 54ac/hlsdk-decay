@@ -29,8 +29,6 @@
 
 #define NUM_SCIENTIST_HEADS		4 // four heads available for scientist model
 
-static cvar_t *g_psv_override_scientist_mdl;
-
 enum
 {
 	HEAD_GLASSES = 0,
@@ -114,9 +112,7 @@ public:
 
 	CUSTOM_SCHEDULES
 
-private:	
-	const char *GetScientistModel( void );
-
+private:
 	float m_painTime;
 	float m_healTime;
 	float m_fearTime;
@@ -426,20 +422,6 @@ void CScientist::DeclineFollowing( void )
 	PlaySentence( "SC_POK", 2, VOL_NORM, ATTN_NORM );
 }
 
-const char *CScientist::GetScientistModel( void )
-{
-	if( !g_psv_override_scientist_mdl )
-		g_psv_override_scientist_mdl = CVAR_GET_POINTER( "_sv_override_scientist_mdl" );
-
-	if( !( g_psv_override_scientist_mdl && g_psv_override_scientist_mdl->string ))
-		return "models/scientist.mdl";
-
-	if( strlen( g_psv_override_scientist_mdl->string ) < sizeof( "01.mdl" ) - 1 )
-		return "models/scientist.mdl";
-
-	return g_psv_override_scientist_mdl->string;
-}
-
 void CScientist::Scream( void )
 {
 	if( FOkToSpeak() )
@@ -666,7 +648,7 @@ void CScientist::Spawn( void )
 
 	Precache();
 
-	SET_MODEL( ENT( pev ), GetScientistModel());
+	SET_MODEL( ENT( pev ), "models/scientist.mdl" );
 	UTIL_SetSize( pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX );
 
 	pev->solid = SOLID_SLIDEBOX;
@@ -697,7 +679,7 @@ void CScientist::Spawn( void )
 //=========================================================
 void CScientist::Precache( void )
 {
-	PRECACHE_MODEL( GetScientistModel());
+	PRECACHE_MODEL( "models/scientist.mdl" );
 	PRECACHE_SOUND( "scientist/sci_pain1.wav" );
 	PRECACHE_SOUND( "scientist/sci_pain2.wav" );
 	PRECACHE_SOUND( "scientist/sci_pain3.wav" );
@@ -1115,9 +1097,6 @@ public:
 	void KeyValue( KeyValueData *pkvd );
 	int m_iPose;// which sequence to display
 	static const char *m_szPoses[7];
-
-private:
-	const char *GetScientistModel( void );
 };
 
 const char *CDeadScientist::m_szPoses[] =
@@ -1148,7 +1127,7 @@ LINK_ENTITY_TO_CLASS( monster_scientist_dead, CDeadScientist )
 //
 void CDeadScientist::Spawn()
 {
-	const char *pszModel = GetScientistModel();
+	const char *pszModel = "models/scientist.mdl";
 
 	PRECACHE_MODEL( pszModel );
 	SET_MODEL( ENT( pev ), pszModel );
@@ -1181,20 +1160,6 @@ void CDeadScientist::Spawn()
 
 	//	pev->skin += 2; // use bloody skin -- UNDONE: Turn this back on when we have a bloody skin again!
 	MonsterInitDead();
-}
-
-const char *CDeadScientist::GetScientistModel( void )
-{
-	if( !g_psv_override_scientist_mdl )
-		g_psv_override_scientist_mdl = CVAR_GET_POINTER( "_sv_override_scientist_mdl" );
-
-	if( !( g_psv_override_scientist_mdl && g_psv_override_scientist_mdl->string ))
-		return "models/scientist.mdl";
-
-	if( strlen( g_psv_override_scientist_mdl->string ) < sizeof( "01.mdl" ) - 1 )
-		return "models/scientist.mdl";
-
-	return g_psv_override_scientist_mdl->string;
 }
 
 //=========================================================

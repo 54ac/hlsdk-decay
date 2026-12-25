@@ -192,12 +192,12 @@ void CAmbientGeneric::Spawn( void )
 		return;
 	}
 
-	// Drop full path precache in ht02hazard like on PS2
+	// Decay: Drop full path precache in ht02hazard like on PS2
 	if( !stricmp( szSoundFile, "C:/Half-LifeOLD/valve/sound/doors/doorstop6.wav" ) )
 	{
 		UTIL_Remove( this );
 		return;
-	} // Decay FIXME: Fix path under cvar
+	}
 
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_NONE;

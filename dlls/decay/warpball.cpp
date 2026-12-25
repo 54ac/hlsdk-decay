@@ -224,7 +224,7 @@ void CWarpBall::WarpBallThink( void )
 		if( m_flGround == 0 )
 		{
 			TraceResult tr;
-			UTIL_TraceLineNoStudio( pev->origin, pev->origin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
+			UTIL_TraceLine( pev->origin, pev->origin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
 			m_flGround = tr.vecEndPos.z;
 		}
 
@@ -324,7 +324,7 @@ void CWarpBall::MakeMonster( void )
 	if( m_flGround == 0 )
 	{
 		TraceResult tr;
-		UTIL_TraceLineNoStudio( pev->origin, pev->origin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
+		UTIL_TraceLine( pev->origin, pev->origin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
 		m_flGround = tr.vecEndPos.z;
 	}
 

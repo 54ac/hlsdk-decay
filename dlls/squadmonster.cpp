@@ -635,7 +635,7 @@ int CSquadMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 
 					vecDir = ( pevAttacker->origin + pevAttacker->view_ofs ) - ( pMember->pev->origin + pMember->pev->view_ofs );
 					g_vecAttackDir = vecDir.Normalize();
-					UTIL_TraceLineNoStudio( pMember->pev->origin + pMember->pev->view_ofs, pevAttacker->origin + pevAttacker->view_ofs + g_vecAttackDir * m_flDistLook, dont_ignore_monsters, pMember->edict(), &tr );
+					UTIL_TraceLine( pMember->pev->origin + pMember->pev->view_ofs, pevAttacker->origin + pevAttacker->view_ofs + g_vecAttackDir * m_flDistLook, dont_ignore_monsters, pMember->edict(), &tr );
 					if( tr.flFraction != 1.0f )
 					{
 						pMember->m_hEnemy = Instance( tr.pHit );

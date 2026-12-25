@@ -55,20 +55,20 @@ void CHud::Think( void )
 	}
 
 	/* Decay */
-	int deffov = default_fov->value;
+	int def_fov = default_fov->value;
 
 	newfov = HUD_GetFOV();
 
 	if( newfov == 120 && ( m_iHideHUDDisplay & HIDEHUD_ALIEN ) )
 	{
-		newfov = deffov + 30;
+		newfov = def_fov + 30;
 		if( newfov >= 179 )
 			newfov = 178;
 	}
 
 	if( newfov == 0 )
 	{
-		m_iFOV = deffov;
+		m_iFOV = def_fov;
 	}
 	else
 	{
@@ -77,7 +77,7 @@ void CHud::Think( void )
 
 	// the clients fov is actually set in the client data update section of the hud
 	// Set a new sensitivity
-	if( m_iFOV >= deffov ) // Decay FIXME: fix cvar
+	if( m_iFOV >= def_fov ) // Decay
 	{
 		// reset to saved sensitivity
 		m_flMouseSensitivity = 0;

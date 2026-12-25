@@ -1201,7 +1201,7 @@ void CHGrunt::StartTask( Task_t *pTask )
 			vecStart = pev->origin + Vector( 0, 0, 18 );
 			vecEnd = vecStart + vecDir * 256;
 
-			UTIL_TraceLineNoStudio( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
+			UTIL_TraceLine( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
 			if( tr.flFraction == 1.0f )
 				fMoved = MoveToLocation( ACT_RUN, 2, pev->origin + vecDir * 256 );
 
@@ -1211,14 +1211,14 @@ void CHGrunt::StartTask( Task_t *pTask )
 				UTIL_MakeVectors( vecAngles );
 
 				vecEnd = vecStart + gpGlobals->v_right * 192;
-				UTIL_TraceLineNoStudio( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
+				UTIL_TraceLine( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
 				if( tr.flFraction == 1.0f )
 					fMoved = MoveToLocation( ACT_RUN, 2, pev->origin + gpGlobals->v_right * 256 );
 
 				if( !fMoved )
 				{
 					vecEnd = vecStart + gpGlobals->v_right * -192;
-					UTIL_TraceLineNoStudio( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
+					UTIL_TraceLine( vecStart, vecEnd, dont_ignore_monsters, ENT( pev ), &tr );
 					if( tr.flFraction == 1.0f )
 						fMoved = MoveToLocation( ACT_RUN, 2, pev->origin + gpGlobals->v_right * -256 );
 				}
@@ -2644,14 +2644,14 @@ MONSTERSTATE CHGrunt::GetIdealState( void )
 			CBaseEntity *pHit;
 
 			MakeIdealYaw( pSound->m_vecOrigin );
-			UTIL_TraceLineNoStudio( pev->origin + pev->view_ofs, pSound->m_vecOrigin, dont_ignore_monsters, ENT( pev ), &tr );
+			UTIL_TraceLine( pev->origin + pev->view_ofs, pSound->m_vecOrigin, dont_ignore_monsters, ENT( pev ), &tr );
 
 			if( !FNullEnt( tr.pHit ) )
 			{
 				pHit = CBaseEntity::Instance( tr.pHit );
 
 				if( pHit && !strncmp( STRING( pHit->pev->classname ), "func_wall", 9 ) && ( pHit->pev->spawnflags & 4 ) )
-					UTIL_TraceLineNoStudio( tr.vecEndPos, pSound->m_vecOrigin, dont_ignore_monsters, ENT( pHit->pev ), &tr );
+					UTIL_TraceLine( tr.vecEndPos, pSound->m_vecOrigin, dont_ignore_monsters, ENT( pHit->pev ), &tr );
 			}
 
 			if( !FNullEnt( tr.pHit ) )
@@ -2704,7 +2704,7 @@ void CHGruntRepel::Precache( void )
 void CHGruntRepel::RepelUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	TraceResult tr;
-	UTIL_TraceLineNoStudio( pev->origin, pev->origin + Vector( 0, 0, -4096.0 ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
+	UTIL_TraceLine( pev->origin, pev->origin + Vector( 0, 0, -4096.0 ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 	/*
 	if( tr.pHit && Instance( tr.pHit )->pev->solid != SOLID_BSP )
 		return NULL;

@@ -63,7 +63,11 @@ int CHudGeiger::MsgFunc_Geiger( const char *pszName,  int iSize, void *pbuf )
 
 int CHudGeiger::Draw( float flTime )
 {
-	/* Decay FIXME: fix cvar */
+	return 1;
+}
+
+void CHudGeiger::Think()
+{
 	int pct;
 	float flvol = 0.0f;
 	//int rg[3];
@@ -179,10 +183,4 @@ int CHudGeiger::Draw( float flTime )
 			PlaySound( sz, flvol );
 		}
 	}
-
-	return 1;
-}
-
-void CHudGeiger::Think()
-{
 }

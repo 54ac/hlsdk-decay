@@ -320,7 +320,7 @@ int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, 
 				FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 255, 0, 0, ( (float)15 * (float)( m_fLastKillTime - gHUD.m_flTime ) ) );
 			}
 		}
-		else if( pl_info->thisplayer ) // Decay FIXME: fix cvar
+		else if( pl_info->thisplayer )
 		{
 			// overlay the background in blue,  then draw the score text over it
 			FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 0, 0, 255, 70 );

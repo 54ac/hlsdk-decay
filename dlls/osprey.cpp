@@ -279,7 +279,7 @@ CBaseMonster *COsprey::MakeGrunt( Vector vecSrc )
 	CBaseMonster *pGrunt;
 
 	TraceResult tr;
-	UTIL_TraceLineNoStudio( vecSrc, vecSrc + Vector( 0.0f, 0.0f, -4096.0f ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
+	UTIL_TraceLine( vecSrc, vecSrc + Vector( 0.0f, 0.0f, -4096.0f ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 	if( tr.pHit && Instance( tr.pHit )->pev->solid != SOLID_BSP )
 		return NULL;
 

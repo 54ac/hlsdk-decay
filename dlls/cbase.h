@@ -360,10 +360,6 @@ public:
 
 	enum EGON_FIRESTATE { FIRE_OFF, FIRE_CHARGE };
 	int m_fireState;
-
-	/* Decay */
-	void EXPORT SUB_StartFadeOutLater( void );
-	void EXPORT SUB_FadeOutFast( void );
 };
 
 // Ugly technique to override base member functions

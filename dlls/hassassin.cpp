@@ -608,7 +608,7 @@ BOOL CHAssassin::CheckMeleeAttack1( float flDot, float flDist )
 
 		Vector vecDest = pev->origin + Vector( RANDOM_FLOAT( -64, 64), RANDOM_FLOAT( -64, 64 ), 160 );
 
-		UTIL_TraceLineNoStudio( pev->origin + Vector( 0, 0, 36 ), vecDest + Vector( 0, 0, 36 ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay FIXME: fix cvar - TraceHull with human_hull
+		UTIL_TraceLine( pev->origin + Vector( 0, 0, 36 ), vecDest + Vector( 0, 0, 36 ), dont_ignore_monsters, ENT( pev ), &tr );
 
 		if( tr.fStartSolid || tr.flFraction < 1.0f )
 		{
@@ -639,7 +639,7 @@ BOOL CHAssassin::CheckRangeAttack1( float flDot, float flDist )
 		Vector vecSrc = GetGunPosition();
 
 		// verify that a bullet fired from the gun will hit the enemy before the world.
-		UTIL_TraceLineNoStudio( vecSrc, m_hEnemy->BodyTarget( vecSrc ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
+		UTIL_TraceLine( vecSrc, m_hEnemy->BodyTarget( vecSrc ), dont_ignore_monsters, ENT( pev ), &tr ); // Decay
 
 		if( tr.flFraction == 1 || tr.pHit == m_hEnemy->edict() )
 		{

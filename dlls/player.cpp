@@ -5073,7 +5073,7 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 
 	m_fOnTarget = TRUE;
 
-	UTIL_TraceLineNoStudio( vecSrc, vecSrc + bestdir * flDist, dont_ignore_monsters, edict(), &tr );
+	UTIL_TraceLine( vecSrc, vecSrc + bestdir * flDist, dont_ignore_monsters, edict(), &tr );
 
 	if( tr.pHit && tr.pHit->v.takedamage != DAMAGE_NO && !( tr.pHit->v.effects & EF_NODRAW ) && !( tr.pHit->v.spawnflags & SF_MONSTER_NOAUTOAIM ) )
 	{
@@ -5150,7 +5150,7 @@ Vector CBasePlayer::AutoaimDeflection( Vector &vecSrc, float flDist, float flDel
 		if( dot > bestdot )
 			continue;	// to far to turn
 
-		UTIL_TraceLineNoStudio( vecSrc, center, dont_ignore_monsters, edict(), &tr );
+		UTIL_TraceLine( vecSrc, center, dont_ignore_monsters, edict(), &tr );
 		if( tr.flFraction != 1.0f && tr.pHit != pEdict )
 			continue;
 

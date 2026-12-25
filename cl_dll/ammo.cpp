@@ -470,13 +470,10 @@ void WeaponsResource::SelectSlot( int iSlot, int fAdvance, int iDirection )
 	if ( !p )  // no selection found
 	{
 		// just display the weapon list, unless fastswitch is on just ignore it
-		/* Decay FIXME: fix cvar
 		if ( !fastSwitch )
 			gpActiveSel = (WEAPON *)1;
 		else
 			gpActiveSel = NULL;
-		*/
-		gpActiveSel = (WEAPON *)1;
 	}
 	else 
 		gpActiveSel = p;
@@ -628,7 +625,7 @@ int CHudAmmo::MsgFunc_CurWeapon( const char *pszName, int iSize, void *pbuf )
 
 	if( !( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL ) ) )
 	{
-		if( !gHUD.m_inScope ) // Decay FIXME: fix cvar
+		if( !gHUD.m_inScope ) // Decay
 		{
 			/* Decay */
 			if( m_pWeapon->hAutoaim )
@@ -974,7 +971,7 @@ int CHudAmmo::Draw( float flTime )
 	}
 
 	/* Decay - reticle */
-	if( !gHUD.m_inScope && m_pWeapon && m_pWeapon->hCrosshair ) // Decay FIXME: fix cvar
+	if( !gHUD.m_inScope && m_pWeapon && m_pWeapon->hCrosshair ) // Decay
 	{
 		int cx = ScreenWidth / 2 - ( m_pWeapon->rcCrosshair.right - m_pWeapon->rcCrosshair.left ) / 2;
 		int cy = ScreenHeight / 2 - ( m_pWeapon->rcCrosshair.bottom - m_pWeapon->rcCrosshair.top ) / 2;

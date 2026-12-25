@@ -648,11 +648,9 @@ void DoSpark( entvars_t *pev, const Vector &location )
 void CBaseButton::ButtonSpark( void )
 {
 	SetThink( &CBaseButton::ButtonSpark );
+	pev->nextthink = pev->ltime + 0.1f + RANDOM_FLOAT( 0.0f, 1.5f );
 
-	// Decay FIXME: fix cvar for ltime and absmin
-	pev->nextthink = gpGlobals->time + ( 0.1f + RANDOM_FLOAT( 0, 1.5f ) ); // spark again at random interval
-
-	DoSpark( pev, pev->mins );
+	DoSpark( pev, pev->absmin );
 }
 
 //
@@ -1085,14 +1083,10 @@ void CMomentaryRotButton::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 
 	UpdateAllButtons( pev->ideal_yaw, 1 );
 
-	/* Decay FIXME: fix cvar
 	// Calculate destination angle and use it to predict value, this prevents sending target in wrong direction on retriggering
 	Vector dest = pev->angles + pev->avelocity * ( pev->nextthink - pev->ltime );
 	float value1 = CBaseToggle::AxisDelta( pev->spawnflags, dest, m_start ) / m_flMoveDistance;
 	UpdateTarget( value1 );
- */
-
-	UpdateTarget( pev->ideal_yaw );
 }
 
 void CMomentaryRotButton::UpdateAllButtons( float value, int start )

@@ -415,7 +415,6 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 	{
 		if( !m_pMessages[i] )
 		{
-			/* Decay FIXME: fix cvar
 			int j;
 			client_textmessage_t *tempMessage;
 
@@ -468,8 +467,6 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 			}
 
 			m_pMessages[i] = tempMessage;
-			*/
-			m_pMessages[i] = TextMessageGet( pName );
 			m_startTime[i] = time;
 			return;
 		}

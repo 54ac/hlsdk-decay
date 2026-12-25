@@ -988,7 +988,7 @@ BOOL CAGrunt::CheckRangeAttack1( float flDot, float flDist )
 
 		/* Decay FIXME: fix cvar */
 		vecArmPos = pev->origin + pev->view_ofs;
-		UTIL_TraceLineNoStudio( vecArmPos, m_hEnemy->BodyTarget( vecArmPos ), dont_ignore_monsters, ENT( pev ), &tr );
+		UTIL_TraceLine( vecArmPos, m_hEnemy->BodyTarget( vecArmPos ), dont_ignore_monsters, ENT( pev ), &tr );
 
 		if( tr.flFraction == 1.0f || tr.pHit == m_hEnemy->edict() )
 		{

@@ -95,7 +95,7 @@ int ScrollTextUp( void )
 
 int CHudSayText::Draw( float flTime )
 {
-	int y = Y_START + 24; // Decay FIXME: fix cvar
+	int y = Y_START;
 
 	if( ( gViewPort && gViewPort->AllowedToPrintText() == FALSE ) || !m_HUD_saytext->value )
 		return 1;

@@ -224,13 +224,13 @@ int CHudHealth::Draw( float flTime )
 		HealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
 		int CrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;
 
-		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 24; // Decay FIXME: fix cvar
-		x = CrossWidth / 2 + 8;                                              // Decay FIXME: fix cvar
+		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
+		x = CrossWidth / 2;
 
 		SPR_Set( gHUD.GetSprite( m_HUD_cross ), r, g, b );
 		SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );
 
-		x = CrossWidth + HealthWidth / 2 + 8; // Decay FIXME: fix cvar
+		x = CrossWidth + HealthWidth / 2;
 
 		x = gHUD.DrawHudNumber( x, y + gHUD.m_iHudNumbersYOffset, DHN_3DIGITS | DHN_DRAWZERO, m_iHealth, r, g, b );
 
@@ -465,8 +465,8 @@ void CHudHealth::UpdateTiles( float flTime, long bitsDamage )
 		if( bitsOn & giDmgFlags[i] )
 		{
 			// put this one at the bottom
-			pdmg->x = giDmgWidth / 8 + 8;                  // Decay FIXME: fix cvar
-			pdmg->y = ScreenHeight - giDmgHeight * 2 - 24; // Decay FIXME: fix cvar
+			pdmg->x = giDmgWidth / 8;
+			pdmg->y = ScreenHeight - giDmgHeight * 2;
 			pdmg->fExpire=flTime + DMG_IMAGE_LIFE;
 
 			// move everyone else up

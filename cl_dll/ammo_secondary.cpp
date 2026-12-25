@@ -73,9 +73,8 @@ int CHudAmmoSecondary::Draw( float flTime )
 
 	AmmoWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
 
-	/* Decay FIXME: fix cvar */
-	y = ScreenHeight - ( gHUD.m_iFontHeight * 4 ) - 24;
-	x = ScreenWidth - AmmoWidth - 8;
+	y = ScreenHeight - ( gHUD.m_iFontHeight * 4 );
+	x = ScreenWidth - AmmoWidth;
 
 	if( m_HUD_ammoicon )
 	{

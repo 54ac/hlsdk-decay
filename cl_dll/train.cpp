@@ -56,8 +56,8 @@ int CHudTrain::Draw( float fTime )
 		SPR_Set( m_hSprite, gHUD.m_iColorR, gHUD.m_iColorG, gHUD.m_iColorB ); // Decay
 
 		// This should show up to the right and part way up the armor number
-		y = ScreenHeight - SPR_Height( m_hSprite, 0 ) - gHUD.m_iFontHeight - 24; // Decay FIXME: fix cvar
-		x = ScreenWidth / 3 + SPR_Width( m_hSprite, 0 ) / 4 + 8;                 // Decay FIXME: fix cvar
+		y = ScreenHeight - SPR_Height( m_hSprite, 0 ) - gHUD.m_iFontHeight;
+		x = ScreenWidth / 3 + SPR_Width( m_hSprite, 0 ) / 4;
 
 		SPR_DrawAdditive( m_iPos - 1, x, y, NULL );
 	}

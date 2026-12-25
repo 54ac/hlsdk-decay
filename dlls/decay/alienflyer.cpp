@@ -337,7 +337,7 @@ void CAlienFlyer::UpdateGoal( BOOL fFirst )
 	}
 	else
 	{
-		ALERT( at_console, "alienflyer missing target" );
+		ALERT( at_console, "alienflyer missing target\n" );
 	}
 }
 

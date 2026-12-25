@@ -605,6 +605,11 @@ void CHud::VidInit( void )
 	GetClientVoiceMgr()->VidInit();
 	m_MOTD.VidInit();
 	m_Scoreboard.VidInit();
+
+	/* Decay */
+	m_Crouch.VidInit();
+	m_ISlave.VidInit();
+	m_Button.VidInit();
 }
 
 int CHud::MsgFunc_Logo( const char *pszName,  int iSize, void *pbuf )

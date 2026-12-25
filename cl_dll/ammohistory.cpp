@@ -30,7 +30,7 @@ HistoryResource gHR;
 
 #define AMMO_PICKUP_GAP ( gHR.iHistoryGap + 5 )
 #define AMMO_PICKUP_PICK_HEIGHT		( 32 + ( gHR.iHistoryGap * 2 ) )
-#define AMMO_PICKUP_HEIGHT_MAX      ( ScreenHeight - 132 ) // Decay FIXME: fix cvar
+#define AMMO_PICKUP_HEIGHT_MAX      ( ScreenHeight - 100 )
 
 #define MAX_ITEM_NAME	32
 int HISTORY_DRAW_TIME = 5;
@@ -134,10 +134,9 @@ int HistoryResource::DrawAmmoHistory( float flTime )
 				float scale = ( rgAmmoHistory[i].DisplayTime - flTime ) * 80;
 				ScaleColors( r, g, b, Q_min( scale, 255 ) );
 
-				/* Decay FIXME: fix cvar */
 				// Draw the pic
-				int ypos = ScreenHeight - ( AMMO_PICKUP_PICK_HEIGHT + ( AMMO_PICKUP_GAP * i ) ) - 24;
-				int xpos = ScreenWidth - 32;
+				int ypos = ScreenHeight - ( AMMO_PICKUP_PICK_HEIGHT + ( AMMO_PICKUP_GAP * i ) );
+				int xpos = ScreenWidth - ( rcPic.right - rcPic.left );
 
 				if( spr && *spr )    // weapon isn't loaded yet so just don't draw the pic
 				{
@@ -149,7 +148,7 @@ int HistoryResource::DrawAmmoHistory( float flTime )
 				// do not draw black console string
 				if( !( ( hud_textmode->value == 2 ) && ( scale < 200 ) ) )
 					// Draw the number
-					gHUD.DrawHudNumberString( xpos - 10, ypos, xpos - 100, rgAmmoHistory[i].iCount, r, g, b ); // Decay FIXME: fix cvar
+					gHUD.DrawHudNumberString( xpos - 14, ypos, xpos - 104, rgAmmoHistory[i].iCount, r, g, b );
 			}
 			else if( rgAmmoHistory[i].type == HISTSLOT_WEAP )
 			{
@@ -171,9 +170,8 @@ int HistoryResource::DrawAmmoHistory( float flTime )
 				float scale = ( rgAmmoHistory[i].DisplayTime - flTime ) * 80;
 				ScaleColors( r, g, b, Q_min( scale, 255 ) );
 
-				/* Decay FIXME: fix cvar */
-				int ypos = ScreenHeight - ( AMMO_PICKUP_PICK_HEIGHT + ( AMMO_PICKUP_GAP * i ) ) - 24;
-				int xpos = ScreenWidth - ( weap->rcInactive.right - weap->rcInactive.left ) - 8;
+				int ypos = ScreenHeight - ( AMMO_PICKUP_PICK_HEIGHT + ( AMMO_PICKUP_GAP * i ) );
+				int xpos = ScreenWidth - ( weap->rcInactive.right - weap->rcInactive.left );
 				SPR_Set( weap->hInactive, r, g, b );
 				SPR_DrawAdditive( 0, xpos, ypos, &weap->rcInactive );
 			}
@@ -194,9 +192,8 @@ int HistoryResource::DrawAmmoHistory( float flTime )
 				float scale = ( rgAmmoHistory[i].DisplayTime - flTime ) * 80;
 				ScaleColors( r, g, b, Q_min( scale, 255 ) );
 
-				/* Decay FIXME: fix cvar */
-				int ypos = ScreenHeight - ( AMMO_PICKUP_PICK_HEIGHT + ( AMMO_PICKUP_GAP * i ) ) - 24;
-				int xpos = ScreenWidth - ( rect.right - rect.left ) - 18;
+				int ypos = ScreenHeight - ( AMMO_PICKUP_PICK_HEIGHT + ( AMMO_PICKUP_GAP * i ) );
+				int xpos = ScreenWidth - ( rect.right - rect.left ) - 10;
 
 				SPR_Set( gHUD.GetSprite( rgAmmoHistory[i].iId ), r, g, b );
 				SPR_DrawAdditive( 0, xpos, ypos, &rect );

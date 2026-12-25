@@ -3702,6 +3702,9 @@ void CGraph::ByteswapHashLinks()
 /* Decay */
 int CGraph::SameRegion( int iStart, int iDest )
 {
+	if( !m_fGraphPresent || !m_pNodes || iStart < 0 || iDest < 0 )
+		return TRUE;
+
 	if( m_pNodes[iStart].m_iRegion != m_pNodes[iDest].m_iRegion )
 	{
 		ALERT( at_aiconsole, "Can't build a path, iStart:%d and iDest:%d are in different regions!\n", iStart, iDest );

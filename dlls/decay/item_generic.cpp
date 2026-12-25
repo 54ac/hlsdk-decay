@@ -88,7 +88,7 @@ void CGenericItem::StartItem( void )
 {
 	if( ( pev->spawnflags & SF_ITEMGENERIC_DROP_TO_FLOOR ) && !DROP_TO_FLOOR( ENT( pev ) ) )
 	{
-		ALERT( at_error, "Item %s fell out of level at %f,%f,%f", STRING( pev->classname ), pev->origin.x, pev->origin.y, pev->origin.z );
+		ALERT( at_error, "Item %s fell out of level at %f,%f,%f\n", STRING( pev->classname ), pev->origin.x, pev->origin.y, pev->origin.z );
 		UTIL_Remove( this );
 		return;
 	}

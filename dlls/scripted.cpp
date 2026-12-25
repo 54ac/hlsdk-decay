@@ -244,6 +244,15 @@ void CCineMonster::Touch( CBaseEntity *pOther )
 //
 void CCineMonster::Die( void )
 {
+	/* Decay */
+	CBaseMonster *pTarget;
+	if( (CBaseEntity *)m_hTargetEnt )
+	{
+		pTarget = ( (CBaseEntity *)m_hTargetEnt )->MyMonsterPointer();
+		if( pTarget && pTarget->m_pGoalEnt == this )
+			pTarget->m_pGoalEnt = NULL;
+	}
+
 	SetThink( &CBaseEntity::SUB_Remove );
 }
 

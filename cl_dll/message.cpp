@@ -91,7 +91,6 @@ int CHudMessage::XPosition( float x, int width, int totalWidth )
 {
 	int xPos;
 
-	/* Decay FIXME: fix cvar */
 	if( x == -1.0f )
 	{
 		xPos = ( ScreenWidth - width ) / 2;
@@ -99,15 +98,15 @@ int CHudMessage::XPosition( float x, int width, int totalWidth )
 	else
 	{
 		if( x < 0.0f )
-			xPos = ( 1.0f + x ) * ScreenWidth - totalWidth - 8;	// Alight right
+			xPos = ( 1.0f + x ) * ScreenWidth - totalWidth;	// Alight right
 		else
-			xPos = x * ScreenWidth + 8;
+			xPos = x * ScreenWidth;
 	}
 
-	if( xPos + width > ScreenWidth - 8 )
-		xPos = ScreenWidth - width - 8;
-	else if( xPos < 8 )
-		xPos = 8;
+	if( xPos + width > ScreenWidth )
+		xPos = ScreenWidth - width;
+	else if( xPos < 0 )
+		xPos = 0;
 
 	return xPos;
 }
@@ -116,22 +115,21 @@ int CHudMessage::YPosition( float y, int height )
 {
 	int yPos;
 
-	/* Decay FIXME: fix cvar */
 	if( y == -1 )	// Centered?
 		yPos = ( ScreenHeight - height ) * 0.5f;
 	else
 	{
 		// Alight bottom?
 		if ( y < 0 )
-			yPos = ( 1.0f + y ) * ScreenHeight - height - 24;	// Alight bottom
+			yPos = ( 1.0f + y ) * ScreenHeight - height;	// Alight bottom
 		else // align top
-			yPos = y * ScreenHeight + 24;
+			yPos = y * ScreenHeight;
 	}
 
-	if ( yPos + height > ScreenHeight - 24 )
-		yPos = ScreenHeight - height - 24;
-	else if ( yPos < 24 )
-		yPos = 24;
+	if ( yPos + height > ScreenHeight )
+		yPos = ScreenHeight - height;
+	else if ( yPos < 0 )
+		yPos = 0;
 
 	return yPos;
 }

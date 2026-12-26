@@ -1584,7 +1584,7 @@ void CBaseEntity::FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShootin
 		}
 
 		// Decay: broadcast ScoreInfo
-		if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+		if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
 		{
 			MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 			WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );
@@ -1731,7 +1731,7 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 				pPlayer->m_iShotsHit++;
 		}
 
-		if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+		if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
 		{
 			MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 			WRITE_BYTE( ENTINDEX( pPlayer->edict() ) );

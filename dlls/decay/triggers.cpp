@@ -114,7 +114,7 @@ int CTriggerPlayerFreeze::Restore( CRestore &restore )
 
 void CTriggerPlayerFreeze::Spawn( void )
 {
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		REMOVE_ENTITY( ENT( pev ) );
 		return;

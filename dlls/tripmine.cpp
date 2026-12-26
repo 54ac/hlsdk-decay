@@ -424,7 +424,7 @@ void CTripmine::Spawn()
 #if CLIENT_DLL
 	if( !bIsDeathmatch() )
 #else
-	if( !g_pGameRules->IsDeathmatchRules() )
+	if( !g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		UTIL_SetSize( pev, Vector( -16.0f, -16.0f, 0.0f ), Vector( 16.0f, 16.0f, 28.0f ) ); 

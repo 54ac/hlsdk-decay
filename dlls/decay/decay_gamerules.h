@@ -20,7 +20,6 @@ public:
 	void CoopSwitch( void );
 	BOOL ReplaceAIPlayer( Vector &vecOrigin, Vector &vecAngles, CBasePlayer *pPlayer );
 
-	virtual BOOL IsDeathmatchRules( void );
 	virtual BOOL IsDeathmatch( void );
 	virtual BOOL IsMultiplayer( void );
 	virtual void RefreshSkillData( void );

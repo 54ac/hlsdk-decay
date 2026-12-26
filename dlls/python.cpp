@@ -169,8 +169,7 @@ void CPython::PrimaryAttack()
 			Reload();
 		else
 		{
-			// PlayEmptySound(); // Decay FIXME: fix cvar
-			EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8f, ATTN_NORM );
+			PlayEmptySound();
 			m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15f;
 		}
 

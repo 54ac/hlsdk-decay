@@ -462,11 +462,6 @@ CHalfLifeDecay::CHalfLifeDecay()
 	m_flNextSlowmo = 0;
 }
 
-BOOL CHalfLifeDecay::IsDeathmatchRules( void )
-{
-	return FALSE;
-}
-
 BOOL CHalfLifeDecay::IsDeathmatch( void )
 {
 	return FALSE;

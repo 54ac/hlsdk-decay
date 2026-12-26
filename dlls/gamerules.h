@@ -168,7 +168,6 @@ public:
 
 	virtual void MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor ) {}
 	virtual CBaseEntity *GetCoopPlayer( int iPlayerIndex ) { return NULL; }
-	virtual BOOL IsDeathmatchRules( void ) { return IsDeathmatch(); } // separate slot on PS2
 	virtual void SetAllowSuitUpdates( BOOL fAllow ) { m_fAllowSuitUpdates = fAllow; }
 	virtual BOOL AllowSuitUpdates( void ) { return m_fAllowSuitUpdates; }
 

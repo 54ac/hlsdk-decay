@@ -119,8 +119,7 @@ void CShotgun::PrimaryAttack()
 	if( m_pPlayer->pev->waterlevel == 3 )
 	{
 		PlayEmptySound();
-		// m_flNextPrimaryAttack = GetNextAttackDelay( 0.15f ); // Decay FIXME: fix cvar
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15f;
+		m_flNextPrimaryAttack = GetNextAttackDelay( 0.15f );
 		return;
 	}
 
@@ -156,7 +155,7 @@ void CShotgun::PrimaryAttack()
 #if CLIENT_DLL
 	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		vecDir = m_pPlayer->FireBulletsPlayer( 4, vecSrc, vecAiming, VECTOR_CONE_DM_SHOTGUN, 2048, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed );
@@ -173,18 +172,14 @@ void CShotgun::PrimaryAttack()
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	if( m_iClip != 0 )
-		m_flPumpTime = gpGlobals->time + 0.5f;
+	m_flPumpTime = gpGlobals->time + 0.5f;
 
-	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f ); // Decay FIXME: fix cvar
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.75f;
-
+	m_flNextPrimaryAttack = GetNextAttackDelay( 0.75f );
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.75f;
 	if( m_iClip != 0 )
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 5.0f;
 	else
-		// m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.75f; // Decay FIXME: fix cvar
-		m_flTimeWeaponIdle = 0.75f;
+		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.75f;
 
 	m_fInSpecialReload = 0;
 }
@@ -195,9 +190,7 @@ void CShotgun::SecondaryAttack( void )
 	if( m_pPlayer->pev->waterlevel == 3 )
 	{
 		PlayEmptySound();
-		// m_flNextPrimaryAttack = GetNextAttackDelay( 0.15f ); // Decay FIXME: fix cvar
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15f;
-
+		m_flNextPrimaryAttack = GetNextAttackDelay( 0.15f );
 		return;
 	}
 
@@ -232,7 +225,7 @@ void CShotgun::SecondaryAttack( void )
 #if CLIENT_DLL
 	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		// tuned for deathmatch
@@ -250,12 +243,9 @@ void CShotgun::SecondaryAttack( void )
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	if( m_iClip != 0 )
-		m_flPumpTime = gpGlobals->time + 0.95f;
+	m_flPumpTime = gpGlobals->time + 0.95f;
 
-	// m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f ); // Decay FIXME: fix cvar
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.5f;
-
+	m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f );
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.5f;
 	if( m_iClip != 0 )
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 6.0f;
@@ -270,8 +260,6 @@ void CShotgun::Reload( void )
 	/* Decay */
 	if( ( !m_pPlayer->m_fInfiniteAmmo && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 ) || m_iClip == SHOTGUN_MAX_CLIP )
 		return;
-	if( m_flNextReload > UTIL_WeaponTimeBase() )
-		return;
 
 	// don't reload until recoil is done
 	if( m_flNextPrimaryAttack > UTIL_WeaponTimeBase() )
@@ -284,9 +272,7 @@ void CShotgun::Reload( void )
 		m_fInSpecialReload = 1;
 		m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.6f;
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.6f;
-		// m_flNextPrimaryAttack = GetNextAttackDelay( 1.0f ); // Decay FIXME: fix cvar
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.0f;
-
+		m_flNextPrimaryAttack = GetNextAttackDelay( 1.0f );
 		m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.0f;
 		return;
 	}
@@ -319,7 +305,6 @@ void CShotgun::Reload( void )
 	}
 }
 
-/* Decay FIXME: fix cvar
 void CShotgun::ItemPostFrame( void )
 {
 	if( m_flPumpTime && m_flPumpTime < gpGlobals->time )
@@ -330,20 +315,13 @@ void CShotgun::ItemPostFrame( void )
 	}
 
 	CBasePlayerWeapon::ItemPostFrame();
-} */
+}
 
 void CShotgun::WeaponIdle( void )
 {
 	ResetEmptySound();
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
-
-	if( m_flPumpTime && m_flPumpTime < gpGlobals->time )
-	{
-		// play pumping sound
-		EMIT_SOUND_DYN( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/scock1.wav", 1, ATTN_NORM, 0, 95 + RANDOM_LONG( 0, 0x1f ) );
-		m_flPumpTime = 0;
-	}
 
 	if( m_flTimeWeaponIdle <  UTIL_WeaponTimeBase() )
 	{

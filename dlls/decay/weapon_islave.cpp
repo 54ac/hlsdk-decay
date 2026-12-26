@@ -462,7 +462,7 @@ void CWeaponISlave::ZapBeam( int side )
 			m_pPlayer->m_iShotsHit++;
 	}
 
-	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
 	{
 		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 		WRITE_BYTE( ENTINDEX( m_pPlayer->edict() ) );

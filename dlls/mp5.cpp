@@ -54,14 +54,12 @@ void CMP5::Spawn()
 
 	m_iDefaultAmmo = MP5_DEFAULT_GIVE;
 
-	/* Decay
 #if CLIENT_DLL
-	if( bIsMultiplayer() )
+	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 		m_iDefaultAmmo = MP5_DEFAULT_GIVE_MP;
-	*/
 
 	FallInit();// get ready to fall down.
 }
@@ -162,7 +160,7 @@ void CMP5::PrimaryAttack()
 #if CLIENT_DLL
 	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		// optimized multiplayer. Widened to make it easier to hit a moving player
@@ -186,8 +184,7 @@ void CMP5::PrimaryAttack()
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.1f ); // Decay FIXME: fix cvar
-	m_flNextPrimaryAttack = m_flNextPrimaryAttack + 0.1f;
+	m_flNextPrimaryAttack = GetNextAttackDelay( 0.1f );
 
 	if( m_flNextPrimaryAttack < UTIL_WeaponTimeBase() )
 		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.1f;
@@ -238,8 +235,7 @@ void CMP5::SecondaryAttack( void )
 #endif
 	PLAYBACK_EVENT( flags, m_pPlayer->edict(), m_usMP52 );
 
-	// m_flNextPrimaryAttack = GetNextAttackDelay( 1.0f ); // Decay FIXME: fix cvar
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.0f;
+	m_flNextPrimaryAttack = GetNextAttackDelay( 1.0f );
 
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.0f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 5.0f;// idle pretty soon after shooting.

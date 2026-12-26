@@ -75,7 +75,7 @@ int CHgun::AddToPlayer( CBasePlayer *pPlayer )
 	if( CBasePlayerWeapon::AddToPlayer( pPlayer ) )
 	{
 #if !CLIENT_DLL
-		if( g_pGameRules->IsDeathmatchRules() )
+		if( g_pGameRules->IsDeathmatch() )
 		{
 			// in multiplayer, all hivehands come full. 
 			pPlayer->m_rgAmmo[PrimaryAmmoIndex()] = HORNET_MAX_CARRY;

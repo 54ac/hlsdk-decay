@@ -51,7 +51,7 @@ float CGauss::GetFullChargeTime( void )
 #if CLIENT_DLL
 	if( bIsDeathmatch() )
 #else
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 #endif
 	{
 		return 1.5f;
@@ -128,7 +128,7 @@ int CGauss::GetItemInfo( ItemInfo *p )
 
 BOOL CGauss::Deploy()
 {
-	// m_pPlayer->m_flPlayAftershock = 0.0; // Decay FIXME: fix cvar
+	m_pPlayer->m_flPlayAftershock = 0.0;
 	return DefaultDeploy( "models/v_gauss.mdl", "models/p_gauss.mdl", GAUSS_DRAW, "gauss" );
 }
 
@@ -148,8 +148,7 @@ void CGauss::PrimaryAttack()
 	if( m_pPlayer->pev->waterlevel == 3 )
 	{
 		PlayEmptySound();
-		// m_flNextSecondaryAttack = m_flNextPrimaryAttack = GetNextAttackDelay( 0.15f ); // Decay FIXME: fix cvar
-		m_flNextSecondaryAttack = m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15f;
+		m_flNextSecondaryAttack = m_flNextPrimaryAttack = GetNextAttackDelay( 0.15f );
 		return;
 	}
 
@@ -176,10 +175,8 @@ void CGauss::SecondaryAttack()
 {
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES ); // Decay
 
-	/* Decay FIXME: fix cvar 
 	if( m_pPlayer->m_flStartCharge > gpGlobals->time )
 		m_pPlayer->m_flStartCharge = gpGlobals->time;
-	*/
 
 	// don't fire underwater
 	if( m_pPlayer->pev->waterlevel == 3 )
@@ -195,8 +192,7 @@ void CGauss::SecondaryAttack()
 			PlayEmptySound();
 		}
 
-		// m_flNextSecondaryAttack = m_flNextPrimaryAttack = GetNextAttackDelay( 0.5f ); // Decay FIXME: fix cvar
-		m_flNextSecondaryAttack = m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5f;
+		m_flNextSecondaryAttack = m_flNextPrimaryAttack = GetNextAttackDelay( 0.5f );
 		return;
 	}
 
@@ -238,16 +234,6 @@ void CGauss::SecondaryAttack()
 	}
 	else
 	{
-		if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] == 0 )
-		{
-			// out of ammo! force the gun to fire
-			StartFire();
-			m_fInAttack = 0;
-			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
-			m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1;
-			return;
-		}
-
 		// during the charging process, eat one bit of ammo every once in a while
 		if( UTIL_WeaponTimeBase() >= m_pPlayer->m_flNextAmmoBurn && m_pPlayer->m_flNextAmmoBurn != 1000 )
 		{
@@ -267,6 +253,16 @@ void CGauss::SecondaryAttack()
 					m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 				m_pPlayer->m_flNextAmmoBurn = UTIL_WeaponTimeBase() + 0.3f;
 			}
+		}
+
+		if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+		{
+			// out of ammo! force the gun to fire
+			StartFire();
+			m_fInAttack = 0;
+			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
+			m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1;
+			return;
 		}
 
 		if( UTIL_WeaponTimeBase() >= m_pPlayer->m_flAmmoStartCharge )
@@ -330,10 +326,8 @@ void CGauss::StartFire( void )
 {
 	float flDamage;
 
-	/* Decay FIXME: fix cvar
 	if( m_pPlayer->m_flStartCharge > gpGlobals->time )
 		m_pPlayer->m_flStartCharge = gpGlobals->time;
-	*/
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle );
 	Vector vecAiming = gpGlobals->v_forward;
@@ -448,10 +442,8 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 		{
 			ClearMultiDamage();
 
-			/* Decay FIXME: fix cvar
 			if( pEntity->pev == m_pPlayer->pev )
 				tr.iHitgroup = 0;
-			*/
 
 			pEntity->TraceAttack( m_pPlayer->pev, flDamage, vecDir, &tr, DMG_BULLET );
 			ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
@@ -520,9 +512,6 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 							nTotal += 21;
 
 							// exit blast damage
-							m_pPlayer->RadiusDamage( beam_tr.vecEndPos + vecDir * 8, pev, m_pPlayer->pev, flDamage, CLASS_NONE, DMG_BLAST );
-
-							/* Decay FIXME: fix cvar
 							float damage_radius;
 
 							if( g_pGameRules->IsDeathmatch() )
@@ -535,7 +524,6 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 							}
 
 							::RadiusDamage( beam_tr.vecEndPos + vecDir * 8, pev, m_pPlayer->pev, flDamage, damage_radius, CLASS_NONE, DMG_BLAST );
-							*/
 
 							CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, NORMAL_EXPLOSION_VOLUME, 3.0f );
 
@@ -571,7 +559,7 @@ void CGauss::Fire( Vector vecOrigSrc, Vector vecDir, float flDamage )
 	}
 
 	/* Decay */
-	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
 	{
 		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 		WRITE_BYTE( ENTINDEX( m_pPlayer->edict() ) );
@@ -641,11 +629,6 @@ void CGauss::WeaponIdle( void )
 			iAnim = GAUSS_FIDGET;
 			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;
 		}
-		/* Decay FIXME: fix cvar
-#if !CLIENT_DLL
-		SendWeaponAnim( iAnim );
-#endif
-		*/
 	}
 }
 

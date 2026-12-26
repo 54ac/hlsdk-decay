@@ -290,8 +290,8 @@ struct extra_player_info_t
 {
 	short frags;
 	short deaths;
-	short playerclass; // TODO DECAY: remove
-	short teamnumber;  // TODO DECAY: remove
+	short playerclass;
+	short teamnumber;
 	short damage;
 	short shots;
 	short hits;

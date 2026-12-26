@@ -667,7 +667,7 @@ public:
 	BOOL Deploy( );
 	void Reload( void );
 	void WeaponIdle( void );
-	// void ItemPostFrame( void ); // Decay FIXME: fix cvar
+	void ItemPostFrame( void );
 	int m_fInReload;
 	// float m_flNextReload; // Decay
 	int m_iShell;

@@ -213,8 +213,7 @@ int CCrowbar::Swing( int fFirst )
 		if( fFirst )
 		{
 			// miss
-			// m_flNextPrimaryAttack = GetNextAttackDelay( 0.5 ); // Decay FIXME: fix cvar
-			m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5f;
+			m_flNextPrimaryAttack = GetNextAttackDelay( 0.5 );
 #if CROWBAR_IDLE_ANIM
 			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 #endif
@@ -276,15 +275,14 @@ int CCrowbar::Swing( int fFirst )
 				// play thwack or smack sound
 				switch( RANDOM_LONG( 0, 2 ) )
 				{
-				// Decay
 				case 0:
-					EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/cbar_hitbod1.wav", 1.0f, ATTN_NORM );
+					EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/cbar_hitbod1.wav", 1.0f, ATTN_NORM );
 					break;
 				case 1:
-					EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/cbar_hitbod2.wav", 1.0f, ATTN_NORM );
+					EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/cbar_hitbod2.wav", 1.0f, ATTN_NORM );
 					break;
 				case 2:
-					EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/cbar_hitbod3.wav", 1.0f, ATTN_NORM );
+					EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/cbar_hitbod3.wav", 1.0f, ATTN_NORM );
 					break;
 				}
 
@@ -293,7 +291,7 @@ int CCrowbar::Swing( int fFirst )
 				if( !pEntity->IsAlive() )
 				{
 #if CROWBAR_FIX_RAPID_CROWBAR
-					m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.25f; // Decay
+					m_flNextPrimaryAttack = GetNextAttackDelay( 0.25f );
 #endif
 					return TRUE;
 				}

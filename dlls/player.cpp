@@ -468,7 +468,7 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	if( pev->flags & FL_FAKECLIENT )
 		AITakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
 
-	if( ( bitsDamageType & DMG_BLAST ) && g_pGameRules->IsDeathmatchRules() )
+	if( ( bitsDamageType & DMG_BLAST ) && g_pGameRules->IsDeathmatch() )
 	{
 		// blasts damage armor more.
 		flBonus *= 2;
@@ -526,7 +526,7 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	/* Decay */
 	m_iDamageTaken += ( (int)flDamage < (int)pev->health ) ? (int)flDamage : (int)pev->health;
 
-	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsMultiplayer() || g_pGameRules->IsDeathmatch() )
 	{
 		MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
 		WRITE_BYTE( ENTINDEX( edict() ) );
@@ -1436,7 +1436,7 @@ void CBasePlayer::PlayerDeathThink( void )
 	if( pev->deadflag == DEAD_DYING )
 	{
 		/* Decay FIXME: fix cvar
-		if( g_pGameRules->IsDeathmatchRules() && m_fSequenceFinished && pev->movetype == MOVETYPE_NONE )
+		if( g_pGameRules->IsDeathmatch() && m_fSequenceFinished && pev->movetype == MOVETYPE_NONE )
 		{
 			CopyToBodyQue( pev );
 			pev->modelindex = 0;
@@ -1476,7 +1476,7 @@ void CBasePlayer::PlayerDeathThink( void )
 	// if the player has been dead for one second longer than allowed by forcerespawn,
 	// forcerespawn isn't on. Send the player off to an intermission camera until they
 	// choose to respawn.
-	if( g_pGameRules->IsDeathmatchRules() && ( gpGlobals->time > ( m_fDeadTime + 6 ) ) && !( m_afPhysicsFlags & PFLAG_OBSERVER ) )
+	if( g_pGameRules->IsDeathmatch() && ( gpGlobals->time > ( m_fDeadTime + 6 ) ) && !( m_afPhysicsFlags & PFLAG_OBSERVER ) )
 	{
 		// go to dead camera. 
 		StartDeathCam();
@@ -1486,7 +1486,7 @@ void CBasePlayer::PlayerDeathThink( void )
 		return;
 
 	// wait for any button down,  or mp_forcerespawn is set and the respawn time is up
-	if( !fAnyButtonDown && !( g_pGameRules->IsDeathmatchRules() && forcerespawn.value > 0 && ( gpGlobals->time > ( m_fDeadTime + 5 ) ) ) )
+	if( !fAnyButtonDown && !( g_pGameRules->IsDeathmatch() && forcerespawn.value > 0 && ( gpGlobals->time > ( m_fDeadTime + 5 ) ) ) )
 		return;
 
 	pev->button = 0;
@@ -2019,7 +2019,7 @@ void CBasePlayer::PreThink( void )
 		return;         // intermission or finale
 
 	/* Decay */
-	if( !g_pGameRules->IsDeathmatchRules() && !( pev->flags & FL_FAKECLIENT ) )
+	if( !g_pGameRules->IsDeathmatch() && !( pev->flags & FL_FAKECLIENT ) )
 	{
 		if( ( buttonsChanged & IN_ALT1 ) && ( m_afButtonPressed & IN_ALT1 ) )
 		{
@@ -2529,7 +2529,7 @@ void CBasePlayer::CheckSuitUpdate()
 	// if in range of radiation source, ping geiger counter
 	UpdateGeigerCounter();
 
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		// don't bother updating HEV voice in multiplayer.
 		return;
@@ -2588,7 +2588,7 @@ void CBasePlayer::SetSuitUpdate( const char *name, int fgroup, int iNoRepeatTime
 	if( m_iHideHUD & HIDEHUD_ALIEN )
 		return;
 
-	if( g_pGameRules->IsDeathmatchRules() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		// due to static channel design, etc. We don't play HEV sounds in multiplayer right now.
 		return;
@@ -2883,7 +2883,7 @@ void CBasePlayer::PostThink()
 
 	if( FBitSet( pev->flags, FL_ONGROUND ) )
 	{
-		if( m_flFallVelocity > 64 && !g_pGameRules->IsDeathmatchRules() )
+		if( m_flFallVelocity > 64 && !g_pGameRules->IsDeathmatch() )
 		{
 			CSoundEnt::InsertSound( bits_SOUND_PLAYER, pev->origin, (int)m_flFallVelocity, 0.2 );
 			// ALERT( at_console, "fall %f\n", m_flFallVelocity );
@@ -4164,7 +4164,7 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 	case 101:
 		// Decay
 		gEvilImpulse101 = TRUE;
-		if( !g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatchRules() )
+		if( !g_pGameRules->IsMultiplayer() && !g_pGameRules->IsDeathmatch() )
 			GiveNamedItem( "item_suit" );
 		GiveNamedItem( "item_battery" );
 		GiveNamedItem( "weapon_crowbar" );
@@ -4613,7 +4613,7 @@ void CBasePlayer::UpdateClientData( void )
 
 			m_iObserverLastMode = OBS_ROAMING;
 
-			if( g_pGameRules->IsDeathmatchRules() )
+			if( g_pGameRules->IsDeathmatch() )
 			{
 				FireTargets( "game_playerjoin", this, this, USE_TOGGLE, 0 );
 			}
@@ -4942,7 +4942,7 @@ void CBasePlayer::ReleaseTarget( void )
 
 Vector CBasePlayer::GetAutoaimVector( float flDelta )
 {
-	if( g_pGameRules->IsDeathmatchRules() || ( pev->flags & FL_FAKECLIENT ) )
+	if( g_pGameRules->IsDeathmatch() || ( pev->flags & FL_FAKECLIENT ) )
 	{
 		m_vecAutoAim = Vector( 0, 0, 0 );
 		if( m_vecAutoAim.x != m_lastx ||
@@ -5219,7 +5219,7 @@ void CBasePlayer::TrackTarget( Vector &vecAngles, Vector &vecTargetPos )
 		vecNew.z = vecAngles.z;
 
 		vecTarget = m_vecLastTargetPos;
-		if( m_fTargetFirstTrack == 1 || ( !g_pGameRules->IsDeathmatchRules() && !g_pGameRules->IsMultiplayer() && g_iSkillLevel == 1 && ( (CBaseEntity *)m_hTargetedEnemy )->pev->deadflag == DEAD_NO ) )
+		if( m_fTargetFirstTrack == 1 || ( !g_pGameRules->IsDeathmatch() && !g_pGameRules->IsMultiplayer() && g_iSkillLevel == 1 && ( (CBaseEntity *)m_hTargetedEnemy )->pev->deadflag == DEAD_NO ) )
 		{
 			flOfs = 0;
 			m_fTargetFirstTrack = 0;
@@ -5334,7 +5334,7 @@ int CBasePlayer::GetCustomDecalFrames( void )
 //=========================================================
 void CBasePlayer::DropPlayerItem( char *pszItemName )
 {
-	if( !g_pGameRules->IsDeathmatchRules() || ( weaponstay.value > 0 ) )
+	if( !g_pGameRules->IsDeathmatch() || ( weaponstay.value > 0 ) )
 	{
 		// no dropping in single player.
 		return;

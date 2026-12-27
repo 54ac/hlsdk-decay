@@ -277,7 +277,7 @@ void CGenericMonster::MonsterThink()
 
 int CGenericMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
+	CBaseEntity *pAttacker = pevAttacker ? CBaseEntity::Instance( pevAttacker ) : NULL;
 
 	if( m_iszTargetTrigger && pAttacker && pAttacker->IsPlayer() )
 	{
@@ -314,7 +314,7 @@ void CGenericMonster::Killed( entvars_t *pevAttacker, int iGib )
 	if( pev->max_health > 0 )
 		iGib = TRUE;
 
-	CBaseEntity *pAttacker = CBaseEntity::Instance( pevAttacker );
+	CBaseEntity *pAttacker = pevAttacker ? CBaseEntity::Instance( pevAttacker ) : NULL;
 
 	if( m_iszTargetTrigger && pAttacker && pAttacker->IsPlayer() && ( (CBasePlayer *)pAttacker )->m_hTargetedEnemy == this )
 		FireTargets( STRING( m_iszTargetTrigger ), this, this, USE_TOGGLE, 0 );

@@ -288,13 +288,13 @@ void CHalfLifeTeamplay::ChangePlayerTeam( CBasePlayer *pPlayer, const char *pTea
 	MESSAGE_END();
 
 	MESSAGE_BEGIN( MSG_ALL, gmsgScoreInfo );
-		WRITE_BYTE( clientIndex );
-		WRITE_SHORT( (int)pPlayer->pev->frags );
-		WRITE_SHORT( pPlayer->m_iDeaths );
-	    WRITE_SHORT( pPlayer->m_iDamageTaken );
-	    WRITE_SHORT( pPlayer->m_iShotsFired );
-	    WRITE_SHORT( pPlayer->m_iShotsHit );
-	    MESSAGE_END();
+	WRITE_BYTE( clientIndex );
+	WRITE_SHORT( (int)pPlayer->pev->frags );
+	WRITE_SHORT( pPlayer->m_iDeaths );
+	WRITE_SHORT( pPlayer->m_iDamageTaken );
+	WRITE_SHORT( pPlayer->m_iShotsFired );
+	WRITE_SHORT( pPlayer->m_iShotsHit );
+	MESSAGE_END();
 }
 
 //=========================================================

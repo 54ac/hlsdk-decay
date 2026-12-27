@@ -23,7 +23,6 @@
 #include "decals.h"
 #include "func_break.h"
 #include "shake.h"
-#include "gamerules.h"
 
 #define	SF_GIBSHOOTER_REPEATABLE		1 // allows a gibshooter to be refired
 
@@ -1028,11 +1027,8 @@ void CLaser::StrikeThink( void )
 
 	TraceResult tr;
 
-	if( !g_pGameRules->IsMultiplayer() )
-	{
-		UTIL_TraceLine( pev->origin, m_firePosition, dont_ignore_monsters, NULL, &tr );
-		FireAtPoint( tr );
-	}
+	UTIL_TraceLine( pev->origin, m_firePosition, dont_ignore_monsters, NULL, &tr );
+	FireAtPoint( tr );
 	pev->nextthink = gpGlobals->time + 0.1f;
 }
 

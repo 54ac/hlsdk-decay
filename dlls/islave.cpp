@@ -44,7 +44,7 @@ class CISlave : public CSquadMonster
 public:
 	void Spawn( void );
 	void Precache( void );
-	// void UpdateOnRemove(); // Decay FIXME: fix cvar
+	void UpdateOnRemove();
 	void SetYawSpeed( void );
 	int ISoundMask( void );
 	int Classify( void );
@@ -554,13 +554,12 @@ void CISlave::Precache()
 	UTIL_PrecacheOther( "test_effect" );
 }
 
-/* Decay FIXME: fix cvar
 void CISlave::UpdateOnRemove()
 {
 	CBaseEntity::UpdateOnRemove();
 
 	ClearBeams();
-} */
+}
 
 //=========================================================
 // TakeDamage - get provoked when injured
@@ -733,7 +732,7 @@ void CISlave::ArmBeam( int side )
 	{
 		Vector vecAim = gpGlobals->v_right * side * RANDOM_FLOAT( 0, 1 ) + gpGlobals->v_up * RANDOM_FLOAT( -1, 1 );
 		TraceResult tr1;
-		UTIL_TraceLine( vecSrc, vecSrc + vecAim * 512, dont_ignore_monsters, ENT( pev ), &tr1 ); // Decay
+		UTIL_TraceLine( vecSrc, vecSrc + vecAim * 512, dont_ignore_monsters, ENT( pev ), &tr1 );
 		if( flDist > tr1.flFraction )
 		{
 			tr = tr1;
@@ -757,7 +756,7 @@ void CISlave::ArmBeam( int side )
 	m_pBeam[m_iBeams]->SetColor( 96, 128, 16 );
 	m_pBeam[m_iBeams]->SetBrightness( 64 );
 	m_pBeam[m_iBeams]->SetNoise( 80 );
-	// m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY; // Decay FIXME: fix cvar
+	m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY; // Flag these to be destroyed on save/restore or level transition
 	m_iBeams++;
 }
 
@@ -802,7 +801,7 @@ void CISlave::WackBeam( int side, CBaseEntity *pEntity )
 	m_pBeam[m_iBeams]->SetColor( 180, 255, 96 );
 	m_pBeam[m_iBeams]->SetBrightness( 255 );
 	m_pBeam[m_iBeams]->SetNoise( 80 );
-	// m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY; // Decay FIXME: fix cvar
+	m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY; // Flag these to be destroyed on save/restore or level transition
 	m_iBeams++;
 }
 
@@ -833,13 +832,13 @@ void CISlave::ZapBeam( int side )
 	m_pBeam[m_iBeams]->SetColor( 180, 255, 96 );
 	m_pBeam[m_iBeams]->SetBrightness( 255 );
 	m_pBeam[m_iBeams]->SetNoise( 20 );
-	// m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY; // Decay FIXME: fix cvar
+	m_pBeam[m_iBeams]->pev->spawnflags |= SF_BEAM_TEMPORARY; // Flag these to be destroyed on save/restore or level transition
 	m_iBeams++;
 
 	pEntity = CBaseEntity::Instance( tr.pHit );
 	if( pEntity != NULL && pEntity->pev->takedamage )
 	{
-		pEntity->TraceAttack( pev, gSkillData.slaveDmgZap, vecAim, &tr, DMG_SHOCK ); // Decay FIXME: fix cvar
+		pEntity->TraceAttack( pev, gSkillData.slaveDmgZap, vecAim.Normalize(), &tr, DMG_SHOCK );
 	}
 	UTIL_EmitAmbientSound( ENT( pev ), tr.vecEndPos, "weapons/electro4.wav", 0.5, ATTN_NORM, 0, RANDOM_LONG( 140, 160 ) );
 }

@@ -16,16 +16,15 @@
 // Agrunt - Dominant, warlike alien grunt monster
 //=========================================================
 
-#include "extdll.h"
-#include "util.h"
-#include "cbase.h"
-#include "monsters.h"
-#include "schedule.h"
-#include "squadmonster.h"
-#include "weapons.h"
-#include "soundent.h"
-#include "hornet.h"
-#include "gamerules.h"
+#include	"extdll.h"
+#include	"util.h"
+#include	"cbase.h"
+#include	"monsters.h"
+#include	"schedule.h"
+#include	"squadmonster.h"
+#include	"weapons.h"
+#include	"soundent.h"
+#include	"hornet.h"
 
 //=========================================================
 // monster-specific schedule types
@@ -120,13 +119,6 @@ public:
 	float m_flNextSpeakTime;
 	float m_flNextWordTime;
 	int m_iLastWord;
-
-	/* Decay */
-
-	static const char *pAttackSoundsMP[];
-	static const char *pPainSoundsMP[];
-	static const char *pIdleSoundsMP[];
-	static const char *pAlertSoundsMP[];
 };
 
 LINK_ENTITY_TO_CLASS( monster_alien_grunt, CAGrunt )
@@ -195,30 +187,6 @@ const char *CAGrunt::pAlertSounds[] =
 	"agrunt/ag_alert5.wav",
 };
 
-/* Decay */
-
-const char *CAGrunt::pAttackSoundsMP[] = {
-	"agrunt/ag_attack2.wav",
-	"agrunt/ag_attack3.wav",
-};
-
-const char *CAGrunt::pPainSoundsMP[] = {
-	"agrunt/ag_pain1.wav",
-	"agrunt/ag_pain2.wav",
-	"agrunt/ag_pain3.wav",
-	"agrunt/ag_pain4.wav",
-};
-
-const char *CAGrunt::pIdleSoundsMP[] = {
-	"agrunt/ag_idle2.wav",
-	"agrunt/ag_idle3.wav",
-	"agrunt/ag_idle4.wav",
-};
-
-const char *CAGrunt::pAlertSoundsMP[] = {
-	"agrunt/ag_alert5.wav",
-};
-
 //=========================================================
 // IRelationship - overridden because Human Grunts are 
 // Alien Grunt's nemesis.
@@ -265,17 +233,17 @@ void CAGrunt::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir
 
 			vecTracerDir = vecTracerDir * -512.0f;
 
-			// Vector vecTracerEnd = ptr->vecEndPos + vecTracerDir; // Decay FIXME: fix cvar
+			Vector vecTracerEnd = ptr->vecEndPos + vecTracerDir;
 
 			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, ptr->vecEndPos );
 			WRITE_BYTE( TE_TRACER );
-			WRITE_COORD( ptr->vecEndPos.x );
-			WRITE_COORD( ptr->vecEndPos.y );
-			WRITE_COORD( ptr->vecEndPos.z );
+				WRITE_COORD( ptr->vecEndPos.x );
+				WRITE_COORD( ptr->vecEndPos.y );
+				WRITE_COORD( ptr->vecEndPos.z );
 
-			WRITE_COORD( vecTracerDir.x );
-			WRITE_COORD( vecTracerDir.y );
-			WRITE_COORD( vecTracerDir.z );
+				WRITE_COORD( vecTracerEnd.x );
+				WRITE_COORD( vecTracerEnd.y );
+				WRITE_COORD( vecTracerEnd.z );
 			MESSAGE_END();
 		}
 
@@ -340,19 +308,13 @@ void CAGrunt::PrescheduleThink( void )
 
 			do
 			{
-				if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-					num = RANDOM_LONG( 0, ARRAYSIZE( pIdleSoundsMP ) - 1 );
-				else
-					num = RANDOM_LONG( 0, ARRAYSIZE( pIdleSounds ) - 1 );
+				num = RANDOM_LONG( 0, ARRAYSIZE( pIdleSounds ) - 1 );
 			} while( num == m_iLastWord );
 
 			m_iLastWord = num;
 
 			// play a new sound
-			if( g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-				EMIT_SOUND( ENT( pev ), CHAN_VOICE, pIdleSoundsMP[num], 1.0f, ATTN_NORM );
-			else
-				EMIT_SOUND( ENT( pev ), CHAN_VOICE, pIdleSounds[num], 1.0f, ATTN_NORM );
+			EMIT_SOUND( ENT( pev ), CHAN_VOICE, pIdleSounds[num], 1.0f, ATTN_NORM );
 
 			// is this word our last?
 			if( RANDOM_LONG( 1, 10 ) <= 1 )
@@ -385,10 +347,7 @@ void CAGrunt::AlertSound( void )
 {
 	StopTalking();
 
-	const char *pszSound = g_pGameRules->IsMultiplayer()
-	                           ? RANDOM_SOUND_ARRAY( pAlertSoundsMP )
-	                           : RANDOM_SOUND_ARRAY( pAlertSounds ); // Decay FIXME: fix cvar
-	EMIT_SOUND( ENT( pev ), CHAN_VOICE, pszSound, 1.0f, ATTN_NORM );
+	EMIT_SOUND( ENT( pev ), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAlertSounds ), 1.0f, ATTN_NORM );
 }
 
 //=========================================================
@@ -398,10 +357,7 @@ void CAGrunt::AttackSound( void )
 {
 	StopTalking();
 
-	const char *pszSound = g_pGameRules->IsMultiplayer()
-	                           ? RANDOM_SOUND_ARRAY( pAttackSoundsMP )
-	                           : RANDOM_SOUND_ARRAY( pAttackSounds ); // Decay FIXME: fix cvar
-	EMIT_SOUND( ENT( pev ), CHAN_VOICE, pszSound, 1.0f, ATTN_NORM );
+	EMIT_SOUND( ENT( pev ), CHAN_VOICE, RANDOM_SOUND_ARRAY( pAttackSounds ), 1.0f, ATTN_NORM );
 }
 
 //=========================================================
@@ -418,10 +374,7 @@ void CAGrunt::PainSound( void )
 
 	StopTalking();
 
-	const char *pszSound = g_pGameRules->IsMultiplayer()
-	                           ? RANDOM_SOUND_ARRAY( pPainSoundsMP )
-	                           : RANDOM_SOUND_ARRAY( pPainSounds ); // Decay FIXME: fix cvar
-	EMIT_SOUND( ENT( pev ), CHAN_VOICE, pszSound, 1.0f, ATTN_NORM );
+	EMIT_SOUND( ENT( pev ), CHAN_VOICE, RANDOM_SOUND_ARRAY( pPainSounds ), 1.0f, ATTN_NORM );
 }
 
 //=========================================================
@@ -515,7 +468,6 @@ void CAGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 			UTIL_MakeVectors( pHornet->pev->angles );
 			pHornet->pev->velocity = gpGlobals->v_forward * 300.0f;
 
-		    /* Decay FIXME: fix cvar 
 			switch( RANDOM_LONG( 0, 2 ) )
 			{
 				case 0:
@@ -527,7 +479,7 @@ void CAGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 				case 2:
 					EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "agrunt/ag_fire3.wav", 1.0, ATTN_NORM, 0, 100 );
 					break;
-			} */
+			}
 
 			CBaseMonster *pHornetMonster = pHornet->MyMonsterPointer();
 
@@ -662,29 +614,17 @@ void CAGrunt::Precache()
 
 	PRECACHE_SOUND_ARRAY( pAttackHitSounds );
 	PRECACHE_SOUND_ARRAY( pAttackMissSounds );
+	PRECACHE_SOUND_ARRAY( pIdleSounds );
 	PRECACHE_SOUND_ARRAY( pDieSounds );
+	PRECACHE_SOUND_ARRAY( pPainSounds );
+	PRECACHE_SOUND_ARRAY( pAttackSounds );
+	PRECACHE_SOUND_ARRAY( pAlertSounds );
 
 	PRECACHE_SOUND( "hassault/hw_shoot1.wav" );
 
 	iAgruntMuzzleFlash = PRECACHE_MODEL( "sprites/muz4.spr" );
 
 	UTIL_PrecacheOther( "hornet" );
-
-	/* Decay FIXME: fix cvar */
-	if( g_pGameRules->IsMultiplayer() )
-	{
-		PRECACHE_SOUND_ARRAY( pIdleSoundsMP );
-		PRECACHE_SOUND_ARRAY( pPainSoundsMP );
-		PRECACHE_SOUND_ARRAY( pAttackSoundsMP );
-		PRECACHE_SOUND_ARRAY( pAlertSoundsMP );
-	}
-	else
-	{
-		PRECACHE_SOUND_ARRAY( pIdleSounds );
-		PRECACHE_SOUND_ARRAY( pPainSounds );
-		PRECACHE_SOUND_ARRAY( pAttackSounds );
-		PRECACHE_SOUND_ARRAY( pAlertSounds );
-	}
 }
 
 //=========================================================
@@ -985,9 +925,8 @@ BOOL CAGrunt::CheckRangeAttack1( float flDot, float flDist )
 		// verify that a shot fired from the gun will hit the enemy before the world.
 		// !!!LATER - we may wish to do something different for projectile weapons as opposed to instant-hit
 		UTIL_MakeVectors( pev->angles );
-
-		/* Decay FIXME: fix cvar */
-		vecArmPos = pev->origin + pev->view_ofs;
+		GetAttachment( 0, vecArmPos, vecArmDir );
+		//UTIL_TraceLine( vecArmPos, vecArmPos + gpGlobals->v_forward * 256.0f, ignore_monsters, ENT( pev ), &tr );
 		UTIL_TraceLine( vecArmPos, m_hEnemy->BodyTarget( vecArmPos ), dont_ignore_monsters, ENT( pev ), &tr );
 
 		if( tr.flFraction == 1.0f || tr.pHit == m_hEnemy->edict() )

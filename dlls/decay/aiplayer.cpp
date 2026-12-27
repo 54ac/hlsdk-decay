@@ -113,7 +113,7 @@ void CBasePlayer::AIThink( void )
 
 	pev->button = 0;
 
-	if( ( g_pGameRules->IsDeathmatch() && !g_pGameRules->IsMultiplayer() && pev->health < 1.0f ) || pev->deadflag != DEAD_NO )
+	if( ( g_pGameRules->IsDeathmatch() && !g_pGameRules->IsTeamplay() && pev->health < 1.0f ) || pev->deadflag != DEAD_NO )
 	{
 		if( RANDOM_LONG( 1, 100 ) > 50 )
 			pev->button = IN_ATTACK;

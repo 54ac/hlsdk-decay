@@ -41,7 +41,7 @@ public:
 	}
 
 	float m_flStopUseTime;
-	CBaseEntity *m_pActivator;
+	EHANDLE m_pActivator;
 	string_t m_iszLockedTarget;
 	string_t m_iszUnlockedTarget;
 	int m_iMoving;
@@ -51,7 +51,7 @@ public:
 
 TYPEDESCRIPTION CEyeScanner::m_SaveData[] = {
 	DEFINE_FIELD( CEyeScanner, m_flStopUseTime, FIELD_TIME ),
-	DEFINE_FIELD( CEyeScanner, m_pActivator, FIELD_CLASSPTR ),
+	DEFINE_FIELD( CEyeScanner, m_pActivator, FIELD_EHANDLE ),
 	DEFINE_FIELD( CEyeScanner, m_iszLockedTarget, FIELD_STRING ),
 	DEFINE_FIELD( CEyeScanner, m_iszUnlockedTarget, FIELD_STRING ),
 	DEFINE_FIELD( CEyeScanner, m_iMoving, FIELD_INTEGER ),

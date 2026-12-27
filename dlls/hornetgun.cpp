@@ -139,10 +139,8 @@ void CHgun::PrimaryAttack()
 
 	float flRechargeTimePause = 0.5f;
 
-	/* Decay
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 		flRechargeTimePause = 0.3f;
-	*/
 
 	m_flRechargeTime = gpGlobals->time + flRechargeTimePause;
 #endif
@@ -232,10 +230,8 @@ void CHgun::SecondaryAttack( void )
 
 	float flRechargeTimePause = 0.5f;
 
-	/* Decay
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 		flRechargeTimePause = 0.3f;
-	*/
 
 	m_flRechargeTime = gpGlobals->time + flRechargeTimePause;
 #endif
@@ -268,14 +264,12 @@ void CHgun::Reload( void )
 	{
 		float flRechargeTimePause = 0.5f;
 
-		/* Decay
 #if CLIENT_DLL
-		if( bIsMultiplayer() )
+		if( bIsDeathmatch() )
 #else
-		if( g_pGameRules->IsMultiplayer() )
+		if( g_pGameRules->IsDeathmatch() )
 #endif
 			flRechargeTimePause = 0.3f;
-		*/
 
 		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]++;
 		m_flRechargeTime += flRechargeTimePause;

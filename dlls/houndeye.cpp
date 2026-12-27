@@ -16,17 +16,16 @@
 // Houndeye - spooky sonic dog. 
 //=========================================================
 
-#include "extdll.h"
-#include "util.h"
-#include "cbase.h"
-#include "monsters.h"
-#include "schedule.h"
-#include "animation.h"
-#include "nodes.h"
-#include "squadmonster.h"
-#include "soundent.h"
-#include "game.h"
-#include "gamerules.h"
+#include	"extdll.h"
+#include	"util.h"
+#include	"cbase.h"
+#include	"monsters.h"
+#include	"schedule.h"
+#include	"animation.h"
+#include	"nodes.h"
+#include	"squadmonster.h"
+#include	"soundent.h"
+#include	"game.h"
 
 extern CGraph WorldGraph;
 
@@ -36,7 +35,7 @@ extern CGraph WorldGraph;
 #define	HOUNDEYE_MAX_ATTACK_RADIUS		384.0f
 #define	HOUNDEYE_SQUAD_BONUS			1.1f
 
-#define HOUNDEYE_EYE_FRAMES 4               // Decay FIXME: fix cvar - 3
+#define HOUNDEYE_EYE_FRAMES 3 // how many different switchable maps for the eye
 
 #define HOUNDEYE_SOUND_STARTLE_VOLUME	128 // how loud a sound has to be to badly scare a sleeping houndeye
 
@@ -348,8 +347,7 @@ void CHoundeye::Precache()
 	PRECACHE_MODEL( "models/houndeye.mdl" );
 
 	PRECACHE_SOUND( "houndeye/he_alert1.wav" );
-	if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-		PRECACHE_SOUND( "houndeye/he_alert2.wav" );
+	PRECACHE_SOUND( "houndeye/he_alert2.wav" );
 	PRECACHE_SOUND( "houndeye/he_alert3.wav" );
 
 	PRECACHE_SOUND( "houndeye/he_die1.wav" );
@@ -358,8 +356,7 @@ void CHoundeye::Precache()
 
 	PRECACHE_SOUND( "houndeye/he_idle1.wav" );
 	PRECACHE_SOUND( "houndeye/he_idle2.wav" );
-	if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-		PRECACHE_SOUND( "houndeye/he_idle3.wav" );
+	PRECACHE_SOUND( "houndeye/he_idle3.wav" );
 
 	PRECACHE_SOUND( "houndeye/he_hunt1.wav" );
 	PRECACHE_SOUND( "houndeye/he_hunt2.wav" );
@@ -374,8 +371,7 @@ void CHoundeye::Precache()
 	PRECACHE_SOUND( "houndeye/he_attack3.wav" );
 
 	PRECACHE_SOUND( "houndeye/he_blast1.wav" );
-	if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-		PRECACHE_SOUND( "houndeye/he_blast2.wav" );
+	PRECACHE_SOUND( "houndeye/he_blast2.wav" );
 	PRECACHE_SOUND( "houndeye/he_blast3.wav" );
 
 	m_iSpriteTexture = PRECACHE_MODEL( "sprites/shockwave.spr" );
@@ -395,10 +391,7 @@ void CHoundeye::IdleSound( void )
 		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_idle2.wav", 1, ATTN_NORM );	
 		break;
 	case 2:
-		if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-			EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_idle3.wav", 1, ATTN_NORM );
-		else
-			EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_idle2.wav", 1, ATTN_NORM );
+		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_idle3.wav", 1, ATTN_NORM );	
 		break;
 	}
 }
@@ -453,11 +446,8 @@ void CHoundeye::AlertSound( void )
 	case 0:	
 		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_alert1.wav", 1, ATTN_NORM );	
 		break;
-	case 1:
-		if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-			EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_alert2.wav", 1, ATTN_NORM );
-		else
-			EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_alert3.wav", 1, ATTN_NORM );
+	case 1:	
+		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_alert2.wav", 1, ATTN_NORM );	
 		break;
 	case 2:	
 		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "houndeye/he_alert3.wav", 1, ATTN_NORM );	
@@ -527,7 +517,7 @@ void CHoundeye::WriteBeamColor( void )
 			bBlue = 255;
 			break;
 		case 4:
-			// case 5: // Decay FIXME: cvar
+		case 5:
 			bRed = 62;
 			bGreen = 33;
 			bBlue = 211;
@@ -567,10 +557,7 @@ void CHoundeye::SonicAttack( void )
 		EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "houndeye/he_blast1.wav", 1, ATTN_NORM );
 		break;
 	case 1:
-		if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-			EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "houndeye/he_blast2.wav", 1, ATTN_NORM );
-		else
-			EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "houndeye/he_blast3.wav", 1, ATTN_NORM );
+		EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "houndeye/he_blast2.wav", 1, ATTN_NORM );
 		break;
 	case 2:
 		EMIT_SOUND( ENT( pev ), CHAN_WEAPON, "houndeye/he_blast3.wav", 1, ATTN_NORM );
@@ -801,13 +788,12 @@ void CHoundeye::RunTask( Task_t *pTask )
 				pev->skin++;
 			}
 
-		    /* Decay FIXME: fix cvar
 			if( pev->skin == HOUNDEYE_EYE_FRAMES - 1 )
 			{
 				TaskComplete();
-			} */
-		    break;
-	    }
+			}
+			break;
+		}
 	case TASK_HOUND_HOP_BACK:
 		{
 			if( m_fSequenceFinished )
@@ -828,23 +814,23 @@ void CHoundeye::RunTask( Task_t *pTask )
 			if( life < 0.1f )
 				life = 0.1f;
 
-		    MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
-		    WRITE_BYTE( TE_IMPLOSION );
-		    WRITE_COORD( pev->origin.x );
-		    WRITE_COORD( pev->origin.y );
-		    WRITE_COORD( pev->origin.z + 16.0f );
-		    WRITE_BYTE( (int)life * 50 + 100 ); // Decay
-		    WRITE_BYTE( pev->frame / 25.0f );   // count
-		    WRITE_BYTE( (int)life * 10 );       // Decay
-		    MESSAGE_END();
+			MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+				WRITE_BYTE( TE_IMPLOSION );
+				WRITE_COORD( pev->origin.x );
+				WRITE_COORD( pev->origin.y );
+				WRITE_COORD( pev->origin.z + 16.0f );
+				WRITE_BYTE( 50.0f * life + 100.0f );  // radius
+				WRITE_BYTE( pev->frame / 25.0f ); // count
+				WRITE_BYTE( life * 10.0f ); // life
+			MESSAGE_END();
 
-		    if( m_fSequenceFinished )
-		    {
-			    SonicAttack();
-			    TaskComplete();
-		    }
-		    break;
-	    }
+			if( m_fSequenceFinished )
+			{
+				SonicAttack(); 
+				TaskComplete();
+			}
+			break;
+		}
 	default:
 		{
 			CSquadMonster::RunTask( pTask );
@@ -965,16 +951,17 @@ Schedule_t	slHoundRangeAttack[] =
 };
 
 // lie down and fall asleep
-Task_t tlHoundSleep[] = {
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_RANDOM, (float)5 },
-	{ TASK_PLAY_SEQUENCE, (float)ACT_CROUCH },
-	{ TASK_SET_ACTIVITY, (float)ACT_CROUCHIDLE },
-	{ TASK_HOUND_FALL_ASLEEP, (float)0 },
-	{ TASK_WAIT_RANDOM, (float)25 },
-	{ TASK_HOUND_CLOSE_EYE, (float)0 },
-	//{ TASK_WAIT_INDEFINITE,		(float)0				}, // Decay FIXME: fix cvar
+Task_t	tlHoundSleep[] =
+{
+	{ TASK_STOP_MOVING,			(float)0		},
+	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE			},
+	{ TASK_WAIT_RANDOM,			(float)5				},
+	{ TASK_PLAY_SEQUENCE,		(float)ACT_CROUCH		},
+	{ TASK_SET_ACTIVITY,		(float)ACT_CROUCHIDLE	},
+	{ TASK_HOUND_FALL_ASLEEP,	(float)0				},
+	{ TASK_WAIT_RANDOM,			(float)25				},
+	{ TASK_HOUND_CLOSE_EYE,		(float)0				},
+	{ TASK_WAIT_INDEFINITE,		(float)0				},
 	//{ TASK_WAIT,				(float)10				},
 	//{ TASK_WAIT_RANDOM,			(float)10				},
 };

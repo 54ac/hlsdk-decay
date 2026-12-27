@@ -212,9 +212,9 @@ void CAlienFlyer::AttackThink( void )
 
 		vecSrc = pev->origin + gpGlobals->v_forward * 64;
 
-		CSoundEnt::InsertSound( bits_SOUND_DANGER, tr.vecEndPos, 400, 0.3f );
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "debris/beamstart1.wav", 1.0f, 0.2f, 0, 100 );
 		UTIL_TraceLine( vecSrc, vecSrc + Vector( 0, 0, -8192 ), ignore_monsters, ENT( pev ), &tr );
+		CSoundEnt::InsertSound( bits_SOUND_DANGER, tr.vecEndPos, 400, 0.3f );
 
 		CBeam *pBeam = CBeam::BeamCreate( "sprites/xenobeam.spr", 255 );
 		pBeam->PointsInit( vecSrc, tr.vecEndPos );
@@ -367,7 +367,8 @@ void CAlienFlyer::FlyThink( void )
 			if( m_pGoalEnt->pev->message )
 				FireTargets( STRING( m_pGoalEnt->pev->message ), this, this, USE_TOGGLE, 0 );
 			m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME( NULL, STRING( m_pGoalEnt->pev->target ) ) );
-			ALERT( at_console, "Alien Flyer Goal Ent: %s\n", STRING( m_pGoalEnt->pev->targetname ) );
+			if( m_pGoalEnt )
+				ALERT( at_console, "Alien Flyer Goal Ent: %s\n", STRING( m_pGoalEnt->pev->targetname ) );
 		}
 		m_fChangedTrack = FALSE;
 		UpdateGoal( FALSE );

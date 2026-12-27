@@ -188,7 +188,7 @@ void CModelTrain::TrainUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 	}
 	else if( pev->spawnflags & SF_MODELTRAIN_KILLABLE )
 	{
-		Killed( pActivator->pev, GIB_ALWAYS );
+		Killed( pActivator ? pActivator->pev : NULL, GIB_ALWAYS );
 	}
 }
 
@@ -243,7 +243,8 @@ void CModelTrain::StartThink( void )
 	if( !m_pGoalEnt && pev->target )
 	{
 		m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME( NULL, STRING( pev->target ) ) );
-		LinearMove( m_pGoalEnt->pev->origin, pev->speed );
+		if( m_pGoalEnt )
+			LinearMove( m_pGoalEnt->pev->origin, pev->speed );
 	}
 }
 
@@ -327,7 +328,7 @@ arrived:
 
 void CModelTrain::Next( void )
 {
-	Vector vecAngles;
+	Vector vecAngles = g_vecZero;
 
 	if( m_pGoalEnt )
 	{

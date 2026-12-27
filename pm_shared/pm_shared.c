@@ -2004,7 +2004,7 @@ void PM_FixPlayerCrouchStuck( int direction )
 		return;
 
 	VectorCopy( pmove->origin, test );
-	for( i = 0; i < 18; i++ ) // Decay
+	for( i = 0; i < 36; i++ )
 	{
 		pmove->origin[2] += direction;
 		hitent = pmove->PM_TestPlayerPosition( pmove->origin, NULL );
@@ -2833,18 +2833,12 @@ void PM_CheckFalling( void )
 			// play step sound for current texture
 			PM_PlayStepSound( PM_MapTextureTypeStepType( pmove->chtexturetype ), fvol );
 
-			/* Decay */
 			// Knock the screen around a little bit, temporary effect
-			pmove->punchangle[0] = pmove->flFallVelocity * 0.018f; // punch view
+			pmove->punchangle[2] = pmove->flFallVelocity * 0.013f;	// punch z axis
 
 			if( pmove->punchangle[0] > 8 )
 			{
 				pmove->punchangle[0] = 8;
-			}
-
-			if( pmove->RandomLong( 0, 1 ) )
-			{
-				pmove->punchangle[2] = pmove->flFallVelocity * 0.009f;
 			}
 		}
 	}

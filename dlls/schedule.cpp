@@ -26,7 +26,6 @@
 #include "nodes.h"
 #include "defaultai.h"
 #include "soundent.h"
-#include "gamerules.h"
 
 extern CGraph WorldGraph;
 
@@ -543,6 +542,12 @@ void CBaseMonster::RunTask( Task_t *pTask )
 		    /* Decay */
 		    if( m_flPathCheckTime + 3 > gpGlobals->time )
 		    {
+			    if( m_hTargetEnt == NULL )
+			    {
+				    TaskFail();
+				    break;
+			    }
+
 			    Activity newActivity;
 
 			    if( ( m_hTargetEnt->pev->origin - pev->origin ).Length() < 1 )
@@ -925,6 +930,12 @@ void CBaseMonster::StartTask( Task_t *pTask )
 	case TASK_WALK_TO_TARGET:
 		{
 		    /* Decay */
+		    if( m_hTargetEnt == NULL )
+		    {
+			    TaskFail();
+			    break;
+		    }
+
 		    Activity newActivity;
 
 		    if( ( m_hTargetEnt->pev->origin - pev->origin ).Length() < 1 )

@@ -57,7 +57,7 @@ class CBaseTurret : public CBaseMonster
 public:
 	void Spawn( void );
 	virtual void Precache( void );
-	// void UpdateOnRemove(); // Decay FIXME: fix cvar
+	void UpdateOnRemove();
 	void KeyValue( KeyValueData *pkvd );
 	void EXPORT TurretUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
@@ -272,19 +272,15 @@ void CBaseTurret::Precache()
 	PRECACHE_SOUND( "turret/tu_active2.wav" );
 	PRECACHE_SOUND( "turret/tu_die.wav" );
 	PRECACHE_SOUND( "turret/tu_die2.wav" );
-
-	if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
-		PRECACHE_SOUND( "turret/tu_die3.wav" );
-
+	PRECACHE_SOUND( "turret/tu_die3.wav" );
 	// PRECACHE_SOUND( "turret/tu_retract.wav" ); // just use deploy sound to save memory
 	PRECACHE_SOUND( "turret/tu_deploy.wav" );
 	PRECACHE_SOUND( "turret/tu_spinup.wav" );
 	PRECACHE_SOUND( "turret/tu_spindown.wav" );
-	// PRECACHE_SOUND( "turret/tu_search.wav" ); // Decay
+	PRECACHE_SOUND( "turret/tu_search.wav" );
 	PRECACHE_SOUND( "turret/tu_alert.wav" );
 }
 
-/* Decay FIXME: fix cvar
 void CBaseTurret::UpdateOnRemove()
 {
 	CBaseEntity::UpdateOnRemove();
@@ -294,7 +290,7 @@ void CBaseTurret::UpdateOnRemove()
 		UTIL_Remove( m_pEyeGlow );
 		m_pEyeGlow = 0;
 	}
-} */
+}
 
 #define TURRET_GLOW_SPRITE "sprites/flare3.spr"
 
@@ -935,10 +931,8 @@ void CBaseTurret::TurretDeath( void )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die.wav", 1.0, ATTN_NORM );
 		else if( flRndSound <= 0.66f )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
-		else if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		else 
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die3.wav", 1.0, ATTN_NORM );
-		else
-			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
 
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "turret/tu_active2.wav", 0, 0, SND_STOP, 100 );
 
@@ -1167,12 +1161,10 @@ void CSentry::Precache()
 {
 	CBaseTurret::Precache();
 	PRECACHE_MODEL( "models/sentry.mdl" );
-
-	/* Decay FIXME: fix cvar
 	PRECACHE_SOUND( "weapons/hks1.wav" );
 	PRECACHE_SOUND( "weapons/hks2.wav" );
 	PRECACHE_SOUND( "weapons/hks3.wav" );
-	*/
+
 	m_iShell = PRECACHE_MODEL( "models/shell.mdl" );
 }
 
@@ -1296,10 +1288,8 @@ void CSentry::SentryDeath( void )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die.wav", 1.0, ATTN_NORM );
 		else if( flRndSound <= 0.66f )
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
-		else if( !g_pGameRules->IsMultiplayer() ) // Decay FIXME: fix cvar
+		else 
 			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die3.wav", 1.0, ATTN_NORM );
-		else
-			EMIT_SOUND( ENT( pev ), CHAN_BODY, "turret/tu_die2.wav", 1.0, ATTN_NORM );
 
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "turret/tu_active2.wav", 0, 0, SND_STOP, 100 );
 

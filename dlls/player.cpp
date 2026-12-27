@@ -494,8 +494,7 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	m_lastDamageAmount = (int)flDamage;
 
 	// Armor.
-	// Decay FIXME: restore !( pev->flags & FL_GODMODE ) guard under fix cvar so godmode preserves armor
-	if( pev->armorvalue && !( bitsDamageType & ( DMG_FALL | DMG_DROWN ) ) ) // armor doesn't protect against fall or drown damage!
+	if( !( pev->flags & FL_GODMODE ) && pev->armorvalue && !( bitsDamageType & ( DMG_FALL | DMG_DROWN ) ) ) // armor doesn't protect against fall or drown damage!
 	{
 		float flNew = flDamage * flRatio;
 
@@ -715,9 +714,7 @@ void CBasePlayer::PackDeadPlayerItems( void )
 {
 	int iWeaponRules;
 	int iAmmoRules;
-	int i;
-	/* Decay */
-	// int j;
+	int i, j;
 	CBasePlayerWeapon *rgpPackWeapons[MAX_WEAPONS + 1] = {
 		0,
 	};
@@ -767,13 +764,16 @@ void CBasePlayer::PackDeadPlayerItems( void )
 
 				if( rgpPackWeapons[iPW] )
 				{
-					/* Decay // FIXME: fix cvar
-					// complete the reload.
-					j = Q_min( rgpPackWeapons[iPW]->iMaxClip() - rgpPackWeapons[iPW]->m_iClip, m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] );
+					if( rgpPackWeapons[iPW]->m_iPrimaryAmmoType >= 0 )
+					{
+						// complete the reload.
+						j = Q_min( rgpPackWeapons[iPW]->iMaxClip() - rgpPackWeapons[iPW]->m_iClip,
+						           m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] );
 
-					// Add them to the clip
-					rgpPackWeapons[iPW]->m_iClip += j;
-					m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] -= j; */
+						// Add them to the clip
+						rgpPackWeapons[iPW]->m_iClip += j;
+						m_rgAmmo[rgpPackWeapons[iPW]->m_iPrimaryAmmoType] -= j;
+					}
 					iPW++;
 				}
 				pPlayerItem = pPlayerItem->m_pNext;
@@ -826,15 +826,13 @@ void CBasePlayer::PackDeadPlayerItems( void )
 	iPW = 0;
 
 	bool bPackItems = true;
-	/* Decay FIXME: fix cvar
-	if ( iAmmoRules == GR_PLR_DROP_AMMO_ACTIVE && iWeaponRules == GR_PLR_DROP_GUN_ACTIVE )
+	if( iAmmoRules == GR_PLR_DROP_AMMO_ACTIVE && iWeaponRules == GR_PLR_DROP_GUN_ACTIVE )
 	{
-		if ( rgpPackWeapons[0] == NULL
-			|| ( FClassnameIs( rgpPackWeapons[0]->pev, "weapon_satchel" ) && ( iPackAmmo[0] == -1 || ( m_rgAmmo[iPackAmmo[0]] == 0 ) ) ) )
+		if( rgpPackWeapons[0] == NULL || ( FClassnameIs( rgpPackWeapons[0]->pev, "weapon_satchel" ) && ( iPackAmmo[0] == -1 || ( m_rgAmmo[iPackAmmo[0]] == 0 ) ) ) )
 		{
 			bPackItems = false;
 		}
-	} */
+	}
 
 	if( bPackItems )
 	{
@@ -876,12 +874,10 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 
 	m_pLastItem = NULL;
 
-	/* Decay FIXME: fix cvar
 	if( m_pTank != 0 )
 		m_pTank->Use( this, this, USE_OFF, 0 );
 
 	m_iTrain = TRAIN_NEW; // turn off train
-	*/
 
 	for( i = 0; i < MAX_ITEM_TYPES; i++ )
 	{
@@ -904,10 +900,9 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 	else
 		pev->weapons &= ~WEAPON_ALLWEAPONS;
 
-	/* Decay FIXME: Turn off flashlight under fix cvar
+	// Turn off flashlight
 	if (removeSuit)
 		ClearBits( pev->effects, EF_DIMLIGHT );
-	*/
 
 	for( i = 0; i < MAX_AMMO_SLOTS; i++ )
 		m_rgAmmo[i] = 0;
@@ -937,9 +932,9 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 {
 	CSound *pSound;
 
-	/* Decay FIXME: Holster weapon immediately under fix cvar
+	// Holster weapon immediately, to allow it to cleanup
 	if( m_pActiveItem )
-		m_pActiveItem->Holster(); */
+		m_pActiveItem->Holster();
 
 	if( pev->flags & FL_FAKECLIENT )
 		AIKilled();
@@ -1435,28 +1430,25 @@ void CBasePlayer::PlayerDeathThink( void )
 
 	if( pev->deadflag == DEAD_DYING )
 	{
-		/* Decay FIXME: fix cvar
 		if( g_pGameRules->IsDeathmatch() && m_fSequenceFinished && pev->movetype == MOVETYPE_NONE )
 		{
 			CopyToBodyQue( pev );
 			pev->modelindex = 0;
-		} */
+		}
 		pev->deadflag = DEAD_DEAD;
 	}
 
-	/* Decay FIXME: fix cvar
 	// once we're done animating our death and we're on the ground, we want to set movetype to None so our dead body won't do collisions and stuff anymore
 	// this prevents a bug where the dead body would go to a player's head if he walked over it while the dead player was clicking their button to respawn
 	if( pev->movetype != MOVETYPE_NONE && FBitSet( pev->flags, FL_ONGROUND ) )
 		pev->movetype = MOVETYPE_NONE;
-	*/
 
 	StopAnimation();
 
 	pev->effects |= EF_NOINTERP;
 	pev->framerate = 0.0;
 
-	BOOL fAnyButtonDown = pev->button; // Decay FIXME: fix cvar
+	BOOL fAnyButtonDown = ( pev->button & ~IN_SCORE );
 
 	// wait for all buttons released
 	if( pev->deadflag == DEAD_DEAD )
@@ -2871,7 +2863,7 @@ void CBasePlayer::PostThink()
 			if( flFallDamage > 0 )
 			{
 				TakeDamage( VARS( eoNullEntity ), VARS( eoNullEntity ), flFallDamage, DMG_FALL );
-				// pev->punchangle.x = 0; // Decay FIXME: fix cvar
+				pev->punchangle.x = 0;
 			}
 		}
 
@@ -2906,16 +2898,14 @@ void CBasePlayer::PostThink()
 	CheckPowerups( pev );
 
 	UpdatePlayerSound();
-
-	// Track button info so we can detect 'pressed' and 'released' buttons next frame
-	m_afButtonLast = pev->button;
 pt_end:
-	/* Decay FIXME: fix cvar
 	if( pev->deadflag == DEAD_NO )
 		m_vecLastViewAngles = pev->angles;
 	else
 		pev->angles = m_vecLastViewAngles;
-	*/
+
+	// Track button info so we can detect 'pressed' and 'released' buttons next frame
+	m_afButtonLast = pev->button;
 
 #if CLIENT_WEAPONS
 	// Decay timers on weapons
@@ -3195,7 +3185,7 @@ void CBasePlayer::Spawn( void )
 		SET_MODEL( ENT( pev ), "models/player.mdl" );
 
 	g_ulModelIndexPlayer = pev->modelindex;
-	// pev->sequence = LookupActivity( ACT_IDLE ); // Decay FIXME: fix cvar
+	pev->sequence = LookupActivity( ACT_IDLE );
 
 	if( FBitSet( pev->flags, FL_DUCKING ) ) 
 		UTIL_SetSize( pev, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX );
@@ -3297,9 +3287,10 @@ void CBasePlayer::Precache( void )
 
 	m_iClientBattery = -1;
 
-	/* Decay */
-	// m_flFlashLightTime = 1; // Decay FIXME: restore flashlight timer sync under fix cvar
+	m_flFlashLightTime = 1;
+
 	m_bitsDamageType = 0;
+
 	m_iTrain = TRAIN_NEW;
 
 	// Make sure any necessary user messages have been registered
@@ -3433,9 +3424,9 @@ int CBasePlayer::Restore( CRestore &restore )
 	m_flNextAttack = UTIL_WeaponTimeBase();
 #endif
 
-	/* Decay FIXME: preserve timer instead of forcing tick under fix cvar
 	if( m_flFlashLightTime == 0.0f )
-		m_flFlashLightTime = 1.0f; */
+		m_flFlashLightTime = 1.0f;
+
 	m_fForceFlashBattery = TRUE;
 
 	m_iClientFOV = -1;
@@ -3859,13 +3850,6 @@ public:
 
 void CSprayCan::Spawn( entvars_t *pevOwner )
 {
-	// Decay FIXME: fix cvar - enable sprays
-	if( g_pGameRules->IsMultiplayer() )
-	{
-		UTIL_Remove( this );
-		return;
-	}
-
 	pev->origin = pevOwner->origin + Vector( 0, 0, 32 );
 	pev->angles = pevOwner->v_angle;
 	pev->owner = ENT( pevOwner );
@@ -4621,7 +4605,6 @@ void CBasePlayer::UpdateClientData( void )
 
 		FireTargets( "game_playerspawn", this, this, USE_TOGGLE, 0 );
 
-		/* Decay FIXME: fix cvar
 		// Send flashlight status
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
 			WRITE_BYTE( FlashlightIsOn() ? 1 : 0 );
@@ -4633,7 +4616,7 @@ void CBasePlayer::UpdateClientData( void )
 			WRITE_BYTE( 0 );
 		MESSAGE_END();
 
-		InitStatusBar(); */
+		InitStatusBar();
 	}
 
 	if( m_iHideHUD != m_iClientHideHUD )
@@ -4666,14 +4649,9 @@ void CBasePlayer::UpdateClientData( void )
 	if( pev->health != m_iClientHealth )
 	{
 #define clamp( val, min, max ) ( ((val) > (max)) ? (max) : ( ((val) < (min)) ? (min) : (val) ) )
-		/* Decay */
-		int iHealth = (int)pev->health; //Decay FIXME: clamp under fix cvar
-		if( iHealth < 0 )
-			iHealth = 0;
-
-		// Decay FIXME: fix cvar
-		// if( pev->health > 0.0f && pev->health <= 1.0f )
-		// 	iHealth = 1;
+		int iHealth = clamp( pev->health, 0, 255 ); // make sure that no negative health values are sent
+		if( pev->health > 0.0f && pev->health <= 1.0f )
+			iHealth = 1;
 
 		// send "health" update message
 		MESSAGE_BEGIN( MSG_ONE, gmsgHealth, NULL, pev );
@@ -4836,13 +4814,12 @@ void CBasePlayer::UpdateClientData( void )
 	m_pClientActiveItem = m_pActiveItem;
 	m_iClientFOV = m_iFOV;
 
-	/* Decay FIXME: not on PS2 - fix cvar
 	// Update Status Bar
 	if( m_flNextSBarUpdateTime < gpGlobals->time )
 	{
 		UpdateStatusBar();
 		m_flNextSBarUpdateTime = gpGlobals->time + 0.2f;
-	} */
+	}
 }
 
 //=========================================================
@@ -5383,11 +5360,8 @@ void CBasePlayer::DropPlayerItem( char *pszItemName )
 		// item we want to drop and hit a BREAK;  pWeapon is the item.
 		if( pWeapon )
 		{
-			/* Decay 
 			if( !g_pGameRules->GetNextBestWeapon( this, pWeapon ) )
 				return; // can't drop the item they asked for, may be our last item or something we can't holster
-			*/
-			g_pGameRules->GetNextBestWeapon( this, pWeapon ); // Decay FIXME: fix cvar
 
 			UTIL_MakeVectors( pev->angles ); 
 

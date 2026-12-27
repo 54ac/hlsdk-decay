@@ -18,6 +18,7 @@ public:
 	void KeyValue( KeyValueData *pkvd );
 	int Classify( void );
 	void DeathNotice( entvars_t *pevChild );
+	void UpdateOnRemove( void );
 
 	void EXPORT BallThink( void );
 	void EXPORT WarpBallUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
@@ -179,7 +180,7 @@ void CWarpBall::BallThink( void )
 		m_fMonsterCreated = TRUE;
 	}
 
-	if( pev->frame >= m_flMaxFrame - 4 )
+	if( pev->frame >= m_flMaxFrame - 4 && m_pBeams )
 	{
 		m_pBeams->SetThink( NULL );
 		m_pBeams->pev->nextthink = gpGlobals->time;
@@ -378,4 +379,14 @@ void CWarpBall::DeathNotice( entvars_t *pevChild )
 
 	if( !m_fFadeChildren )
 		pevChild->owner = NULL;
+}
+
+void CWarpBall::UpdateOnRemove( void )
+{
+	if( m_pBeams )
+	{
+		UTIL_Remove( m_pBeams );
+		m_pBeams = NULL;
+	}
+	CBaseEntity::UpdateOnRemove();
 }

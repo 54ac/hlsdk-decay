@@ -197,7 +197,7 @@ int CSatchel::AddDuplicate( CBasePlayerItem *pOriginal )
 	int nNumSatchels, nSatchelsInPocket;
 	CBaseEntity *ent;
 
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		if( satchelfix.value )
 		{

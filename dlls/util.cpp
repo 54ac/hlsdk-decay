@@ -1121,7 +1121,7 @@ void UTIL_BloodDrips( const Vector &origin, const Vector &direction, int color, 
 	if( color == DONT_BLEED || amount == 0 )
 		return;
 
-	if( g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsDeathmatch() )
 	{
 		// scale up blood effect in multiplayer for better visibility
 		amount *= 2;

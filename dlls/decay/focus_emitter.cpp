@@ -20,7 +20,7 @@ void CEmitterTarget::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 {
 	if( value == EMITTER_USE_VALUE )
 	{
-		if( FClassnameIs( pActivator->pev, "item_focusemitter" ) )
+		if( pActivator && FClassnameIs( pActivator->pev, "item_focusemitter" ) )
 			FireTargets( STRING( pev->target ), this, pCaller, useType, 0 );
 	}
 	else
@@ -386,7 +386,7 @@ void CFocusEmitter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 {
 	if( value == EMITTER_USE_VALUE )
 	{
-		if( FClassnameIs( pActivator->pev, "info_emittertarget" ) )
+		if( pActivator && FClassnameIs( pActivator->pev, "info_emittertarget" ) )
 		{
 			m_hTarget = pActivator;
 			AimAtTarget();

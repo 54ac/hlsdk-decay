@@ -122,7 +122,15 @@ CRpgRocket *CRpgRocket::CreateRpgRocket( Vector vecOrigin, Vector vecAngles, CBa
 
 void CRpgRocket::Explode( TraceResult *pTrace, int bitsDamageType )
 {
-	// DECAY FIXME: fix cvar - add HL25 fixes
+	if( CRpg *pLauncher = GetLauncher() )
+	{
+		// my launcher is still around, tell it I'm dead.
+		pLauncher->m_cActiveRockets--;
+		m_hLauncher = 0;
+	}
+
+	STOP_SOUND( edict(), CHAN_VOICE, "weapons/rocket1.wav" );
+
 	float flRndSound;         // sound randomizer
 
 	pev->model = iStringNull; //invisible
@@ -131,6 +139,10 @@ void CRpgRocket::Explode( TraceResult *pTrace, int bitsDamageType )
 	pev->takedamage = DAMAGE_NO;
 
 	int iContents = UTIL_PointContents( pev->origin );
+
+	int exploScale = (int)( ( pev->dmg - 50 ) * 0.6f );
+	exploScale = Q_max( exploScale, 1 );
+	exploScale = Q_min( exploScale, 255 );
 
 	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
 	WRITE_BYTE( TE_EXPLOSION );   // This makes a dynamic light and the explosion sprites/sound
@@ -145,8 +157,8 @@ void CRpgRocket::Explode( TraceResult *pTrace, int bitsDamageType )
 	{
 		WRITE_SHORT( g_sModelIndexWExplosion );
 	}
-	WRITE_BYTE( (BYTE)( ( pev->dmg - 50 ) * .60f ) ); // scale * 10
-	WRITE_BYTE( 15 );                                 // framerate
+	WRITE_BYTE( exploScale );
+	WRITE_BYTE( 15 ); // framerate
 	WRITE_BYTE( TE_EXPLFLAG_NONE );
 	MESSAGE_END();
 
@@ -202,14 +214,18 @@ void CRpgRocket::Smoke( void )
 	}
 	else
 	{
+		int smokeScale = (int)( ( pev->dmg - 50 ) * 0.8f );
+		smokeScale = Q_max( smokeScale, 1 );
+		smokeScale = Q_min( smokeScale, 255 );
+
 		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
 		WRITE_BYTE( TE_SMOKE );
 		WRITE_COORD( pev->origin.x );
 		WRITE_COORD( pev->origin.y );
 		WRITE_COORD( pev->origin.z );
 		WRITE_SHORT( g_sModelIndexSmoke );
-		WRITE_BYTE( (BYTE)( ( pev->dmg - 50 ) * 0.80f ) ); // scale * 10
-		WRITE_BYTE( 12 );                                  // framerate
+		WRITE_BYTE( smokeScale );
+		WRITE_BYTE( 12 ); // framerate
 		MESSAGE_END();
 	}
 	SetThink( &CBaseEntity::SUB_Remove );
@@ -259,7 +275,7 @@ void CRpgRocket::RocketTouch( CBaseEntity *pOther )
 	{
 		// my launcher is still around, tell it I'm dead.
 		pLauncher->m_cActiveRockets--;
-		// m_hLauncher = 0; // Decay FIXME: fix cvar
+		m_hLauncher = 0;
 	}
 
 	STOP_SOUND( edict(), CHAN_VOICE, "weapons/rocket1.wav" );
@@ -370,19 +386,10 @@ void CRpgRocket::FollowThink( void )
 		}
 		pev->velocity = pev->velocity * 0.2f + vecTarget * flSpeed * 0.798f;
 		if( pev->waterlevel == 0 && pev->velocity.Length() < 1500 )
-		{
-			/* Decay */
 			Detonate();
-			if( CRpg *pLauncher = GetLauncher() )
-			{
-				// my launcher is still around, tell it I'm dead.
-				pLauncher->m_cActiveRockets--;
-			}
-		}
 	}
 	// ALERT( at_console, "%.0f\n", flSpeed );
 
-	/* Decay FIXME: fix cvar
 	if( CRpg *pLauncher = GetLauncher())
 	{
 		if( ( pev->origin - pLauncher->pev->origin ).Length() > 8192 || gpGlobals->time - m_flIgniteTime > 6.0f )
@@ -395,7 +402,6 @@ void CRpgRocket::FollowThink( void )
 
 	if( UTIL_PointContents( pev->origin ) == CONTENTS_SKY )
 		Detonate();
-    */
 
 	pev->nextthink = gpGlobals->time + 0.1f;
 }
@@ -406,8 +412,7 @@ void CRpg::Reload( void )
 	int iResult = 0;
 
 	// don't bother with any of this if don't need to reload.
-	// if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == RPG_MAX_CLIP ) // Decay FIXME: fix cvar
-	if( m_iClip == RPG_MAX_CLIP )
+	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == RPG_MAX_CLIP )
 		return;
 
 	// because the RPG waits to autoreload when no missiles are active while  the LTD is on, the
@@ -420,8 +425,7 @@ void CRpg::Reload( void )
 	// Set the next attack time into the future so that WeaponIdle will get called more often
 	// than reload, allowing the RPG LTD to be updated
 
-	// m_flNextPrimaryAttack = GetNextAttackDelay( 0.5f ); // Decay FIXME: fix cvar
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5f;
+	m_flNextPrimaryAttack = GetNextAttackDelay( 0.5f );
 
 	if( m_cActiveRockets && m_fSpotActive )
 	{
@@ -499,8 +503,7 @@ int CRpg::GetItemInfo( ItemInfo *p )
 	p->iSlot = 3;
 	p->iPosition = 0;
 	p->iId = m_iId = WEAPON_RPG;
-	// p->iFlags = ITEM_FLAG_NOAUTOSWITCHTO; // Decay FIXME: fix cvar
-	p->iFlags = 0;
+	p->iFlags = ITEM_FLAG_NOAUTOSWITCHTO;
 	p->iWeight = RPG_WEIGHT;
 
 	return 1;
@@ -594,8 +597,7 @@ void CRpg::PrimaryAttack()
 
 		m_iClip--;
 
-		// m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f ); // Decay FIXME: fix cvar
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.5f;
+		m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f );
 
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.5f;
 
@@ -676,10 +678,8 @@ void CRpg::UpdateSpot( void )
 #if !CLIENT_DLL
 	if( m_fSpotActive && m_fSpotVisible ) // Decay
 	{
-		/* Decay FIXME: fix cvar
 		if (m_pPlayer->pev->viewmodel == 0)
 			return;
-		*/
 
 		if( !m_pSpot )
 		{

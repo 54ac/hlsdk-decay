@@ -1021,8 +1021,8 @@ void CHGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 				JustSpoke();
 			}
 		}
-			// break; // Decay FIXME: PS2 falls through - shouldn't
-		case HGRUNT_AE_PICKED_GREN_DROP:
+	    break;
+	    case HGRUNT_AE_PICKED_GREN_DROP:
 		{
 			if( (CBaseEntity *)m_pGrenadePickUp )
 			{

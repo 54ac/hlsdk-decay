@@ -573,11 +573,8 @@ void CRosenberg::Spawn( void )
 void CRosenberg::Precache( void )
 {
 	PRECACHE_MODEL( "models/scientist_rosenberg.mdl" );
-	if( !g_pGameRules->IsMultiplayer() )
-	{
-		PRECACHE_SOUND( "rosenberg/ro_pain1.wav" );
-		PRECACHE_SOUND( "rosenberg/ro_pain2.wav" );
-	}
+	PRECACHE_SOUND( "rosenberg/ro_pain1.wav" );
+	PRECACHE_SOUND( "rosenberg/ro_pain2.wav" );
 	PRECACHE_SOUND( "rosenberg/ro_pain3.wav" );
 	PRECACHE_SOUND( "rosenberg/ro_pain4.wav" );
 	PRECACHE_SOUND( "rosenberg/ro_pain5.wav" );
@@ -637,16 +634,10 @@ void CRosenberg::PainSound( void )
 	switch( RANDOM_LONG( 0, 4 ) )
 	{
 	case 0:
-		if( !g_pGameRules->IsMultiplayer() )
-			EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain1.wav", 1, ATTN_NORM, 0, 100 );
-		else
-			EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain3.wav", 1, ATTN_NORM, 0, 100 );
+		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain1.wav", 1, ATTN_NORM, 0, 100 );
 		break;
 	case 1:
-		if( !g_pGameRules->IsMultiplayer() )
-			EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain2.wav", 1, ATTN_NORM, 0, 100 );
-		else
-			EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain4.wav", 1, ATTN_NORM, 0, 100 );
+		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain2.wav", 1, ATTN_NORM, 0, 100 );
 		break;
 	case 2:
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "rosenberg/ro_pain3.wav", 1, ATTN_NORM, 0, 100 );

@@ -84,7 +84,11 @@ void CLight::KeyValue( KeyValueData* pkvd )
 	{
 		/* Decay */
 		int v = 0;
-		int r, g, b, j;
+		int r = 0;
+		int g = 0;
+		int b = 0;
+		int j;
+
 		j = sscanf( pkvd->szValue, "%d %d %d %d\n", &r, &g, &b, &v );
 		if( j == 1 )
 		{

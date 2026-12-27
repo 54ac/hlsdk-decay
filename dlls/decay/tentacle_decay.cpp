@@ -459,9 +459,9 @@ void CTentacleDecay::Cycle( void )
 	if( pSound )
 	{
 		Vector vecDir;
-		if( gpGlobals->time - m_flPrevSoundTime < 0.5f )
+		float dt = gpGlobals->time - m_flPrevSoundTime;
+		if( dt > 0.0f && dt < 0.5f )
 		{
-			float dt = gpGlobals->time - m_flPrevSoundTime;
 			vecDir = pSound->m_vecOrigin + ( pSound->m_vecOrigin - m_vecPrevSound ) / dt - pev->origin;
 		}
 		else

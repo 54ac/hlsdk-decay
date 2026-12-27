@@ -688,7 +688,7 @@ void CHalfLifeDecay::PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, ent
 
 void CHalfLifeDecay::MonsterKilled( CBaseEntity *pVictim, entvars_t *pKiller, entvars_t *pevInflictor )
 {
-	CBaseEntity *ktmp = CBaseEntity::Instance( pKiller );
+	CBaseEntity *ktmp = pKiller ? CBaseEntity::Instance( pKiller ) : NULL;
 
 	if( ktmp && ktmp->IsPlayer() && !pVictim->IsPlayer() )
 	{

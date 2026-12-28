@@ -148,6 +148,235 @@ void CTriggerPlayerFreeze::UnfreezeThink( void )
 	SetThink( NULL );
 }
 
+#define SF_RANDOM_REMOVEONFIRE 1
+#define SF_RANDOM_UNIQUE	   2
+#define SF_RANDOM_SEQUENTIAL   4
+
+class CTriggerRandom : public CBaseDelay
+{
+public:
+	void KeyValue( KeyValueData *pkvd );
+	void Spawn( void );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+
+	int ObjectCaps( void ) { return CBaseDelay::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+	virtual int Save( CSave &save );
+	virtual int Restore( CRestore &restore );
+
+	static TYPEDESCRIPTION m_SaveData[];
+
+private:
+	USE_TYPE triggerType;
+	int m_iRandomRange;
+	unsigned int m_dwUsedNumbers;
+	int m_iNextSequence;
+};
+LINK_ENTITY_TO_CLASS( trigger_random, CTriggerRandom );
+
+TYPEDESCRIPTION CTriggerRandom::m_SaveData[] = {
+	DEFINE_FIELD( CTriggerRandom, triggerType, FIELD_INTEGER ),
+	DEFINE_FIELD( CTriggerRandom, m_iRandomRange, FIELD_INTEGER ),
+	DEFINE_FIELD( CTriggerRandom, m_dwUsedNumbers, FIELD_INTEGER ),
+	DEFINE_FIELD( CTriggerRandom, m_iNextSequence, FIELD_INTEGER ),
+};
+
+IMPLEMENT_SAVERESTORE( CTriggerRandom, CBaseDelay );
+
+void CTriggerRandom::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "triggerstate" ) )
+	{
+		int type = atoi( pkvd->szValue );
+		switch( type )
+		{
+		case 0:
+			triggerType = USE_OFF;
+			break;
+		case 2:
+			triggerType = USE_TOGGLE;
+			break;
+		default:
+			triggerType = USE_ON;
+			break;
+		}
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "randomrange" ) )
+	{
+		m_iRandomRange = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		CBaseDelay::KeyValue( pkvd );
+}
+
+void CTriggerRandom::Spawn( void )
+{
+	m_iNextSequence = 0;
+	m_dwUsedNumbers = 0xFFFFFFFF;
+}
+
+void CTriggerRandom::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	char szTarget[64];
+	int n = RANDOM_LONG( 0, m_iRandomRange - 1 );
+
+	if( FStringNull( pev->target ) && !m_iszKillTarget )
+		return;
+
+	if( pev->spawnflags & SF_RANDOM_UNIQUE )
+	{
+		if( m_dwUsedNumbers == 0xFFFFFFFF )
+		{
+			m_dwUsedNumbers <<= m_iRandomRange;
+		}
+		else if( m_dwUsedNumbers & ( 1 << n ) )
+		{
+			int i;
+			for( i = 0; i < m_iRandomRange; i++ )
+			{
+				n = RANDOM_LONG( 0, m_iRandomRange - 1 );
+				if( !( m_dwUsedNumbers & ( 1 << n ) ) )
+					break;
+			}
+
+			if( m_dwUsedNumbers & ( 1 << n ) )
+			{
+				for( n = 0; n < m_iRandomRange && ( m_dwUsedNumbers & ( 1 << n ) ); n++ )
+					;
+			}
+		}
+		m_dwUsedNumbers |= ( 1 << n );
+	}
+	else if( pev->spawnflags & SF_RANDOM_SEQUENTIAL )
+	{
+		n = m_iNextSequence;
+		if( ++m_iNextSequence >= m_iRandomRange )
+			m_iNextSequence = 0;
+	}
+
+	snprintf( szTarget, sizeof( szTarget ), "%s%d", STRING( pev->target ), n );
+
+	if( m_flDelay != 0 )
+	{
+		// create a temp object to fire at a later time
+		CBaseDelay *pTemp = GetClassPtr( (CBaseDelay *)NULL );
+		pTemp->pev->classname = MAKE_STRING( "DelayedUse" );
+
+		pTemp->pev->nextthink = gpGlobals->time + m_flDelay;
+
+		pTemp->SetThink( &CBaseDelay::DelayThink );
+
+		// Save the useType
+		pTemp->pev->button = (int)useType;
+		pTemp->m_iszKillTarget = m_iszKillTarget;
+		pTemp->m_flDelay = 0; // prevent "recursion"
+		pTemp->pev->target = MAKE_STRING( szTarget );
+
+		// HACKHACK
+		// This wasn't in the release build of Half-Life.  We should have moved m_hActivator into this class
+		// but changing member variable hierarchy would break save/restore without some ugly code.
+		// This code is not as ugly as that code
+		if( pActivator && pActivator->IsPlayer() ) // If a player activates, then save it
+		{
+			pTemp->pev->owner = pActivator->edict();
+		}
+		else
+		{
+			pTemp->pev->owner = NULL;
+		}
+
+		return;
+	}
+
+	//
+	// kill the killtargets
+	//
+
+	if( m_iszKillTarget )
+	{
+		edict_t *pentKillTarget = NULL;
+
+		ALERT( at_aiconsole, "KillTarget: %s\n", STRING( m_iszKillTarget ) );
+		pentKillTarget = FIND_ENTITY_BY_TARGETNAME( NULL, STRING( m_iszKillTarget ) );
+		while( !FNullEnt( pentKillTarget ) )
+		{
+			UTIL_Remove( CBaseEntity::Instance( pentKillTarget ) );
+
+			ALERT( at_aiconsole, "killing %s\n", STRING( pentKillTarget->v.classname ) );
+			pentKillTarget = FIND_ENTITY_BY_TARGETNAME( pentKillTarget, STRING( m_iszKillTarget ) );
+		}
+	}
+
+	//
+	// fire targets
+	//
+	if( !FStringNull( pev->target ) )
+	{
+		FireTargets( szTarget, pActivator, this, useType, value );
+	}
+
+	if( pev->spawnflags & SF_RANDOM_REMOVEONFIRE )
+		UTIL_Remove( this );
+}
+
+class CTriggerBit : public CBaseDelay
+{
+public:
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+	int ObjectCaps( void ) { return CBaseDelay::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+};
+LINK_ENTITY_TO_CLASS( trigger_bit, CTriggerBit );
+
+void CTriggerBit::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	if( pev->target )
+		SUB_UseTargets( this, USE_TOGGLE, 0 );
+}
+
+class CTriggerBitCounter : public CBaseDelay
+{
+public:
+	void KeyValue( KeyValueData *pkvd );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
+
+	int ObjectCaps( void ) { return CBaseDelay::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+	virtual int Save( CSave &save );
+	virtual int Restore( CRestore &restore );
+
+	static TYPEDESCRIPTION m_SaveData[];
+
+	int m_nBit;
+};
+LINK_ENTITY_TO_CLASS( trigger_bit_counter, CTriggerBitCounter );
+
+TYPEDESCRIPTION CTriggerBitCounter::m_SaveData[] = {
+	DEFINE_FIELD( CTriggerBitCounter, m_nBit, FIELD_INTEGER ),
+};
+
+IMPLEMENT_SAVERESTORE( CTriggerBitCounter, CBaseDelay );
+
+void CTriggerBitCounter::KeyValue( KeyValueData *pkvd )
+{
+	if( FStrEq( pkvd->szKeyName, "triggermask" ) )
+	{
+		m_nBit = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else
+		CBaseDelay::KeyValue( pkvd );
+}
+
+void CTriggerBitCounter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	if( !pActivator )
+		return;
+
+	pev->skin ^= pActivator->pev->skin;
+	if( pev->skin == m_nBit )
+		SUB_UseTargets( this, USE_TOGGLE, 0 );
+}
+
 class CTriggerNewHurt : public CTriggerHurt
 {
 public:

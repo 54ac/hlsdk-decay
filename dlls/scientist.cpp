@@ -87,7 +87,7 @@ public:
 	int ISoundMask( void );
 	void DeclineFollowing( void );
 
-	float CoverRadius( void ) { return 1200; }		// Need more room for cover because scientists want to get far away!
+	float CoverRadius( void ) { return 512; } // Decay
 	BOOL DisregardEnemy( CBaseEntity *pEnemy ) { return !pEnemy->IsAlive() || ( gpGlobals->time - m_fearTime ) > 15; }
 
 	BOOL CanHeal( void );
@@ -116,15 +116,19 @@ private:
 	float m_painTime;
 	float m_healTime;
 	float m_fearTime;
+
+	/* Decay */
+	float m_coverTime;
 };
 
 LINK_ENTITY_TO_CLASS( monster_scientist, CScientist )
 
-TYPEDESCRIPTION	CScientist::m_SaveData[] =
-{
+TYPEDESCRIPTION CScientist::m_SaveData[] = {
 	DEFINE_FIELD( CScientist, m_painTime, FIELD_TIME ),
 	DEFINE_FIELD( CScientist, m_healTime, FIELD_TIME ),
 	DEFINE_FIELD( CScientist, m_fearTime, FIELD_TIME ),
+	/* Decay */
+	DEFINE_FIELD( CScientist, m_coverTime, FIELD_TIME ),
 };
 
 IMPLEMENT_SAVERESTORE( CScientist, CTalkMonster )
@@ -671,7 +675,9 @@ void CScientist::Spawn( void )
 		pev->skin = 1;
 
 	MonsterInit();
-	SetUse( &CTalkMonster::FollowerUse );
+
+	if( !( pev->spawnflags & SF_MONSTER_NOFOLLOW ) ) // Decay
+		SetUse( &CTalkMonster::FollowerUse );
 }
 
 //=========================================================
@@ -883,7 +889,14 @@ Schedule_t *CScientist::GetSchedule( void )
 
 		ASSERT( pSound != NULL );
 		if( pSound && ( pSound->m_iType & bits_SOUND_DANGER ) )
-			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+		{
+			/* Decay*/
+			if( gpGlobals->time - m_coverTime > 3 )
+			{
+				m_coverTime = gpGlobals->time;
+				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+			}
+		}
 	}
 
 	switch( m_MonsterState )
@@ -971,15 +984,34 @@ Schedule_t *CScientist::GetSchedule( void )
 		TrySmellTalk();
 		break;
 	case MONSTERSTATE_COMBAT:
+		/* Decay */
 		if( HasConditions( bits_COND_NEW_ENEMY ) )
-			return slFear;					// Point and scream!
+			return slFear;
+
+		if( gpGlobals->time - m_coverTime < 3 )
+		{
+			if( gpGlobals->time - m_fearTime > 3 )
+			{
+				m_fearTime = gpGlobals->time;
+				return GetScheduleOfType( SCHED_STARTLE );
+			}
+			return GetScheduleOfType( SCHED_ALERT_STAND );
+		}
+
 		if( HasConditions( bits_COND_SEE_ENEMY ) )
-			return slScientistCover;		// Take Cover
+		{
+			m_coverTime = gpGlobals->time;
+			return slScientistCover;
+		}
 
 		if( HasConditions( bits_COND_HEAR_SOUND ) )
-			return slTakeCoverFromBestSound;	// Cower and panic from the scary sound!
+		{
+			m_coverTime = gpGlobals->time;
+			return slTakeCoverFromBestSound;
+		}
 
-		return slScientistCover;			// Run & Cower
+		m_coverTime = gpGlobals->time;
+		return slScientistCover;
 		break;
 	default:
 		break;
@@ -1380,7 +1412,7 @@ void CSittingScientist::SittingThink( void )
 // prepare sitting scientist to answer a question
 void CSittingScientist::SetAnswerQuestion( CTalkMonster *pSpeaker )
 {
-	m_flResponseDelay = gpGlobals->time + RANDOM_FLOAT( 3.0f, 4.0f );
+	m_flResponseDelay = gpGlobals->time + RANDOM_FLOAT( 6.0f, 8.0f ); // Decay
 	m_hTalkTarget = (CBaseMonster *)pSpeaker;
 }
 

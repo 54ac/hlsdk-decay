@@ -375,12 +375,12 @@ void CBarney::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 	case BARNEY_AE_DRAW:
 		// barney's bodygroup switches here so he can pull gun from holster
-		pev->body = BARNEY_BODY_GUNDRAWN;
+		SetBodygroup( 1, 1 ); // Decay
 		m_fGunDrawn = TRUE;
 		break;
 	case BARNEY_AE_HOLSTER:
 		// change bodygroup to replace gun in holster
-		pev->body = BARNEY_BODY_GUNHOLSTERED;
+		SetBodygroup( 1, 1 ); // Decay
 		m_fGunDrawn = FALSE;
 		break;
 	default:
@@ -412,7 +412,9 @@ void CBarney::Spawn()
 	m_afCapability = bits_CAP_HEAR | bits_CAP_TURN_HEAD | bits_CAP_DOORS_GROUP;
 
 	MonsterInit();
-	SetUse( &CTalkMonster::FollowerUse );
+
+	if( !FBitSet( pev->spawnflags, SF_MONSTER_NOFOLLOW ) ) // Decay
+		SetUse( &CTalkMonster::FollowerUse );
 }
 
 //=========================================================
@@ -606,13 +608,13 @@ void CBarney::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir
 
 void CBarney::Killed( entvars_t *pevAttacker, int iGib )
 {
-	if( pev->body < BARNEY_BODY_GUNGONE )
+	if( GetBodygroup( 1 ) < BARNEY_BODY_GUNGONE ) // Decay
 	{
 		// drop the gun!
 		Vector vecGunPos;
 		Vector vecGunAngles;
 
-		pev->body = BARNEY_BODY_GUNGONE;
+		SetBodygroup( 1, BARNEY_BODY_GUNGONE ); // Decay
 
 		GetAttachment( 0, vecGunPos, vecGunAngles );
 

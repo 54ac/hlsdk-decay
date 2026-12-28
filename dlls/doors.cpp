@@ -549,6 +549,25 @@ void CBaseDoor::DoorTouch( CBaseEntity *pOther )
 //
 void CBaseDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	/* Decay */
+	if( FBitSet( pev->spawnflags, SF_DOOR_USE_ONOFF ) )
+	{
+		if( useType == USE_ON )
+		{
+			if( m_toggle_state != TS_AT_BOTTOM )
+				return;
+			DoorActivate();
+			return;
+		}
+		else if( useType == USE_OFF )
+		{
+			if( m_toggle_state != TS_AT_TOP )
+				return;
+			DoorActivate();
+			return;
+		}
+	}
+
 	m_hActivator = pActivator;
 	// if not ready to be used, ignore "use" command.
 	if( m_toggle_state == TS_AT_BOTTOM || ( FBitSet( pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ) && m_toggle_state == TS_AT_TOP ) )

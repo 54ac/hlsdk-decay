@@ -5652,6 +5652,7 @@ void CDeadHEV::Spawn( void )
 	pev->yaw_speed = 8;
 	pev->sequence = 0;
 	pev->body = 1;
+	SetBodygroup( 1, 1 ); // Decay
 	m_bloodColor = BLOOD_COLOR_RED;
 
 	pev->sequence = LookupSequence( m_szPoses[m_iPose] );

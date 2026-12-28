@@ -61,16 +61,15 @@ const char *CTalkMonster::m_szFriends[TLK_CFRIENDS] =
 //=========================================================
 // AI Schedules Specific to talking monsters
 //=========================================================
-Task_t tlIdleResponse[] =
-{
-	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },	// Stop and listen
-	{ TASK_WAIT, 0.5f },	// Wait until sure it's me they are talking to
-	{ TASK_TLK_EYECONTACT, 0.0f },	// Wait until speaker is done
-	{ TASK_TLK_RESPOND, 0.0f },	// Wait and then say my response
-	{ TASK_TLK_IDEALYAW, 0.0f },	// look at who I'm talking to
-	{ TASK_FACE_IDEAL, 0.0f }, 
+Task_t tlIdleResponse[] = {
+	{ TASK_SET_ACTIVITY, (float)ACT_IDLE }, // Stop and listen
+	{ TASK_WAIT, 5.0f },					// Decay
+	{ TASK_TLK_EYECONTACT, 0.0f },			// Wait until speaker is done
+	{ TASK_TLK_RESPOND, 0.0f },				// Wait and then say my response
+	{ TASK_TLK_IDEALYAW, 0.0f },			// look at who I'm talking to
+	{ TASK_FACE_IDEAL, 0.0f },
 	{ TASK_SET_ACTIVITY, (float)ACT_SIGNAL3 },
-	{ TASK_TLK_EYECONTACT, 0.0f },	// Wait until speaker is done
+	{ TASK_TLK_EYECONTACT, 0.0f }, // Wait until speaker is done
 };
 
 Schedule_t slIdleResponse[] =
@@ -838,6 +837,9 @@ void CTalkMonster::Touch( CBaseEntity *pOther )
 		if( m_afMemory & bits_MEMORY_PROVOKED )
 			return;
 
+		if( pev->spawnflags & SF_MONSTER_NOFOLLOW ) // Decay
+			return;
+
 		// Stay put during speech
 		if( IsTalking() )
 			return;
@@ -1329,6 +1331,9 @@ void CTalkMonster::StopFollowing( BOOL clearSchedule )
 
 void CTalkMonster::StartFollowing( CBaseEntity *pLeader )
 {
+	if( pev->spawnflags & SF_MONSTER_NOFOLLOW ) // Decay
+		return;
+
 	if( m_pCine )
 		m_pCine->CancelScript();
 
@@ -1367,7 +1372,7 @@ void CTalkMonster::FollowerUse( CBaseEntity *pActivator, CBaseEntity *pCaller, U
 	if( pCaller != NULL && pCaller->IsPlayer() )
 	{
 		// Pre-disaster followers can't be used
-		if( pev->spawnflags & SF_MONSTER_PREDISASTER )
+		if( pev->spawnflags & ( SF_MONSTER_PREDISASTER | SF_MONSTER_NOFOLLOW ) ) // Decay
 		{
 			DeclineFollowing();
 		}

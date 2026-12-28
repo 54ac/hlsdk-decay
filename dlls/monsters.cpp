@@ -2295,11 +2295,12 @@ BOOL CBaseMonster::FindCover( Vector vecThreat, Vector vecViewOffset, float flMi
 	float flDist;
 	Vector vecLookersOffset;
 	TraceResult tr;
+	int iTries = 0; // Decay
 
 	if( !flMaxDist )
 	{
 		// user didn't supply a MaxDist, so work up a crazy one.
-		flMaxDist = 784;
+		flMaxDist = 384; // Decay
 	}
 
 	if( flMinDist > 0.5f * flMaxDist )
@@ -2342,6 +2343,11 @@ BOOL CBaseMonster::FindCover( Vector vecThreat, Vector vecViewOffset, float flMi
 		CNode &node = WorldGraph.Node( nodeNumber );
 		WorldGraph.m_iLastCoverSearch = nodeNumber + 1; // next monster that searches for cover node will start where we left off here.
 
+		/* Decay */
+		float dz = pev->origin.z - node.m_vecOrigin.z;
+		if( dz > 64.0f || dz < -64.0f )
+			continue;
+
 		// could use an optimization here!!
 		flDist = ( pev->origin - node.m_vecOrigin ).Length();
 
@@ -2357,23 +2363,12 @@ BOOL CBaseMonster::FindCover( Vector vecThreat, Vector vecViewOffset, float flMi
 				// ..and is also closer to me than the threat, or the same distance from myself and the threat the node is good.
 				if( ( iMyNode == iThreatNode ) || WorldGraph.PathLength( iMyNode, nodeNumber, iMyHullIndex, m_afCapability ) <= WorldGraph.PathLength( iThreatNode, nodeNumber, iMyHullIndex, m_afCapability ) )
 				{
-					if( FValidateCover( node.m_vecOrigin ) && MoveToLocation( ACT_RUN, 0, node.m_vecOrigin ) )
+					if( FValidateCover( node.m_vecOrigin ) ) // Decay
 					{
-						/*
-						MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-							WRITE_BYTE( TE_SHOWLINE );
-
-							WRITE_COORD( node.m_vecOrigin.x );
-							WRITE_COORD( node.m_vecOrigin.y );
-							WRITE_COORD( node.m_vecOrigin.z );
-
-							WRITE_COORD( vecLookersOffset.x );
-							WRITE_COORD( vecLookersOffset.y );
-							WRITE_COORD( vecLookersOffset.z );
-						MESSAGE_END();
-						*/
-
-						return TRUE;
+						if( ++iTries >= 3 )
+							return FALSE;
+						if( MoveToLocation( ACT_RUN, 0, node.m_vecOrigin ) )
+							return TRUE;
 					}
 				}
 			}
@@ -2493,7 +2488,11 @@ CBaseEntity *CBaseMonster::BestVisibleEnemy( void )
 	{
 		if( pNextEnt->IsAlive() )
 		{
-			if( IRelationship( pNextEnt) > iBestRelationship )
+			if( pNextEnt->IsPlayer() && FBitSet( pev->spawnflags, SF_MONSTER_IGNORE_PLAYER ) )
+			{
+				// Decay: ignore player
+			}
+			else if( IRelationship( pNextEnt ) > iBestRelationship )
 			{
 				// this entity is disliked MORE than the entity that we 
 				// currently think is the best visible enemy. No need to do 
@@ -2624,6 +2623,9 @@ float CBaseMonster::ChangeYaw( int yawSpeed )
 			if( move < -speed )
 				move = -speed;
 		}
+
+		if( yawSpeed == 0 || speed < 1.0f ) // Decay
+			move = ideal - current;
 
 		pev->angles.y = UTIL_AngleMod( current + move );
 

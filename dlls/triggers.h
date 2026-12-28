@@ -25,6 +25,9 @@ public:
 	void InitTrigger( void );
 
 	virtual int ObjectCaps( void ) { return CBaseToggle::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+
+	/* Decay */
+	int m_iPlayerIndex;
 };
 
 class CTriggerHurt : public CBaseTrigger

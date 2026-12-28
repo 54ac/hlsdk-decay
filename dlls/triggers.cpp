@@ -28,6 +28,7 @@
 #include "trains.h"			// trigger_camera has train functionality
 #include "gamerules.h"
 #include "triggers.h"
+#include "game.h"
 
 #define SF_TRIGGER_PUSH_START_OFF 2 //spawnflag that makes trigger_push spawn turned OFF
 
@@ -410,6 +411,7 @@ void CMultiManager::ManagerReport( void )
 #define SF_RENDER_MASKAMT	( 1 << 1 )
 #define SF_RENDER_MASKMODE	( 1 << 2 )
 #define SF_RENDER_MASKCOLOR	( 1 << 3 )
+#define SF_RENDER_NETNAME	( 1 << 16 ) // Decay
 
 class CRenderFxManager : public CBaseEntity
 {
@@ -427,9 +429,36 @@ void CRenderFxManager::Spawn( void )
 
 void CRenderFxManager::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if( !FStringNull( pev->target ) )
+	/* Decay */
+	edict_t *pentTarget = NULL;
+
+	if( FBitSet( pev->spawnflags, SF_RENDER_NETNAME ) )
 	{
-		edict_t *pentTarget = NULL;
+		if( !FStringNull( pev->netname ) )
+		{
+			while( 1 )
+			{
+				pentTarget = FIND_ENTITY_BY_STRING( pentTarget, "netname", STRING( pev->netname ) );
+				if( FNullEnt( pentTarget ) )
+					break;
+
+				entvars_t *pevTarget = VARS( pentTarget );
+				if( !strncmp( "env_render", STRING( pevTarget->classname ), 10 ) )
+					continue;
+
+				if( !FBitSet( pev->spawnflags, SF_RENDER_MASKFX ) )
+					pevTarget->renderfx = pev->renderfx;
+				if( !FBitSet( pev->spawnflags, SF_RENDER_MASKAMT ) )
+					pevTarget->renderamt = pev->renderamt;
+				if( !FBitSet( pev->spawnflags, SF_RENDER_MASKMODE ) )
+					pevTarget->rendermode = pev->rendermode;
+				if( !FBitSet( pev->spawnflags, SF_RENDER_MASKCOLOR ) )
+					pevTarget->rendercolor = pev->rendercolor;
+			}
+		}
+	}
+	else if( !FStringNull( pev->target ) )
+	{
 		while( 1 )
 		{
 			pentTarget = FIND_ENTITY_BY_TARGETNAME( pentTarget, STRING( pev->target ) );
@@ -487,6 +516,11 @@ void CBaseTrigger::KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( pkvd->szKeyName, "damagetype" ) )
 	{
 		m_bitsDamageInflict = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "player_index" ) )
+	{
+		m_iPlayerIndex = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else
@@ -1104,16 +1138,48 @@ void CTriggerOnce::Spawn( void )
 	CTriggerMultiple::Spawn();
 }
 
+/* Decay */
+
+#define SF_TRIGGER_PLAYERINDEX 0x100
+#define SF_TRIGGER_ALLPLAYERS  0x200
+
 void CBaseTrigger::MultiTouch( CBaseEntity *pOther )
 {
 	entvars_t *pevToucher;
 
+	CBaseEntity *pList[2];
+
 	pevToucher = pOther->pev;
 
+	if( pev->spawnflags & SF_TRIGGER_ALLPLAYERS )
+	{
+		if( !pOther->IsPlayer() )
+			return;
+		if( UTIL_EntitiesInBox( pList, 2, pev->mins, pev->maxs, FL_CLIENT ) >= 2 )
+			return;
+		if( g_pGameRules->GetCoopPlayer( m_iPlayerIndex ) != pOther )
+			return;
+		ActivateMultiTrigger( pOther );
+		return;
+	}
+	else if( pev->spawnflags & SF_TRIGGER_PLAYERINDEX )
+	{
+		if( !pOther->IsPlayer() )
+			return;
+		if( m_iPlayerIndex == 0 )
+		{
+			if( UTIL_EntitiesInBox( pList, 2, pev->mins, pev->maxs, FL_CLIENT ) != 2 )
+				return;
+		}
+		else if( g_pGameRules->GetCoopPlayer( m_iPlayerIndex ) != pOther )
+			return;
+		ActivateMultiTrigger( pOther );
+		return;
+	}
 	// Only touch clients, monsters, or pushables (depending on flags)
-	if( ( ( pevToucher->flags & FL_CLIENT ) && !( pev->spawnflags & SF_TRIGGER_NOCLIENTS ) ) ||
-		 ( ( pevToucher->flags & FL_MONSTER ) && (pev->spawnflags & SF_TRIGGER_ALLOWMONSTERS ) ) ||
-		 ( ( pev->spawnflags & SF_TRIGGER_PUSHABLES ) && FClassnameIs( pevToucher,"func_pushable" ) ) )
+	else if( ( ( pevToucher->flags & FL_CLIENT ) && !( pev->spawnflags & SF_TRIGGER_NOCLIENTS ) ) ||
+			 ( ( pevToucher->flags & FL_MONSTER ) && ( pev->spawnflags & SF_TRIGGER_ALLOWMONSTERS ) ) ||
+			 ( ( pev->spawnflags & SF_TRIGGER_PUSHABLES ) && FClassnameIs( pevToucher, "func_pushable" ) ) )
 	{
 
 #if 0
@@ -1315,6 +1381,8 @@ void CFireAndDie::Think( void )
 }
 
 #define SF_CHANGELEVEL_USEONLY		0x0002
+#define SF_CHANGELEVEL_NOLANDMARK	0x0004 // Decay
+
 class CChangeLevel : public CBaseTrigger
 {
 public:
@@ -1452,6 +1520,8 @@ void CChangeLevel::UseChangeLevel( CBaseEntity *pActivator, CBaseEntity *pCaller
 
 void CChangeLevel::ChangeLevelNow( CBaseEntity *pActivator )
 {
+	/* Decay */
+
 	edict_t	*pentLandmark;
 	//LEVELLIST levels[16];
 
@@ -1468,25 +1538,31 @@ void CChangeLevel::ChangeLevelNow( CBaseEntity *pActivator )
 	pev->dmgtime = gpGlobals->time;
 
 	CBaseEntity *pPlayer = CBaseEntity::Instance( g_engfuncs.pfnPEntityOfEntIndex( 1 ) );
-	if( !InTransitionVolume( pPlayer, m_szLandmarkName ) )
-	{
-		ALERT( at_aiconsole, "Player isn't in the transition volume %s, aborting\n", m_szLandmarkName );
-		return;
-	}
 
-	// Create an entity to fire the changetarget
-	if( m_changeTarget )
+	if( !( pev->spawnflags & SF_CHANGELEVEL_NOLANDMARK ) )
 	{
-		CFireAndDie *pFireAndDie = GetClassPtr( (CFireAndDie *)NULL );
-		if( pFireAndDie )
+		if( !InTransitionVolume( pPlayer, m_szLandmarkName ) )
 		{
-			// Set target and delay
-			pFireAndDie->pev->target = m_changeTarget;
-			pFireAndDie->m_flDelay = m_changeTargetDelay;
-			pFireAndDie->pev->origin = pPlayer->pev->origin;
+			ALERT( at_aiconsole, "Player isn't in the transition volume %s, aborting\n", m_szLandmarkName );
+			return;
+		}
 
-			// Call spawn
-			DispatchSpawn( pFireAndDie->edict() );
+		( (CBasePlayer *)pPlayer )->ReleaseTarget();
+
+		// Create an entity to fire the changetarget
+		if( m_changeTarget )
+		{
+			CFireAndDie *pFireAndDie = GetClassPtr( (CFireAndDie *)NULL );
+			if( pFireAndDie )
+			{
+				// Set target and delay
+				pFireAndDie->pev->target = m_changeTarget;
+				pFireAndDie->m_flDelay = m_changeTargetDelay;
+				pFireAndDie->pev->origin = pPlayer->pev->origin;
+
+				// Call spawn
+				DispatchSpawn( pFireAndDie->edict() );
+			}
 		}
 	}
 
@@ -1497,17 +1573,31 @@ void CChangeLevel::ChangeLevelNow( CBaseEntity *pActivator )
 	SUB_UseTargets( pActivator, USE_TOGGLE, 0 );
 	st_szNextSpot[0] = 0;	// Init landmark to NULL
 
-	// look for a landmark entity
-	pentLandmark = FindLandmark( m_szLandmarkName );
-	if( !FNullEnt( pentLandmark ) )
+	if( !( pev->spawnflags & SF_CHANGELEVEL_NOLANDMARK ) )
 	{
-		strcpy( st_szNextSpot, m_szLandmarkName );
-		gpGlobals->vecLandmarkOffset = VARS( pentLandmark )->origin;
+		// look for a landmark entity
+		pentLandmark = FindLandmark( m_szLandmarkName );
+		if( !FNullEnt( pentLandmark ) )
+		{
+			strcpy( st_szNextSpot, m_szLandmarkName );
+			gpGlobals->vecLandmarkOffset = VARS( pentLandmark )->origin;
+		}
 	}
+
 	SET_VIEW(pPlayer->edict(), pPlayer->edict());
 	//ALERT( at_console, "Level touches %d levels\n", ChangeList( levels, 16 ) );
 	ALERT( at_console, "CHANGE LEVEL: %s %s\n", st_szNextMap, st_szNextSpot );
-	CHANGE_LEVEL( st_szNextMap, st_szNextSpot );
+
+	if( pev->spawnflags & SF_CHANGELEVEL_NOLANDMARK )
+	{
+		char szCommand[64];
+		snprintf( szCommand, sizeof( szCommand ), "map %s\n", st_szNextMap );
+		SERVER_COMMAND( szCommand );
+	}
+	else
+	{
+		CHANGE_LEVEL( st_szNextMap, st_szNextSpot );
+	}
 }
 
 //
@@ -1853,6 +1943,13 @@ void CBaseTrigger::TeleportTouch( CBaseEntity *pOther )
 	entvars_t *pevToucher = pOther->pev;
 	edict_t	*pentTarget = NULL;
 
+	/* Decay */
+	if( ( pev->spawnflags & SF_TRIGGER_PLAYERINDEX ) && pOther->IsPlayer() && m_iPlayerIndex )
+	{
+		if( g_pGameRules->GetCoopPlayer( m_iPlayerIndex ) != pOther )
+			return;
+	}
+
 	// Only teleport monsters or clients
 	if( !FBitSet( pevToucher->flags, FL_CLIENT | FL_MONSTER ) )
 		return;
@@ -1904,6 +2001,9 @@ void CBaseTrigger::TeleportTouch( CBaseEntity *pOther )
 
 	pevToucher->fixangle = TRUE;
 	pevToucher->velocity = pevToucher->basevelocity = g_vecZero;
+
+	if( pOther->IsPlayer() ) // Decay
+		( (CBasePlayer *)pOther )->ReleaseTarget();
 }
 
 class CTriggerTeleport : public CBaseTrigger
@@ -2048,11 +2148,13 @@ void CTriggerGravity::Spawn( void )
 
 void CTriggerGravity::GravityTouch( CBaseEntity *pOther )
 {
+	/* Decay */
 	// Only save on clients
-	if( !pOther->IsPlayer() )
+	if( !pOther->IsPlayer() || cheat_gravity.value >= 0.0f )
 		return;
 
 	pOther->pev->gravity = pev->gravity;
+	( (CBasePlayer *)pOther )->m_flDefaultGravity = pev->gravity;
 }
 
 // this is a really bad idea.

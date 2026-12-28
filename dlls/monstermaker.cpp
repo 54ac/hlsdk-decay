@@ -59,12 +59,15 @@ public:
 
 	BOOL m_fActive;
 	BOOL m_fFadeChildren;// should we make the children fadeout?
+
+	/* Decay */
+	string_t m_iszMakerTarget;
+	int m_iMonsterSpawnFlags;
 };
 
 LINK_ENTITY_TO_CLASS( monstermaker, CMonsterMaker )
 
-TYPEDESCRIPTION	CMonsterMaker::m_SaveData[] =
-{
+TYPEDESCRIPTION CMonsterMaker::m_SaveData[] = {
 	DEFINE_FIELD( CMonsterMaker, m_iszMonsterClassname, FIELD_STRING ),
 	DEFINE_FIELD( CMonsterMaker, m_cNumMonsters, FIELD_INTEGER ),
 	DEFINE_FIELD( CMonsterMaker, m_cLiveChildren, FIELD_INTEGER ),
@@ -72,6 +75,9 @@ TYPEDESCRIPTION	CMonsterMaker::m_SaveData[] =
 	DEFINE_FIELD( CMonsterMaker, m_iMaxLiveChildren, FIELD_INTEGER ),
 	DEFINE_FIELD( CMonsterMaker, m_fActive, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CMonsterMaker, m_fFadeChildren, FIELD_BOOLEAN ),
+	/* Decay */
+	DEFINE_FIELD( CMonsterMaker, m_iszMakerTarget, FIELD_STRING ),
+	DEFINE_FIELD( CMonsterMaker, m_iMonsterSpawnFlags, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CMonsterMaker, CBaseMonster )
@@ -91,6 +97,16 @@ void CMonsterMaker::KeyValue( KeyValueData *pkvd )
 	else if( FStrEq( pkvd->szKeyName, "monstertype" ) )
 	{
 		m_iszMonsterClassname = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "makertarget" ) )
+	{
+		m_iszMakerTarget = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if( FStrEq( pkvd->szKeyName, "monsterspawnflags" ) )
+	{
+		m_iMonsterSpawnFlags = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else
@@ -168,18 +184,34 @@ void CMonsterMaker::MakeMonster( void )
 		return;
 	}
 
+	/* Decay */
+	Vector vecOrigin;
+	Vector vecAngles;
+	edict_t *pentTarget;
+
+	if( !FStringNull( m_iszMakerTarget ) && !FNullEnt( pentTarget = FIND_ENTITY_BY_TARGETNAME( NULL, STRING( m_iszMakerTarget ) ) ) )
+	{
+		vecOrigin = pentTarget->v.origin;
+		vecAngles = pentTarget->v.angles;
+	}
+	else
+	{
+		vecOrigin = pev->origin;
+		vecAngles = pev->angles;
+	}
+
 	if( !m_flGround )
 	{
 		// set altitude. Now that I'm activated, any breakables, etc should be out from under me. 
 		TraceResult tr;
 
-		UTIL_TraceLine( pev->origin, pev->origin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
+		UTIL_TraceLine( vecOrigin, vecOrigin - Vector( 0, 0, 2048 ), ignore_monsters, ENT( pev ), &tr );
 		m_flGround = tr.vecEndPos.z;
 	}
 
-	Vector mins = pev->origin - Vector( 34, 34, 0 );
-	Vector maxs = pev->origin + Vector( 34, 34, 0 );
-	maxs.z = pev->origin.z;
+	Vector mins = vecOrigin - Vector( 34, 34, 0 );
+	Vector maxs = vecOrigin + Vector( 34, 34, 0 );
+	maxs.z = vecOrigin.z;
 	mins.z = m_flGround;
 
 	CBaseEntity *pList[2];
@@ -206,8 +238,9 @@ void CMonsterMaker::MakeMonster( void )
 	}
 
 	pevCreate = VARS( pent );
-	pevCreate->origin = pev->origin;
-	pevCreate->angles = pev->angles;
+	pevCreate->origin = vecOrigin;
+	pevCreate->angles = vecAngles;
+	pevCreate->spawnflags = m_iMonsterSpawnFlags;
 	SetBits( pevCreate->spawnflags, SF_MONSTER_FALL_TO_GROUND );
 
 	// Children hit monsterclip brushes

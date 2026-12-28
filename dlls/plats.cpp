@@ -937,7 +937,7 @@ void CFuncTrackTrain::KeyValue( KeyValueData *pkvd )
 	}
 	else if( FStrEq( pkvd->szKeyName, "volume" ) )
 	{
-		m_flVolume = (float)atoi( pkvd->szValue );
+		m_flVolume = atof( pkvd->szValue ); // Decay
 		m_flVolume *= 0.1f;
 		pkvd->fHandled = TRUE;
 	}

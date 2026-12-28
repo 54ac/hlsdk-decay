@@ -2395,11 +2395,7 @@ Schedule_t *CHGrunt::GetSchedule( void )
 				}
 				else
 				{
-					// Decay
-					if( pev->spawnflags & SF_HGRUNT_AGGRESSIVE )
-						return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
-					else
-						return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
+					return GetScheduleOfType( SCHED_GRUNT_ESTABLISH_LINE_OF_FIRE );
 				}
 			}
 			// can't see enemy

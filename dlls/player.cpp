@@ -1011,6 +1011,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 
 	pev->angles.x = 0;
 	pev->angles.z = 0;
+	m_vecLastViewAngles = pev->angles;
 
 	SetThink( &CBasePlayer::PlayerDeathThink );
 	pev->nextthink = gpGlobals->time + 0.1f;
@@ -1190,6 +1191,8 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 		}
 	}
 
+	int iCrouchState;
+
 	if( FBitSet( pev->flags, FL_DUCKING ) )
 	{
 		if( speed == 0 )
@@ -1202,17 +1205,13 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 			pev->gaitsequence = LookupActivity( ACT_CROUCH );
 		}
 
-		MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
-		WRITE_BYTE( CROUCH_DUCK );
-		MESSAGE_END();
+		iCrouchState = CROUCH_DUCK;
 	}
 	/* Decay */
 	else if( speed > 220 )
 	{
 		pev->gaitsequence = LookupActivity( ACT_RUN );
-		MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
-		WRITE_BYTE( CROUCH_RUN );
-		MESSAGE_END();
+		iCrouchState = pev->bInDuck ? CROUCH_DUCK : CROUCH_RUN;
 	}
 	else
 	{
@@ -1226,10 +1225,12 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 			pev->gaitsequence = LookupSequence( "deep_idle" );
 		}
 
-		MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
-		WRITE_BYTE( CROUCH_WALK );
-		MESSAGE_END();
+		iCrouchState = pev->bInDuck ? CROUCH_DUCK : CROUCH_WALK;
 	}
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgCrouchState, NULL, ENT( pev ) );
+	WRITE_BYTE( iCrouchState );
+	MESSAGE_END();
 
 	// Already using the desired animation?
 	if( pev->sequence == animDesired )
@@ -2044,7 +2045,10 @@ void CBasePlayer::PreThink( void )
 			( (CBaseAnimating *)(CBaseEntity *)m_hTargetedEnemy )->GetLastAttachment( vecTargetPos );
 			TrackTarget( pev->v_angle, vecTargetPos );
 			if( (CBaseEntity *)m_hTargetedEnemy )
+			{
+				pev->angles = pev->v_angle;
 				pev->fixangle = TRUE;
+			}
 		}
 		else if( (CBaseEntity *)m_hTargetSpot )
 		{
@@ -4814,8 +4818,8 @@ void CBasePlayer::UpdateClientData( void )
 	m_pClientActiveItem = m_pActiveItem;
 	m_iClientFOV = m_iFOV;
 
-	// Update Status Bar
-	if( m_flNextSBarUpdateTime < gpGlobals->time )
+	// Decay: do not show
+	if( g_pGameRules->IsDeathmatch() && m_flNextSBarUpdateTime < gpGlobals->time )
 	{
 		UpdateStatusBar();
 		m_flNextSBarUpdateTime = gpGlobals->time + 0.2f;
@@ -5960,6 +5964,7 @@ void CUseableGraphic::Spawn( void )
 	pev->movetype = MOVETYPE_NONE;
 	pev->solid = SOLID_NOT;
 	pev->rendermode = kRenderGlow;
+	pev->renderfx = kRenderFxNoDissipation;
 	pev->rendercolor.x = 255;
 	pev->rendercolor.y = 255;
 	pev->rendercolor.z = 255;

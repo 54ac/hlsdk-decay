@@ -336,7 +336,7 @@ int CBaseAnimating::GetLastAttachment( Vector &origin )
 	if( iAttachment >= 0 )
 		GET_ATTACHMENT( ENT( pev ), iAttachment, origin, angles );
 	else
-		GET_ATTACHMENT( ENT( pev ), 0, origin, angles );
+		origin = pev->origin;
 
 	return iAttachment;
 }

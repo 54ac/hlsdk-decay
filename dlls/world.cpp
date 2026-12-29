@@ -509,10 +509,7 @@ void CWorld::Precache( void )
 
 	// the area based ambient sounds MUST be the first precache_sounds
 	// player precaches
-	if( g_pGameRules->IsMultiplayer() && m_rgiszWeapons[0] != 0 )
-		W_Precache( m_rgiszWeapons, m_rgiszAmmo, 32 );
-	else
-		W_Precache( NULL, NULL, 0 ); // get weapon precaches
+	W_Precache( NULL, NULL, 0 ); // get weapon precaches
 
 	ClientPrecache();
 

@@ -423,9 +423,10 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 				tempMessage = TextMessageGet( pName + 1 );
 			else
 				tempMessage = TextMessageGet( pName );
-			// If we couldnt find it in the titles.txt, just create it
+			// Decay: Do not create if not found
 			if( !tempMessage )
 			{
+				/*
 				g_pCustomMessage.effect = 2;
 				g_pCustomMessage.r1 = g_pCustomMessage.g1 = g_pCustomMessage.b1 = g_pCustomMessage.a1 = 100;
 				g_pCustomMessage.r2 = 240;
@@ -442,7 +443,10 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 				strcpy( g_pCustomText, pName );
 				g_pCustomMessage.pMessage = g_pCustomText;
 
-				tempMessage = &g_pCustomMessage;
+				tempMessage = &g_pCustomMessage; 
+				*/
+
+				return;
 			}
 
 			for( j = 0; j < maxHUDMessages; j++ )

@@ -100,7 +100,6 @@ void CHalfLifeDecay::CreateAIPlayer( void )
 	if( FNullEnt( pent ) )
 	{
 		UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "Max. Players reached.  Can't create AI Player!\n" );
-		( *g_engfuncs.pfnIsDedicatedServer )();
 		return;
 	}
 
@@ -140,6 +139,8 @@ void CHalfLifeDecay::SwapPlayers( CBasePlayer *pA, CBasePlayer *pB )
 	UTIL_SetOrigin( pB->pev, pB->pev->origin );
 	pA->pev->origin = vecTemp;
 	UTIL_SetOrigin( pA->pev, pA->pev->origin );
+	pB->pev->effects |= EF_NOINTERP;
+	pA->pev->effects |= EF_NOINTERP;
 
 	vecTemp = pB->pev->v_angle;
 	pB->pev->v_angle = pA->pev->v_angle;
@@ -371,6 +372,13 @@ void CHalfLifeDecay::CoopSwitch( void )
 
 	SwapPlayers( pOther, pPlayer );
 
+	// Swap player names cleanly (_swap temp name)
+	if( !m_fSwapNames )
+	{
+		( *g_engfuncs.pfnSetClientKeyValue )( ENTINDEX( pOther->edict() ), ( *g_engfuncs.pfnGetInfoKeyBuffer )( pOther->edict() ), "name", "_swap" );
+		m_fSwapNames = TRUE;
+	}
+
 	pPlayer->pev->flags &= ~FL_FAKECLIENT;
 	if( (CBaseEntity *)pPlayer->m_hTargetedEnemy )
 	{
@@ -457,6 +465,7 @@ CHalfLifeDecay::CHalfLifeDecay()
 	CVAR_SET_FLOAT( "mp_allowmonsters", 1 );
 
 	m_fUpdateBodies = FALSE;
+	m_fSwapNames = FALSE;
 	RefreshSkillData();
 	m_flSlowmoEnd = 0;
 	m_flNextSlowmo = 0;
@@ -474,7 +483,6 @@ BOOL CHalfLifeDecay::IsMultiplayer( void )
 
 void CHalfLifeDecay::RefreshSkillData( void )
 {
-	CVAR_SET_FLOAT( "skill", 2 );
 	CGameRules::RefreshSkillData();
 }
 
@@ -489,6 +497,28 @@ void CHalfLifeDecay::Think( void )
 	{
 		CHalfLifeMultiplay::Think();
 		return;
+	}
+
+	if( m_fSwapNames )
+	{
+		CBasePlayer *pOther = (CBasePlayer *)UTIL_PlayerByIndex( m_rgPlayers[1] );
+		if( !pOther )
+		{
+			m_fSwapNames = FALSE;
+		}
+		else if( FStrEq( STRING( pOther->pev->netname ), "_swap" ) )
+		{
+			for( i = 0; i < 2; i++ )
+			{
+				CBasePlayer *p = (CBasePlayer *)UTIL_PlayerByIndex( m_rgPlayers[i] );
+				if( !p )
+					continue;
+
+				const char *pszName = ( coopslave.value > 0 ) ? ( p->m_iTeamNum == 1 ? "X-8973" : "R-4913" ) : ( p->m_iTeamNum == 1 ? "Gina" : "Colette" );
+				( *g_engfuncs.pfnSetClientKeyValue )( m_rgPlayers[i], ( *g_engfuncs.pfnGetInfoKeyBuffer )( p->edict() ), "name", (char *)pszName );
+			}
+			m_fSwapNames = FALSE;
+		}
 	}
 
 	if( m_fUpdateBodies )
@@ -908,5 +938,5 @@ edict_t *CHalfLifeDecay::GetPlayerSpawnSpot( CBasePlayer *pPlayer )
 
 BOOL CHalfLifeDecay::FAllowFlashlight( void )
 {
-	return FALSE;
+	return flashlight.value != 0;
 }

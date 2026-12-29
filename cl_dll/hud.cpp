@@ -363,7 +363,7 @@ void CHud::Init( void )
 	cl_viewbob = CVAR_CREATE( "cl_viewbob", "1", FCVAR_ARCHIVE );
 
 	m_pCvarMOTDVGUI = CVAR_CREATE("cl_motd_vgui", "1", FCVAR_ARCHIVE);
-	m_pCvarScoreboardVGUI = CVAR_CREATE("cl_scoreboard_vgui", "1", FCVAR_ARCHIVE);
+	m_pCvarScoreboardVGUI = CVAR_CREATE("cl_scoreboard_vgui", "0", FCVAR_ARCHIVE);
 
 	m_pSpriteList = NULL;
 

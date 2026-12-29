@@ -41,6 +41,7 @@ extern "C"
 }
 
 extern cl_enginefunc_t gEngfuncs;
+extern bool bIsDeathmatch( void );
 
 //-------------------------------------------------- Constants
 
@@ -169,7 +170,8 @@ void DLLEXPORT CAM_Think( void )
 #endif
 	vec3_t viewangles;
 
-	if( gEngfuncs.GetMaxClients() > 1 && CL_IsThirdPerson() )
+	// Decay: allow thirdperson
+	if( bIsDeathmatch() && CL_IsThirdPerson() )
 		CAM_ToFirstPerson();
 
 	switch( (int)cam_command->value )
@@ -479,9 +481,9 @@ void CAM_ToThirdPerson( void )
 {
 	vec3_t viewangles;
 #if !_DEBUG
-	if( gEngfuncs.GetMaxClients() > 1 )
+	if( bIsDeathmatch() )
 	{
-		// no thirdperson in multiplayer.
+		// Decay: allow thirdperson
 		return;
 	}
 #endif

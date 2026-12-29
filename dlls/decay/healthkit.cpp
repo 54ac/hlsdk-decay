@@ -253,6 +253,8 @@ void CWallHealthNew::Spawn( void )
 	m_fLightsOn = FALSE;
 
 	pev->movetype = MOVETYPE_PUSH;
+	pev->rendermode = kRenderTransAlpha; // workaround for targeting brackets
+	pev->renderamt = 255;
 	pev->skin = 0;
 
 	pev->sequence = LookupSequence( "still" );

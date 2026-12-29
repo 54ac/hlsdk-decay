@@ -95,10 +95,11 @@ We have a minimum width of 1-320 - we could have the field widths scale with it?
 int SCOREBOARD_WIDTH = 320;
 
 // Y positions
-#define ROW_GAP  (gHUD.m_scrinfo.iCharHeight)
+#define ROW_GAP		  ( gHUD.m_scrinfo.iCharHeight )
 #define ROW_RANGE_MIN 15
 #define ROW_RANGE_MAX ( ScreenHeight - 50 )
-#define TOP_PADDING 5
+#define TOP_PADDING	  5
+#define BOX_PADDING	  10
 
 static int TopLevelGap()
 {
@@ -108,6 +109,22 @@ static int TopLevelGap()
 static int ScoreboardHeight()
 {
 	return g_iUser1 ? (ScreenHeight - YRES_HD(PANEL_HEIGHT)*2) : ROW_RANGE_MAX;
+}
+
+static int ScoreboardFarRight()
+{
+	// Decay: Calculate far right of non-vgui scoreboard dynamically
+	int farRight = ACCURACY_RANGE_MAX + 35;
+	int boxLeft = NAME_RANGE_MIN - BOX_PADDING;
+
+	if( ScreenWidth >= 520 )
+	{
+		boxLeft -= NAME_RANGE_MODIFIER;
+		farRight += NAME_RANGE_MODIFIER;
+	}
+
+	int minFarRight = ( ACCURACY_RANGE_MAX - 35 ) + gHUD.DrawHudStringLen( "accuracy" ) + BOX_PADDING - boxLeft;
+	return ( minFarRight > farRight ) ? minFarRight : farRight;
 }
 
 int CHudScoreboard::Draw( float fTime )
@@ -138,17 +155,12 @@ int CHudScoreboard::Draw( float fTime )
 	int ypos = TopLevelGap() + ( list_slot * ROW_GAP );
 	int xpos = NAME_RANGE_MIN + xpos_rel;
 
-	FAR_RIGHT = ACCURACY_RANGE_MAX; // Decay
-	FAR_RIGHT += 5;
-
+	FAR_RIGHT = ScoreboardFarRight();
 	if( ScreenWidth >= 520 ) // Decay
-	{
 		xpos -= NAME_RANGE_MODIFIER;
-		FAR_RIGHT += NAME_RANGE_MODIFIER;
-	}
 
 	if( cl_scoreboard_bg && cl_scoreboard_bg->value )
-		gHUD.DrawDarkRectangle( xpos - 5, ypos - TOP_PADDING, FAR_RIGHT, ScoreboardHeight() );
+		gHUD.DrawDarkRectangle( xpos - BOX_PADDING, ypos - TOP_PADDING, FAR_RIGHT, ScoreboardHeight() );
 	if( !gHUD.m_Teamplay )
 		DrawUtfString( xpos, ypos, NAME_RANGE_MAX + xpos_rel, "Player", 255, 140, 0 );
 	else
@@ -165,7 +177,7 @@ int CHudScoreboard::Draw( float fTime )
 	list_slot += 1.2f;
 	ypos = TopLevelGap() + ( list_slot * ROW_GAP );
 	// xpos = NAME_RANGE_MIN + xpos_rel;
-	FillRGBA( xpos - 4, ypos, FAR_RIGHT -2, 1, 255, 140, 0, 255 );  // draw the seperator line
+	FillRGBA( xpos - ( BOX_PADDING - 1 ), ypos, FAR_RIGHT - 2, 1, 255, 140, 0, 255 ); // draw the seperator line
 
 	list_slot += 0.8f;
 
@@ -208,7 +220,7 @@ int CHudScoreboard::Draw( float fTime )
 		if( team_info->ownteam ) // if it is their team, draw the background different color
 		{
 			// overlay the background in blue,  then draw the score text over it
-			FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 0, 0, 255, 70 );
+			FillRGBA( xpos - BOX_PADDING, ypos, FAR_RIGHT, ROW_GAP, 0, 0, 255, 70 );
 		}
 
 		// draw their name (left to right)
@@ -252,13 +264,7 @@ int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, 
 	/* Decay */
 	SCOREBOARD_WIDTH = 400;
 
-	FAR_RIGHT = ACCURACY_RANGE_MAX;
-	FAR_RIGHT += 5;
-
-	if( ScreenWidth >= 520 )
-	{
-		FAR_RIGHT += NAME_RANGE_MODIFIER;
-	}
+	FAR_RIGHT = ScoreboardFarRight();
 
 	// draw the players, in order,  and restricted to team if set
 	while( 1 )
@@ -312,18 +318,18 @@ int CHudScoreboard::DrawPlayers( int xpos_rel, float list_slot, int nameoffset, 
 			if( pl_info->thisplayer )
 			{
 				// green is the suicide color? i wish this could do grey...
-				FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 80, 155, 0, 70 );
+				FillRGBA( xpos - BOX_PADDING, ypos, FAR_RIGHT, ROW_GAP, 80, 155, 0, 70 );
 			}
 			else
 			{
 				// Highlight the killers name - overlay the background in red,  then draw the score text over it
-				FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 255, 0, 0, ( (float)15 * (float)( m_fLastKillTime - gHUD.m_flTime ) ) );
+				FillRGBA( xpos - BOX_PADDING, ypos, FAR_RIGHT, ROW_GAP, 255, 0, 0, ( (float)15 * (float)( m_fLastKillTime - gHUD.m_flTime ) ) );
 			}
 		}
 		else if( pl_info->thisplayer )
 		{
 			// overlay the background in blue,  then draw the score text over it
-			FillRGBA( xpos - 5, ypos, FAR_RIGHT, ROW_GAP, 0, 0, 255, 70 );
+			FillRGBA( xpos - BOX_PADDING, ypos, FAR_RIGHT, ROW_GAP, 0, 0, 255, 70 );
 		}
 
 		// draw their name (left to right)

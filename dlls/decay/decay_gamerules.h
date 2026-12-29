@@ -71,6 +71,7 @@ public:
 	BOOL m_fAIPlayersCreated;
 	float m_flAIPlayerTime;
 	BOOL m_fUpdateBodies;
+	BOOL m_fSwapNames;
 };
 
 #endif // DECAY_GAMERULES_H

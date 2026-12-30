@@ -231,6 +231,9 @@ void CEnvLight::KeyValue( KeyValueData* pkvd )
 		g = (int)( pow( g / 114.0f, 0.6f ) * 264.0f );
 		b = (int)( pow( b / 114.0f, 0.6f ) * 264.0f );
 
+		if( r + g + b < 32 ) // Decay: workaround for dark skycolor
+			r = g = b = 0;
+
 		pkvd->fHandled = TRUE;
 		sprintf( szColor, "%d", r );
 		CVAR_SET_STRING( "sv_skycolor_r", szColor );

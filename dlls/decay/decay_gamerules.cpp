@@ -361,6 +361,9 @@ void CHalfLifeDecay::SwapPlayers( CBasePlayer *pA, CBasePlayer *pB )
 
 void CHalfLifeDecay::CoopSwitch( void )
 {
+	if( m_fSwapNames )
+		return;
+
 	CBasePlayer *pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( m_rgPlayers[0] );
 	CBasePlayer *pOther = (CBasePlayer *)UTIL_PlayerByIndex( m_rgPlayers[1] );
 
@@ -375,6 +378,7 @@ void CHalfLifeDecay::CoopSwitch( void )
 	// Swap player names cleanly (_swap temp name)
 	if( !m_fSwapNames )
 	{
+		pOther->pev->effects |= EF_NODRAW;
 		( *g_engfuncs.pfnSetClientKeyValue )( ENTINDEX( pOther->edict() ), ( *g_engfuncs.pfnGetInfoKeyBuffer )( pOther->edict() ), "name", "_swap" );
 		m_fSwapNames = TRUE;
 	}
@@ -508,6 +512,7 @@ void CHalfLifeDecay::Think( void )
 		}
 		else if( FStrEq( STRING( pOther->pev->netname ), "_swap" ) )
 		{
+			pOther->pev->effects &= ~EF_NODRAW;
 			for( i = 0; i < 2; i++ )
 			{
 				CBasePlayer *p = (CBasePlayer *)UTIL_PlayerByIndex( m_rgPlayers[i] );

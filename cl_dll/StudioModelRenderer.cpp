@@ -366,7 +366,7 @@ mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudi
 
 	if( paSequences == NULL )
 	{
-		paSequences = (cache_user_t *)IEngineStudio.Mem_Calloc( 16, sizeof(cache_user_t) ); // UNDONE: leak!
+		paSequences = (cache_user_t *)IEngineStudio.Mem_Calloc( m_pStudioHeader->numseqgroups, sizeof( cache_user_t ) ); // Decay
 		m_pSubModel->submodels = (dmodel_t *)paSequences;
 	}
 

@@ -297,7 +297,8 @@ class CMP5AmmoClip : public CBasePlayerAmmo
 		int bResult = ( pOther->GiveAmmo( AMMO_MP5CLIP_GIVE, "9mm", _9MM_MAX_CARRY ) != -1 );
 		if( bResult )
 		{
-			EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM );
+			if( g_pGameRules->AllowSuitUpdates() )
+				EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM );
 		}
 		return bResult;
 	}

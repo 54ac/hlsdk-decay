@@ -246,6 +246,10 @@ DECLARE_COMMAND( m_Ammo, Close )
 DECLARE_COMMAND( m_Ammo, NextWeapon )
 DECLARE_COMMAND( m_Ammo, PrevWeapon )
 
+/* Decay */
+DECLARE_COMMAND( m_Ammo, NextSlot )
+DECLARE_COMMAND( m_Ammo, PrevSlot )
+
 // width of ammo fonts
 #define AMMO_SMALL_WIDTH 10
 #define AMMO_LARGE_WIDTH 20
@@ -277,6 +281,8 @@ int CHudAmmo::Init( void )
 	HOOK_COMMAND( "cancelselect", Close );
 	HOOK_COMMAND( "invnext", NextWeapon );
 	HOOK_COMMAND( "invprev", PrevWeapon );
+	HOOK_COMMAND( "nextslot", NextSlot );
+	HOOK_COMMAND( "prevslot", PrevSlot );
 
 	Reset();
 
@@ -1221,6 +1227,88 @@ int CHudAmmo::DrawWList( float flTime )
 	}
 
 	return 1;
+}
+
+/* Decay */
+
+void CHudAmmo::UserCmd_NextSlot( void )
+{
+	if( gHUD.m_iHideHUDDisplay & HIDEHUD_ALIEN )
+		return;
+
+	if( gHUD.m_fPlayerDead || ( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL ) ) )
+		return;
+
+	if( !gpActiveSel || gpActiveSel == (WEAPON *)1 )
+		gpActiveSel = m_pWeapon;
+
+	int pos = 0;
+	int slot = 0;
+	if( gpActiveSel )
+	{
+		pos = 0;
+		slot = gpActiveSel->iSlot + 1;
+	}
+
+	for( int loop = 0; loop <= 1; loop++ )
+	{
+		for( ; slot < MAX_WEAPON_SLOTS; slot++ )
+		{
+			for( ; pos < MAX_WEAPON_POSITIONS; pos++ )
+			{
+				WEAPON *wsp = gWR.GetWeaponSlot( slot, pos );
+
+				if( wsp && gWR.HasAmmo( wsp ) )
+				{
+					gpActiveSel = wsp;
+					return;
+				}
+			}
+
+			pos = 0;
+		}
+
+		slot = 0;
+	}
+
+	gpActiveSel = NULL;
+}
+
+void CHudAmmo::UserCmd_PrevSlot( void )
+{
+	if( gHUD.m_iHideHUDDisplay & HIDEHUD_ALIEN )
+		return;
+
+	if( gHUD.m_fPlayerDead || ( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL ) ) )
+		return;
+
+	if( !gpActiveSel || gpActiveSel == (WEAPON *)1 )
+		gpActiveSel = m_pWeapon;
+
+	int slot = MAX_WEAPON_SLOTS - 1;
+	if( gpActiveSel )
+		slot = gpActiveSel->iSlot - 1;
+
+	for( int loop = 0; loop <= 1; loop++ )
+	{
+		for( ; slot >= 0; slot-- )
+		{
+			for( int pos = 0; pos < MAX_WEAPON_POSITIONS; pos++ )
+			{
+				WEAPON *wsp = gWR.GetWeaponSlot( slot, pos );
+
+				if( wsp && gWR.HasAmmo( wsp ) )
+				{
+					gpActiveSel = wsp;
+					return;
+				}
+			}
+		}
+
+		slot = MAX_WEAPON_SLOTS - 1;
+	}
+
+	gpActiveSel = NULL;
 }
 
 /* =================================

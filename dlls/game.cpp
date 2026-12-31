@@ -73,6 +73,9 @@ cvar_t coopslave = { "mp_coopslave", "0", FCVAR_SERVER };
 cvar_t coopskill = { "mp_coopskill", "0", FCVAR_SERVER };
 cvar_t aiskill = { "mp_aiskill", "0", FCVAR_SERVER };
 cvar_t triangulate = { "triangulate", "1", FCVAR_SERVER };
+cvar_t sv_cjump_style = { "sv_cjump_style", "0", FCVAR_SERVER | FCVAR_UNLOGGED };
+cvar_t sv_ljump_style = { "sv_ljump_style", "0", FCVAR_SERVER | FCVAR_UNLOGGED };
+cvar_t sv_useable_highlight = { "sv_useable_highlight", "1", FCVAR_SERVER };
 
 cvar_t cheat_slowmo = { "cheat_slowmo", "0", FCVAR_SERVER };
 cvar_t cheat_infammo = { "cheat_infammo", "0", FCVAR_SERVER };
@@ -559,6 +562,9 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &coopskill );
 	CVAR_REGISTER( &aiskill );
 	CVAR_REGISTER( &triangulate );
+	CVAR_REGISTER( &sv_cjump_style );
+	CVAR_REGISTER( &sv_ljump_style );
+	CVAR_REGISTER( &sv_useable_highlight );
 
 	CVAR_REGISTER( &cheat_slowmo );
 	CVAR_REGISTER( &cheat_infammo );

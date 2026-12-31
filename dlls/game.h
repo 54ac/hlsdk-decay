@@ -62,6 +62,9 @@ extern cvar_t coopslave;
 extern cvar_t coopskill;
 extern cvar_t aiskill;
 extern cvar_t triangulate;
+extern cvar_t sv_cjump_style;
+extern cvar_t sv_ljump_style;
+extern cvar_t sv_useable_highlight;
 
 extern cvar_t cheat_slowmo;
 extern cvar_t cheat_infammo;

@@ -39,6 +39,11 @@ Uint8 (*pfnSDL_GameControllerGetButton)(SDL_GameController*, SDL_GameControllerB
 void (*pfnSDL_JoystickUpdate)(void);
 const char* (*pfnSDL_GameControllerName)(SDL_GameController*);
 
+/* Decay */
+SDL_bool ( *pfnSDL_GameControllerGetAttached )( SDL_GameController * );
+int ( *pfnSDL_GameControllerRumble )( SDL_GameController *, Uint16, Uint16, Uint32 );
+void ( *pfnSDL_GameControllerClose )( SDL_GameController * );
+
 extern float IN_GetMouseSensitivity();
 
 int safe_pfnSDL_SetRelativeMouseMode(SDL_bool mode)
@@ -95,21 +100,44 @@ const char* safe_pfnSDL_GameControllerName(SDL_GameController* gamecontroller)
 	return NULL;
 }
 
+/* Decay */
+SDL_bool safe_pfnSDL_GameControllerGetAttached( SDL_GameController *gamecontroller )
+{
+	if( pfnSDL_GameControllerGetAttached )
+		return pfnSDL_GameControllerGetAttached( gamecontroller );
+	return SDL_FALSE;
+}
+int safe_pfnSDL_GameControllerRumble( SDL_GameController *gamecontroller, Uint16 low_frequency_rumble, Uint16 high_frequency_rumble, Uint32 duration_ms )
+{
+	if( pfnSDL_GameControllerRumble )
+		return pfnSDL_GameControllerRumble( gamecontroller, low_frequency_rumble, high_frequency_rumble, duration_ms );
+	return -1;
+}
+void safe_pfnSDL_GameControllerClose( SDL_GameController *gamecontroller )
+{
+	if( pfnSDL_GameControllerClose )
+		pfnSDL_GameControllerClose( gamecontroller );
+}
+
 struct SDLFunction
 {
 	void** ppfnFunc;
 	const char* name;
 };
 static SDLFunction sdlFunctions[] = {
-	{(void**)&pfnSDL_SetRelativeMouseMode, "SDL_SetRelativeMouseMode"},
-	{(void**)&pfnSDL_GetRelativeMouseState, "SDL_GetRelativeMouseState"},
-	{(void**)&pfnSDL_NumJoysticks, "SDL_NumJoysticks"},
-	{(void**)&pfnSDL_IsGameController, "SDL_IsGameController"},
-	{(void**)&pfnSDL_GameControllerOpen, "SDL_GameControllerOpen"},
-	{(void**)&pfnSDL_GameControllerGetAxis, "SDL_GameControllerGetAxis"},
-	{(void**)&pfnSDL_GameControllerGetButton, "SDL_GameControllerGetButton"},
-	{(void**)&pfnSDL_JoystickUpdate, "SDL_JoystickUpdate"},
-	{(void**)&pfnSDL_GameControllerName, "SDL_GameControllerName"}
+	{ (void **)&pfnSDL_SetRelativeMouseMode, "SDL_SetRelativeMouseMode" },
+	{ (void **)&pfnSDL_GetRelativeMouseState, "SDL_GetRelativeMouseState" },
+	{ (void **)&pfnSDL_NumJoysticks, "SDL_NumJoysticks" },
+	{ (void **)&pfnSDL_IsGameController, "SDL_IsGameController" },
+	{ (void **)&pfnSDL_GameControllerOpen, "SDL_GameControllerOpen" },
+	{ (void **)&pfnSDL_GameControllerGetAxis, "SDL_GameControllerGetAxis" },
+	{ (void **)&pfnSDL_GameControllerGetButton, "SDL_GameControllerGetButton" },
+	{ (void **)&pfnSDL_JoystickUpdate, "SDL_JoystickUpdate" },
+	{ (void **)&pfnSDL_GameControllerName, "SDL_GameControllerName" },
+	/* Decay */
+	{ (void **)&pfnSDL_GameControllerGetAttached, "SDL_GameControllerGetAttached" },
+	{ (void **)&pfnSDL_GameControllerRumble, "SDL_GameControllerRumble" },
+	{ (void **)&pfnSDL_GameControllerClose, "SDL_GameControllerClose" }
 };
 
 #if XASH_WIN32
@@ -146,6 +174,9 @@ extern cvar_t *cl_sidespeed;
 extern cvar_t *cl_forwardspeed;
 extern cvar_t *cl_pitchspeed;
 extern cvar_t *cl_movespeedkey;
+
+/* Decay */
+extern cvar_t *vibratePlayer;
 
 #if XASH_WIN32
 static cvar_t* m_rawinput = NULL;
@@ -279,6 +310,10 @@ cvar_t  *joy_pitchsensitivity;
 cvar_t  *joy_yawsensitivity;
 cvar_t  *joy_wwhack1;
 cvar_t  *joy_wwhack2;
+
+/* Decay */
+cvar_t *joy_lt_threshold;
+cvar_t *joy_rt_threshold;
 
 int joy_avail, joy_advancedinit, joy_haspov;
 
@@ -563,6 +598,14 @@ void GoldSourceInput::IN_Shutdown (void)
 		s_hMouseThreadActiveLock = (HANDLE)0;
 	}
 #endif
+
+	/* Decay */
+	if( s_pJoystick )
+	{
+		safe_pfnSDL_GameControllerClose( s_pJoystick );
+		s_pJoystick = NULL;
+		joy_avail = 0;
+	}
 
 	for (int j=0; j<ARRAYSIZE(sdlFunctions); ++j) {
 		*(sdlFunctions[j].ppfnFunc) = NULL;
@@ -1231,6 +1274,15 @@ bool GoldSourceInput::UseSDL2Joystick()
 	return sdl2Lib != NULL;
 }
 
+/* Decay */
+static bool s_bOldL2 = false;
+static bool s_bOldR2 = false;
+static bool s_bControllerMode = false;
+static bool s_bNoJoy = false;
+static int s_iSavedCJump = 0;
+static int s_iSavedLJump = 0;
+static float s_flNextHotplug = 0.0f;
+
 /*
 ===========
 IN_Commands
@@ -1239,6 +1291,79 @@ IN_Commands
 void GoldSourceInput::IN_Commands (void)
 {
 	int	 i, key_index;
+
+	/* Decay - hotplugging */
+	if( UseSDL2Joystick() && !s_bNoJoy )
+	{
+		float flTime = gEngfuncs.GetClientTime();
+		if( flTime < s_flNextHotplug - 0.5f )
+			s_flNextHotplug = flTime;
+
+		if( flTime >= s_flNextHotplug )
+		{
+			s_flNextHotplug = flTime + 0.5f;
+
+			if( s_pJoystick && pfnSDL_GameControllerGetAttached && !safe_pfnSDL_GameControllerGetAttached( s_pJoystick ) )
+			{
+				safe_pfnSDL_GameControllerClose( s_pJoystick );
+				s_pJoystick = NULL;
+				joy_avail = 0;
+
+				for( i = 0; i < (int)joy_numbuttons; i++ )
+				{
+					if( joy_oldbuttonstate & ( 1 << i ) )
+					{
+						key_index = ( i < 4 ) ? K_JOY1 : K_AUX1;
+						gEngfuncs.Key_Event( key_index + i, 0 );
+					}
+				}
+
+				joy_oldbuttonstate = 0;
+				if( s_bOldL2 )
+				{
+					gEngfuncs.Key_Event( K_AUX22, 0 );
+					s_bOldL2 = false;
+				}
+				if( s_bOldR2 )
+				{
+					gEngfuncs.Key_Event( K_AUX23, 0 );
+					s_bOldR2 = false;
+				}
+			}
+
+			if( !s_pJoystick )
+			{
+				safe_pfnSDL_JoystickUpdate();
+				if( safe_pfnSDL_NumJoysticks() > 0 )
+					IN_StartupJoystick();
+			}
+
+			// Swap crouch jump and long jump style to PS2 when controller connected
+			bool bAttached = ( s_pJoystick != NULL );
+			if( bAttached != s_bControllerMode )
+			{
+				cvar_t *pCJump = gEngfuncs.pfnGetCvarPointer( "sv_cjump_style" );
+				cvar_t *pLJump = gEngfuncs.pfnGetCvarPointer( "sv_ljump_style" );
+				if( pCJump && pLJump )
+				{
+					if( bAttached )
+					{
+						s_iSavedCJump = pCJump->value ? 1 : 0;
+						s_iSavedLJump = pLJump->value ? 1 : 0;
+						s_bControllerMode = true;
+						gEngfuncs.Cvar_Set( "sv_cjump_style", "1" );
+						gEngfuncs.Cvar_Set( "sv_ljump_style", "1" );
+					}
+					else
+					{
+						s_bControllerMode = false;
+						gEngfuncs.Cvar_Set( "sv_cjump_style", s_iSavedCJump ? "1" : "0" );
+						gEngfuncs.Cvar_Set( "sv_ljump_style", s_iSavedLJump ? "1" : "0" );
+					}
+				}
+			}
+		}
+	}
 
 	if (!joy_avail)
 	{
@@ -1260,11 +1385,31 @@ void GoldSourceInput::IN_Commands (void)
             }
         }
 
-        for (i = 0; i < JOY_MAX_AXES; i++)
-        {
-            pdwRawValue[i] = RawValuePointer(i);
-        }
-    }
+		/* Decay - L2/R2 threshold */
+		int ltThresh = (int)joy_lt_threshold->value;
+		int rtThresh = (int)joy_rt_threshold->value;
+		ltThresh = Q_max( 0, Q_min( SDL_JOYSTICK_AXIS_MAX, ltThresh ) );
+		rtThresh = Q_max( 0, Q_min( SDL_JOYSTICK_AXIS_MAX, rtThresh ) );
+
+		bool curL2 = safe_pfnSDL_GameControllerGetAxis( s_pJoystick, SDL_CONTROLLER_AXIS_TRIGGERLEFT ) > ltThresh;
+		bool curR2 = safe_pfnSDL_GameControllerGetAxis( s_pJoystick, SDL_CONTROLLER_AXIS_TRIGGERRIGHT ) > rtThresh;
+
+		if( curL2 != s_bOldL2 )
+		{
+			gEngfuncs.Key_Event( K_AUX22, curL2 );
+			s_bOldL2 = curL2;
+		}
+		if( curR2 != s_bOldR2 )
+		{
+			gEngfuncs.Key_Event( K_AUX23, curR2 );
+			s_bOldR2 = curR2;
+		}
+
+		for( i = 0; i < JOY_MAX_AXES; i++ )
+		{
+			pdwRawValue[i] = RawValuePointer( i );
+		}
+	}
 #if XASH_WIN32
     else
     {
@@ -1613,6 +1758,9 @@ void GoldSourceInput::IN_Init (void)
 	joy_yawsensitivity		= gEngfuncs.pfnRegisterVariable ( "joyyawsensitivity", "-1.0", 0 );
 	joy_wwhack1				= gEngfuncs.pfnRegisterVariable ( "joywwhack1", "0.0", 0 );
 	joy_wwhack2				= gEngfuncs.pfnRegisterVariable ( "joywwhack2", "0.0", 0 );
+	/* Decay */
+	joy_lt_threshold = gEngfuncs.pfnRegisterVariable( "joy_lt_threshold", "8192", FCVAR_ARCHIVE );
+	joy_rt_threshold = gEngfuncs.pfnRegisterVariable( "joy_rt_threshold", "8192", FCVAR_ARCHIVE );
 
 	// HL25 checks this cvar and if it doesn't exist or set to zero
 	// it will lock any usage of gamepads
@@ -1692,6 +1840,7 @@ void GoldSourceInput::IN_Init (void)
 	gEngfuncs.pfnAddCommand ("force_centerview", Force_CenterView_f);
 	gEngfuncs.pfnAddCommand ("joyadvancedupdate", Joy_AdvancedUpdate_f);
 
+	s_bNoJoy = gEngfuncs.CheckParm( "-nojoy", NULL ) != 0;
 	IN_StartupMouse ();
 	IN_StartupJoystick ();
 }
@@ -1699,6 +1848,17 @@ void GoldSourceInput::IN_Init (void)
 void GoldSourceInput::IgnoreNextMouseDelta()
 {
 	ignoreNextDelta = true;
+}
+
+/* Decay - SDL rumble */
+void GoldSourceInput::IN_Rumble( unsigned short low, unsigned short high, unsigned int duration_ms )
+{
+	if( !s_pJoystick || !vibratePlayer || vibratePlayer->value <= 0.0f )
+		return;
+	if( !safe_pfnSDL_GameControllerGetAttached( s_pJoystick ) )
+		return;
+
+	safe_pfnSDL_GameControllerRumble( s_pJoystick, low, high, duration_ms );
 }
 
 #endif

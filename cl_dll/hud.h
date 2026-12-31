@@ -132,6 +132,10 @@ public:
 	void _cdecl UserCmd_NextWeapon( void );
 	void _cdecl UserCmd_PrevWeapon( void );
 
+	/* Decay */
+	void _cdecl UserCmd_NextSlot( void );
+	void _cdecl UserCmd_PrevSlot( void );
+
 private:
 	float m_fFade;
 	RGBA  m_rgba;

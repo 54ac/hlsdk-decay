@@ -31,6 +31,8 @@ extern cvar_t	*cl_pitchspeed;
 extern cvar_t	*cl_movespeedkey;
 cvar_t	*cl_laddermode;
 
+/* Decay */
+extern cvar_t *vibratePlayer;
 
 #define F 1U<<0	// Forward
 #define B 1U<<1	// Back
@@ -295,4 +297,14 @@ void FWGSInput::IN_Init( void )
 	in_joystick = gEngfuncs.pfnRegisterVariable( "joystick", "0", FCVAR_ARCHIVE );
 	cl_laddermode = gEngfuncs.pfnRegisterVariable( "cl_laddermode", "2", FCVAR_ARCHIVE );
 	ac_forwardmove = ac_sidemove = rel_yaw = rel_pitch = 0;
+}
+
+/* Decay - SDL rumble */
+void FWGSInput::IN_Rumble( unsigned short low, unsigned short high, unsigned int duration_ms )
+{
+	if( !gMobileEngfuncs || !gMobileEngfuncs->pfnVibrate || duration_ms == 0 || ( !low && !high ) )
+		return;
+	if( !vibratePlayer || vibratePlayer->value <= 0.0f )
+		return;
+	gMobileEngfuncs->pfnVibrate( (float)duration_ms, 0 );
 }

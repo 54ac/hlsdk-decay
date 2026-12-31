@@ -372,6 +372,8 @@ public:
 	Vector m_vecAutoAimPrev;
 	Vector m_vecLastTargetPos;
 	BOOL m_fTargetFirstTrack;
+	int m_iLastCJump;
+	int m_iLastLJump;
 
 	// AI trail
 	Vector m_vecAITrail[6];

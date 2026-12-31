@@ -23,6 +23,9 @@ public:
 	virtual void Joy_AdvancedUpdate( void ) = 0;
 	virtual void IgnoreNextMouseDelta() = 0;
 	virtual void IN_SetVisibleMouse( bool visible ) = 0;
+
+	/* Decay */
+	virtual void IN_Rumble( unsigned short low, unsigned short high, unsigned int duration_ms ) {}
 };
 
 class FWGSInput : public AbstractInput
@@ -43,6 +46,9 @@ public:
 	virtual void Joy_AdvancedUpdate( void ) {}
 	virtual void IgnoreNextMouseDelta() {}
 	virtual void IN_SetVisibleMouse( bool visible ) {}
+
+	/* Decay */
+	virtual void IN_Rumble( unsigned short low, unsigned short high, unsigned int duration_ms );
 
 protected:
 	float ac_forwardmove;
@@ -88,6 +94,9 @@ public:
 	virtual void Joy_AdvancedUpdate( void );
 	virtual void IgnoreNextMouseDelta();
 	virtual void IN_SetVisibleMouse( bool visible );
+
+	/* Decay */
+	virtual void IN_Rumble( unsigned short low, unsigned short high, unsigned int duration_ms );
 
 protected:
 	void IN_GetMouseDelta( int *pOutX, int *pOutY);

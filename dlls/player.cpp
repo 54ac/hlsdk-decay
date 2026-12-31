@@ -1768,7 +1768,7 @@ void CBasePlayer::Jump()
 	if( !( pev->flags & FL_ONGROUND ) || !pev->groundentity )
 	{
 		/* Decay */
-		if( !m_fLongJump || pev->iuser4 || pev->fuser4 <= 0 )
+		if( !m_fLongJump || !sv_ljump_style.value || pev->iuser4 || pev->fuser4 <= 0 )
 			return;
 	}
 
@@ -1790,7 +1790,7 @@ void CBasePlayer::Jump()
 			SetAnimation( PLAYER_SUPERJUMP );
 		}
 	}
-	else if( m_fLongJump && pev->fuser4 > 0 && pev->velocity.Length2D() > 50 )
+	else if( m_fLongJump && sv_ljump_style.value && pev->fuser4 > 0 && pev->velocity.Length2D() > 50 )
 	{
 		SetAnimation( PLAYER_SUPERJUMP );
 	}
@@ -2229,8 +2229,21 @@ void CBasePlayer::PreThink( void )
 		GetEnemy();
 	}
 
-	if( !( pev->flags & FL_FAKECLIENT ) )
+	else
 	{
+		int iCJump = sv_cjump_style.value ? 1 : 0;
+		int iLJump = sv_ljump_style.value ? 1 : 0;
+		if( iCJump != m_iLastCJump )
+		{
+			m_iLastCJump = iCJump;
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "cjs", iCJump ? "1" : "0" );
+		}
+		if( iLJump != m_iLastLJump )
+		{
+			m_iLastLJump = iLJump;
+			g_engfuncs.pfnSetPhysicsKeyValue( edict(), "ljs", iLJump ? "1" : "0" );
+		}
+
 		FindUseable();
 	}
 }
@@ -3152,6 +3165,12 @@ void CBasePlayer::Spawn( void )
 	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "fr", "1" );
 	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "bj", bhopcap.value ? "0" : "1" );
 
+	/* Decay */
+	m_iLastCJump = sv_cjump_style.value ? 1 : 0;
+	m_iLastLJump = sv_ljump_style.value ? 1 : 0;
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "cjs", m_iLastCJump ? "1" : "0" );
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "ljs", m_iLastLJump ? "1" : "0" );
+
 	pev->fov = m_iFOV = 0;// init field of view.
 	m_iClientFOV = -1; // make sure fov reset is sent
 
@@ -3382,6 +3401,12 @@ int CBasePlayer::Restore( CRestore &restore )
 	{
 		g_engfuncs.pfnSetPhysicsKeyValue( edict(), "slj", "0" );
 	}
+
+	/* Decay */
+	m_iLastCJump = sv_cjump_style.value ? 1 : 0;
+	m_iLastLJump = sv_ljump_style.value ? 1 : 0;
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "cjs", m_iLastCJump ? "1" : "0" );
+	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "ljs", m_iLastLJump ? "1" : "0" );
 
 	RenewItems();
 
@@ -5516,6 +5541,17 @@ BOOL CBasePlayer::SwitchWeapon( CBasePlayerItem *pWeapon )
 
 void CBasePlayer::FindUseable( void )
 {
+	if( sv_useable_highlight.value <= 0 )
+	{
+		if( m_hUseableHighlight.Get() )
+		{
+			UTIL_Remove( m_hUseableHighlight );
+			m_hUseableHighlight = NULL;
+			m_hLastUseableItem = NULL;
+		}
+		return;
+	}
+
 	if( gpGlobals->time < m_flNextUseableCheck )
 		return;
 

@@ -78,6 +78,10 @@ cvar_t	*cl_pitchspeed;
 cvar_t	*cl_anglespeedkey;
 cvar_t	*cl_vsmoothing;
 
+/* Decay */
+cvar_t *sv_crouch_toggle;
+cvar_t *vibratePlayer;
+
 /*
 ===============================================================================
 
@@ -582,14 +586,34 @@ void IN_JumpUp( void )
 	KeyUp( &in_jump );
 }
 
+/* Decay - crouch toggle support */
+
 void IN_DuckDown( void )
 {
+	if( sv_crouch_toggle && sv_crouch_toggle->value > 0.0f )
+	{
+		if( in_duck.state & 1 )
+		{
+			in_duck.down[0] = in_duck.down[1] = 0;
+			in_duck.state = 4;
+		}
+		else
+		{
+			KeyDown( &in_duck );
+			gHUD.m_Spectator.HandleButtonsDown( IN_DUCK );
+		}
+		return;
+	}
+
 	KeyDown( &in_duck );
 	gHUD.m_Spectator.HandleButtonsDown( IN_DUCK );
 }
 
 void IN_DuckUp( void )
 {
+	if( sv_crouch_toggle && sv_crouch_toggle->value > 0.0f )
+		return;
+
 	KeyUp( &in_duck );
 }
 
@@ -1129,6 +1153,10 @@ void InitInput( void )
 	m_yaw			= gEngfuncs.pfnRegisterVariable( "m_yaw","0.022", FCVAR_ARCHIVE );
 	m_forward		= gEngfuncs.pfnRegisterVariable( "m_forward","1", FCVAR_ARCHIVE );
 	m_side			= gEngfuncs.pfnRegisterVariable( "m_side","0.8", FCVAR_ARCHIVE );
+
+	/* Decay */
+	sv_crouch_toggle = gEngfuncs.pfnRegisterVariable( "sv_crouch_toggle", "0", FCVAR_ARCHIVE );
+	vibratePlayer = gEngfuncs.pfnRegisterVariable( "vibratePlayer", "1", FCVAR_ARCHIVE );
 
 	// Initialize third person camera controls.
 	CAM_Init();

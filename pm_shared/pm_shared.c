@@ -2065,6 +2065,15 @@ void PM_Duck( void )
 	float time;
 	float duckFraction;
 
+	/* Decay */
+	if( pmove->onground == -1 && pmove->waterlevel < 2 &&
+		( pmove->cmd.buttons & IN_JUMP ) && ( pmove->oldbuttons & IN_JUMP ) &&
+		pmove->fuser4 <= 300.0f &&
+		atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "cjs" ) ) == 1 )
+	{
+		pmove->cmd.buttons |= IN_DUCK;
+	}
+
 	int buttonsChanged = ( pmove->oldbuttons ^ pmove->cmd.buttons );	// These buttons have changed this frame
 	int nButtonPressed = buttonsChanged & pmove->cmd.buttons;		// The changed ones still down are "pressed"
 
@@ -2547,6 +2556,8 @@ void PM_Jump( void )
 
 	qboolean cansuperjump = false;
 
+	qboolean ljump = false; // Decay
+
 	if( pmove->dead )
 	{
 		pmove->oldbuttons |= IN_JUMP;	// don't jump again until released
@@ -2613,10 +2624,14 @@ void PM_Jump( void )
 	// See if user can super long jump?
 	cansuperjump = atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "slj" ) ) == 1 ? true : false;
 
+	/* Decay */
+	if( cansuperjump )
+		ljump = atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "ljs" ) ) == 1 ? true : false;
+
 	// No more effect
  	if( pmove->onground == -1 )
 	{
-		if( !cansuperjump || pmove->iuser4 || pmove->fuser4 <= 0 || ( pmove->oldbuttons & IN_JUMP ) ) // Decay
+		if( !( cansuperjump && ljump ) || pmove->iuser4 || pmove->fuser4 <= 0 || ( pmove->oldbuttons & IN_JUMP ) ) // Decay
 		{
 			pmove->oldbuttons |= IN_JUMP;                                                             // don't jump again until released
 			return;                                                                                   // in air, so no effect
@@ -2676,7 +2691,7 @@ void PM_Jump( void )
 		pmove->fuser4 = 500;
 		pmove->iuser4 = 1;
 	}
-	else if( cansuperjump && pmove->fuser4 > 0 )
+	else if( cansuperjump && ljump && pmove->fuser4 > 0 )
 	{
 		if( ( pmove->velocity[0] * pmove->velocity[0] + pmove->velocity[1] * pmove->velocity[1] ) > 2500.0f )
 		{
